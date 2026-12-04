@@ -11,6 +11,7 @@ for(const slot of document.querySelectorAll('[data-icon]')){
  if(raw?.includes('<svg')){slot.innerHTML=raw.slice(raw.indexOf('<svg'));slot.setAttribute('aria-hidden','true')}
 }
 let page,current,dataset,scene,sceneTask,photo,photoTask,visualMode='photo',photoStatus='waiting',cameraMode='orbit'
+const photoLayers={shade:false,wireframe:false,pins:true}
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
 function labels(){
  const {hour,budget,water}=localInputs()
@@ -44,7 +45,7 @@ function showMode(){
  $('scene').hidden=usePhoto;$('photo-scene').hidden=!usePhoto
  $('visual-mode').setAttribute('aria-pressed',String(usePhoto));$('analysis-mode').setAttribute('aria-pressed',String(!usePhoto))
  $('analysis-layers').hidden=usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
- $('mapkey').hidden=!usePhoto
+ $('mapkey').hidden=!usePhoto;$('photo-tools').hidden=!usePhoto
  if(!usePhoto&&cameraMode==='skyline')cameraMode='orbit'
  for(const id of ['orbit','top','park','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
  if(usePhoto){
@@ -54,7 +55,7 @@ function showMode(){
    try{
     const {createPhotomesh}=await import('./photomesh.js')
     photo=await createPhotomesh($('photo-scene'),dataset.origin,(status)=>{photoStatus=status;syncStatus()})
-    photo.setActive(page==='twin'&&visualMode==='photo');photo.view(cameraMode,true);renderScene()
+    photo.setActive(page==='twin'&&visualMode==='photo');photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
    }catch(e){console.error(e);photoStatus='unavailable';syncStatus()}
   })()
  }else{
@@ -67,6 +68,7 @@ function showMode(){
 function syncStatus(){
  const node=$('mesh-state'), status=photoStatus
  node.dataset.status=status
+ for(const id of ['photo-shade','mesh-lines','pins-layer'])$(id).disabled=status!=='streaming'
  node.textContent=status==='streaming'?'MUNICIPAL PHOTOMESH ACTIVE':status==='unavailable'?'PHOTOMESH NOT AVAILABLE':'AWAITING MUNICIPAL TILES'
  if(visualMode!=='photo')return
  $('loader').hidden=status==='streaming'
@@ -81,7 +83,7 @@ function renderScene(){
  $('twin-area').textContent=study.noSun?'Not available':fmt(p.area)+' m²'
  $('twin-time').textContent=current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  if(visualMode==='analysis')scene?.update(study,p,sun)
- else photo?.setPlan(p.picks)
+ else photo?.setPlan(p,study)
  const candidates=$('candidate-list');candidates.replaceChildren()
  if(!p.picks.length)candidates.append(el('li','No proposals in this plan.','hint'))
  const seen=new Set()
@@ -97,6 +99,8 @@ function el(tag,text,className){const node=document.createElement(tag);if(text!=
 function display(){
  const {study,plans}=current, peak=Math.max(1,...Object.values(plans).map(p=>p.area))
  $('bars').replaceChildren();$('strategy-table').replaceChildren()
+ $('trace-sun').textContent=study.noSun?'No daylight for this time':current.clock+' AEST · '+fmt(study.points.length)+' eligible sample cells'
+ $('trace-plan').textContent=study.noSun?'No daylight case':fmt(plans.baseline.area)+' vs '+fmt(plans.optimized.area)+' m² · estimated new shade'
  for(const [mode,name] of Object.entries(names)){
   const p=plans[mode], row=el('div'), head=el('div',undefined,'bar-head'), bar=el('div',undefined,'barbase'), fill=el('span',undefined,'fill '+mode)
   head.append(el('span',name),el('strong',study.noSun?'—':fmt(p.area)+' m²'))
@@ -118,6 +122,9 @@ function run(){
 ;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){$('summary').textContent='Inputs changed. Run comparison to apply them.'}}))
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
 $('twin-mode').addEventListener('change',renderScene)
+for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins']]){
+ $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on})
+}
 for(const id of ['orbit','top','park','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
 for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>scene?.setLayer(checkbox.dataset.layer,checkbox.checked))
 $('export').addEventListener('click',()=>{
@@ -136,6 +143,7 @@ async function load(){
   $('hero-trees').textContent=fmt(dataset.sources.trees.sourceRows)
   $('hero-buildings').textContent=fmt(dataset.sources.buildings.sourceRows)
   $('hero-layers').textContent=Object.keys(dataset.sources).length
+  $('trace-data').textContent=Object.keys(dataset.sources).length+' source layers · snapshot '+dataset.accessed
   for(const s of Object.values(dataset.sources)){
    const u=new URL(s.url);if(u.origin!=='https://data.melbourne.vic.gov.au')continue
    const row=el('tr'), name=el('td'), a=el('a',s.name);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';name.append(a)

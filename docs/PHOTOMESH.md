@@ -22,3 +22,5 @@ Starts the Cesium runtime only when the Command Deck opens in Photomesh mode. Fo
 ## Reproduce
 
 `npm ci && npm run build` builds the review application. The automated app test deliberately blocks both municipal endpoints and checks honest failure, the analytical fallback, candidate list, layer controls, comparison, GeoJSON export, and narrow viewport. To run the separate optional live smoke on a browser that can reach the public ArcGIS host: `TEST_MUNICIPAL_MESH=1 npm run test:e2e -- municipal-live`. Its readiness check requires a visible tile with actual triangles and a texture; empty I3S index nodes do not count as success.
+
+The user-reference workflow diagram inspired the linked calculation trace, not an AI-agent claim. Trace values are produced by the loaded snapshot and current plan. Mesh Edges exposes the triangulation of the same visual source. Shade Overlay drapes baseline and incremental shade cells from the separate model onto the municipal mesh; colors do not represent heat, measured shade, or actual tree growth.

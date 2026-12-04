@@ -30,7 +30,8 @@
     <div class="hud atlas-chip" id="atlas-chip"><span data-icon="compass"></span> MELBOURNE / CARLTON SECTOR</div>
     <div class="hud views camera" aria-label="Camera perspective"><button id="orbit" aria-pressed="true">Orbit</button><button id="top" aria-pressed="false">Map</button><button id="park" aria-pressed="false">Park</button><button id="skyline" aria-pressed="false">Skyline</button></div>
     <div id="loader" role="status">Connecting to the municipal photomesh…</div>
-    <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
+    <div id="photo-tools" class="hud photo-tools" aria-label="Photomesh tools"><button id="photo-shade" disabled aria-pressed="false">Shade overlay</button><button id="mesh-lines" disabled aria-pressed="false">Mesh edges</button><button id="pins-layer" disabled aria-pressed="true">Site pins</button></div>
+    <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><span id="overlay-legend" hidden>Blue: modeled baseline shade · lime: new shade</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
    </div>
    <aside class="inspector">
     <div class="kicker"><span data-icon="layers-intersect"></span> DECISION PANEL</div><h2>Planting mission</h2><p id="mesh-state" class="feed-status" role="status">Connecting to the municipal feed</p><div id="visual-guide" class="hint">Photogrammetry shows the city as captured. Switch to Shade analysis for the calculated grid and layer controls.</div>
@@ -44,6 +45,12 @@
     <div class="candidate-block"><h3>Candidate sites</h3><p class="hint">Select a proposal to locate it on the photomesh.</p><ul id="candidate-list"></ul></div>
    </aside>
   </div>
+  <nav class="trace" aria-label="Calculation trace">
+   <a href="#evidence"><span>01 / SOURCE</span><strong>Municipal snapshot</strong><small id="trace-data">Loading City of Melbourne records</small></a>
+   <a href="#plans"><span>02 / COMPUTE</span><strong>Solar &amp; shade model</strong><small id="trace-sun">Waiting for a calculation</small></a>
+   <a href="#plans"><span>03 / COMPARE</span><strong>Resource-constrained plans</strong><small id="trace-plan">Waiting for a calculation</small></a>
+   <a href="#evidence"><span>04 / VERIFY</span><strong>Evidence &amp; limits</strong><small>Field verification pending</small></a>
+  </nav>
  </section>
  <section data-page="plans" aria-labelledby="plans-title" hidden>
   <div class="page-head"><div><span class="kicker">SCENARIO WORKBENCH / 02</span><h1 id="plans-title">Planting lab<span>.</span></h1><p>Compare plans at the same date, time, budget and irrigation cap.</p></div><a class="button outline" href="#twin">See placements in 3D <span data-icon="arrow-up-right"></span></a></div>

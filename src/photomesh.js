@@ -58,7 +58,7 @@ export async function createPhotomesh(container,origin,onStatus){
  scene.screenSpaceCameraController.maximumZoomDistance=12000
  scene.screenSpaceCameraController.enableCollisionDetection=true
  viewer.resolutionScale=Math.min(1,1.35/(devicePixelRatio||1))
- let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet()
+ let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet();const tilesets=[];const flags={shade:false,wireframe:false,pins:true};let overlay,pendingPlan,pendingStudy,drawnPlan,drawnStudy
  
  function report(status){if(status!==lastStatus){lastStatus=status;onStatus(status,{tileCount,available,errors})}container.dataset.meshTiles=String(tileCount)}
  function setView(key,immediate=false){
@@ -70,20 +70,46 @@ export async function createPhotomesh(container,origin,onStatus){
  }
  setView('orbit',true)
  let markers
- function setPlan(picks=[]){
+ function drawShade(){
+  if(!flags.shade||!pendingStudy||(drawnPlan===pendingPlan&&drawnStudy===pendingStudy))return
+  if(overlay)scene.groundPrimitives.remove(overlay)
+  overlay=undefined;drawnPlan=pendingPlan;drawnStudy=pendingStudy
+  const groups=[new Map(),new Map()]
+  pendingStudy.points.forEach(([x,z],i)=>{
+   const k=pendingPlan.covered.has(i)?1:pendingStudy.shaded[i]?0:-1
+   if(k<0)return
+   const row=groups[k].get(z)??[];row.push(x);groups[k].set(z,row)
+  })
+  const colors=[C.Color.fromCssColorString('#4f9af8').withAlpha(.48),C.Color.fromCssColorString('#adfa52').withAlpha(.68)]
+  const instances=[]
+  groups.forEach((rows,k)=>{for(const [z,row] of rows){
+   const s=row.sort((a,b)=>a-b)
+   for(let i=0;i<s.length;){
+    let j=i;while(j+1<s.length&&s[j+1]-s[j]===2)j++
+    const [west,north]=toLonLat(origin,[s[i]-1,z-1]),[east,south]=toLonLat(origin,[s[j]+1,z+1])
+    instances.push(new C.GeometryInstance({geometry:new C.RectangleGeometry({rectangle:C.Rectangle.fromDegrees(west,south,east,north)}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(colors[k])}}))
+    i=j+1
+   }
+  }})
+  if(instances.length)overlay=scene.groundPrimitives.add(new C.GroundPrimitive({geometryInstances:instances,appearance:new C.PerInstanceColorAppearance({translucent:true,flat:true}),classificationType:C.ClassificationType.CESIUM_3D_TILE}))
+ }
+ function setPlan(plan,study){
+  pendingPlan=plan;pendingStudy=study
   viewer.entities.removeAll();markers=[]
-  picks.forEach((p,i)=>{
+  plan.picks.forEach((p,i)=>{
    const [lon,lat]=toLonLat(origin,p.p)
    const e=viewer.entities.add({position:C.Cartesian3.fromDegrees(lon,lat),point:{pixelSize:12,color:C.Color.fromCssColorString('#d4ffaa'),outlineColor:C.Color.fromCssColorString('#102620'),outlineWidth:2,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,disableDepthTestDistance:300},label:{text:String(i+1),font:'600 12px sans-serif',pixelOffset:new C.Cartesian2(0,-15),fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,disableDepthTestDistance:300}})
-   markers.push({lon,lat,e})
-  });scene.requestRender()
+   e.show=flags.pins;markers.push({lon,lat,e})
+  });drawShade();scene.requestRender()
  }
- const done=meshUrls.map(async(url,index)=>{
+ scene.postRender.addEventListener(()=>{container.dataset.overlayReady=String(Boolean(flags.shade&&overlay?.ready))})
+ const done=meshUrls.map(async url=>{
   try{
    const p=await C.I3SDataProvider.fromUrl(url,{cesium3dTilesetOptions:{maximumScreenSpaceError:15,cacheBytes:144*1024*1024,maximumCacheOverflowBytes:72*1024*1024}})
    for(const layer of p.layers)await primeEmptyIndex(layer)
    scene.primitives.add(p);available++
    for(const layer of p.layers){
+    tilesets.push(layer.tileset);layer.tileset.debugWireframe=flags.wireframe
     layer.tileset.tileVisible.addEventListener(tile=>{if(!drawn.has(tile)&&tile.content?.trianglesLength>0&&tile.content.texturesByteLength>0){drawn.add(tile);tileCount++;report('streaming')}})
     layer.tileset.tileFailed.addEventListener(()=>{errors++;if(!tileCount)report('waiting')})
    }
@@ -94,6 +120,15 @@ export async function createPhotomesh(container,origin,onStatus){
  Promise.allSettled(done).then(()=>{if(!available)clearTimeout(deadline)})
  return {
   view:setView,setPlan,
+  setLayer(k,on){flags[k]=on
+   if(k==='wireframe')for(const t of tilesets)t.debugWireframe=on
+   if(k==='pins')for(const m of markers??[])m.e.show=on
+   if(k==='shade'){
+    if(overlay)overlay.show=on
+    if(on)drawShade()
+   }
+   scene.requestRender()
+  },
   focus(index){const t=markers?.[index];if(!t)return;viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(t.lon+.00042,t.lat-.00067,126),orientation:{heading:C.Math.toRadians(333),pitch:C.Math.toRadians(-39),roll:0},duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7})},
   setActive(on){viewer.useDefaultRenderLoop=on;if(on){viewer.resize();scene.requestRender()}},
   destroy(){clearTimeout(deadline);viewer.destroy()},
