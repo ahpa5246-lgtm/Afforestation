@@ -12,7 +12,21 @@ for(const slot of document.querySelectorAll('[data-icon]')){
  if(raw?.includes('<svg')){slot.innerHTML=raw.slice(raw.indexOf('<svg'));slot.setAttribute('aria-hidden','true')}
 }
 let page,current,dataset,scene,sceneTask,photo,photoTask,visualMode='photo',photoStatus='waiting',cameraMode='orbit'
-const photoLayers={shade:false,wireframe:false,pins:true}
+const photoLayers={shade:false,wireframe:false,pins:true,crowns:false}
+function tourButton(on){
+ $('camera-tour').setAttribute('aria-pressed',String(on))
+ $('camera-tour').textContent=on?'Stop flythrough':'Flythrough'
+}
+$('camera-tour').addEventListener('click',()=>{
+ if($('camera-tour').getAttribute('aria-pressed')==='true'){photo?.stopTour();tourButton(false)}
+ else tourButton(Boolean(photo?.playTour()))
+})
+$('photo-scene').addEventListener('tourend',()=>tourButton(false))
+$('photo-scene').addEventListener('tourview',({detail})=>{
+ cameraMode=detail
+ for(const id of ['orbit','top','park','skyline'])$(id).setAttribute('aria-pressed',String(id===detail))
+})
+$('cinema-grade').addEventListener('change',()=>photo?.setGrade($('cinema-grade').value))
 $('photo-quality').value=matchMedia('(max-width: 700px)').matches?'balanced':'detail'
 $('photo-quality').addEventListener('change',()=>photo?.setQuality($('photo-quality').value))
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
@@ -74,7 +88,7 @@ function switchPage(focus=false){
  document.querySelectorAll('[data-route]').forEach(a=>{if(a.dataset.route===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(focus){window.scrollTo(0,0);$('workspace').focus({preventScroll:true})}
  if(page==='twin'){if(dataset)showMode()}
- else {scene?.setActive(false);photo?.setActive(false)}
+ else {scene?.setActive(false);photo?.setActive(false);tourButton(false)}
 }
 addEventListener('hashchange',()=>switchPage(true))
 switchPage()
@@ -106,11 +120,11 @@ function showMode(){
    try{
     const {createPhotomesh}=await import('./photomesh.js')
     photo=await createPhotomesh($('photo-scene'),dataset.origin,(status)=>{photoStatus=status;syncStatus()})
-    photo.setActive(page==='twin'&&visualMode==='photo');photo.setQuality($('photo-quality').value);photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
+    photo.setActive(page==='twin'&&visualMode==='photo');photo.setQuality($('photo-quality').value);photo.setGrade($('cinema-grade').value);photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
    }catch(e){console.error(e);photoStatus='unavailable';syncStatus()}
   })()
  }else{
-  photo?.setActive(false);scene?.setActive(true)
+  photo?.setActive(false);tourButton(false);scene?.setActive(true)
   $('loader').textContent='Loading the analytical grid…';$('loader').hidden=Boolean(scene)
   if(!scene)startScene();else scene.view(cameraMode)
  }
@@ -119,7 +133,7 @@ function showMode(){
 function syncStatus(){
  const node=$('mesh-state'), status=photoStatus
  node.dataset.status=status
- for(const id of ['photo-shade','mesh-lines','pins-layer'])$(id).disabled=status!=='streaming'
+ for(const id of ['photo-shade','mesh-lines','pins-layer','crowns-layer','camera-tour'])$(id).disabled=status!=='streaming'
  node.textContent=status==='streaming'?'MUNICIPAL PHOTOMESH ACTIVE':status==='unavailable'?'PHOTOMESH NOT AVAILABLE':'AWAITING MUNICIPAL TILES'
  if(visualMode!=='photo')return
  $('loader').hidden=status==='streaming'
@@ -145,7 +159,7 @@ function renderScene(){
   const fresh=item.covers.filter(n=>!seen.has(n));item.covers.forEach(n=>seen.add(n))
   const li=el('li'),button=el('button');button.type='button';button.append(el('span','0'+(i+1)+' / '+item.profile.name),el('span',fmt(fresh.length*4)+' m² added'))
   button.title='Estimated incremental shade in plan order; locate this candidate'
-  button.addEventListener('click',()=>{setInspector(false);if(visualMode!=='photo'){visualMode='photo';showMode()}if(photo)photo.focus(i);else photoTask?.then(()=>photo?.focus(i))})
+  button.addEventListener('click',()=>{setInspector(false);tourButton(false);if(visualMode!=='photo'){visualMode='photo';showMode()}if(photo)photo.focus(i);else photoTask?.then(()=>photo?.focus(i))})
   li.append(button);candidates.append(li)
  }
 }
@@ -179,10 +193,10 @@ function run(){
 ;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){stopProof();runDirty=true;proofControls();$('summary').textContent='Inputs changed. Run comparison to apply them.';$('proof-status').textContent='Apply your changes before proving the updated layout.'}}))
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
 $('twin-mode').addEventListener('change',renderScene)
-for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins']]){
- $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on})
+for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins'],['crowns-layer','crowns']]){
+ $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on;if(k==='crowns')$('crowns-legend').hidden=!on})
 }
-for(const id of ['orbit','top','park','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
+for(const id of ['orbit','top','park','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;tourButton(false);if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
 for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>scene?.setLayer(checkbox.dataset.layer,checkbox.checked))
 $('export').addEventListener('click',()=>{
  if(!current)return

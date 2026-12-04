@@ -1,3 +1,4 @@
+import {installCinema} from './cinema.js'
 // The City of Melbourne publishes these public, WGS84 2020 integrated mesh layers.
 const prefix='https://tiles.arcgis.com/tiles/KGdHCCUjGBpOPPac/arcgis/rest/services/'
 const layerUrl=s=>prefix+s+'_WGS84/SceneServer/layers/0'
@@ -5,7 +6,8 @@ export const meshUrls=['Melb_Uni','CBD'].map(layerUrl)
 const skylineUrls=['Southbank','Hoddle'].map(layerUrl)
 export const meshProfiles=Object.freeze({
  balanced:Object.freeze({maximumScreenSpaceError:13,dynamicScreenSpaceError:true,resolutionScale:1}),
- detail:Object.freeze({maximumScreenSpaceError:5,dynamicScreenSpaceError:false,resolutionScale:1.22})
+ detail:Object.freeze({maximumScreenSpaceError:5,dynamicScreenSpaceError:false,resolutionScale:1.22}),
+ ultra:Object.freeze({maximumScreenSpaceError:2.8,dynamicScreenSpaceError:false,resolutionScale:1.28})
 })
 export function getMeshProfile(name){return Object.hasOwn(meshProfiles,name)?meshProfiles[name]:meshProfiles.balanced}
 let runtime
@@ -56,6 +58,7 @@ export async function createPhotomesh(container,origin,onStatus){
  scene.backgroundColor=C.Color.fromCssColorString('#101b2c');if(scene.sun)scene.sun.show=false;if(scene.moon)scene.moon.show=false
  scene.fog.enabled=false
  scene.postProcessStages.fxaa.enabled=true
+ const cinema=installCinema(C,scene);let grade='survey'
  // Reflectance-independent presentation: texture already includes sunlight.
  // Do not darken it a second time with synthetic scene lighting.
  const captureShader=new C.CustomShader({
@@ -79,25 +82,43 @@ export async function createPhotomesh(container,origin,onStatus){
   t.foveatedScreenSpaceError=quality==='balanced'
  }
  function setQuality(name){
-  quality=name==='detail'?'detail':'balanced'
+  quality=Object.hasOwn(meshProfiles,name)?name:'balanced'
   viewer.resolutionScale=getMeshProfile(quality).resolutionScale
   container.dataset.detailMode=quality
   for(const t of tilesets)applyQuality(t)
   scene.requestRender()
  }
- let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet();const tilesets=[];const flags={shade:false,wireframe:false,pins:true};let overlay,pendingPlan,pendingStudy,drawnPlan,drawnStudy
+ let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet();const tilesets=[];const flags={shade:false,wireframe:false,pins:true,crowns:false};let overlay,pendingPlan,pendingStudy,drawnPlan,drawnStudy
  
  function report(status){if(status!==lastStatus){lastStatus=status;onStatus(status,{tileCount,available,errors})}container.dataset.meshTiles=String(tileCount)}
- function setView(key,immediate=false){
+ let tourSerial=0,tourTimer
+ function stopTour(){
+  tourSerial++;clearTimeout(tourTimer);viewer.camera.cancelFlight()
+  container.dataset.tour='off'
+ }
+ function playTour(){
+  stopTour()
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setView('park',true);container.dispatchEvent(new CustomEvent('tourview',{detail:'park'}));return false}
+  const session=tourSerial,steps=['orbit','skyline','park'];let i=0
+  container.dataset.tour='on'
+  function next(){
+   if(session!==tourSerial)return
+   const key=steps[i++]
+   if(!key){container.dataset.tour='off';container.dispatchEvent(new Event('tourend'));return}
+   setView(key,false,2.5);container.dispatchEvent(new CustomEvent('tourview',{detail:key}));tourTimer=setTimeout(next,5500)
+  }
+  next();return true
+ }
+ function setView(key,immediate=false,duration=.85){
   if(key==='skyline')for(const url of skylineUrls)loadLayer(url,false)
   const c=cams[key]||cams.orbit
   const opts={destination:C.Cartesian3.fromDegrees(c.lon,c.lat,c.height),orientation:{heading:C.Math.toRadians(c.heading),pitch:C.Math.toRadians(c.pitch),roll:0}}
   if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.camera.setView(opts)
-  else viewer.camera.flyTo({...opts,duration:.85})
+  else viewer.camera.flyTo({...opts,duration})
   scene.requestRender()
  }
  setView('orbit',true)
- let markers
+ let markers,crowns
  function drawShade(){
   if(!flags.shade||!pendingStudy||(drawnPlan===pendingPlan&&drawnStudy===pendingStudy))return
   if(overlay)scene.groundPrimitives.remove(overlay)
@@ -123,11 +144,17 @@ export async function createPhotomesh(container,origin,onStatus){
  }
  function setPlan(plan,study){
   pendingPlan=plan;pendingStudy=study
-  viewer.entities.removeAll();markers=[]
+  viewer.entities.removeAll();markers=[];crowns=[]
   plan.picks.forEach((p,i)=>{
    const [lon,lat]=toLonLat(origin,p.p)
    const e=viewer.entities.add({position:C.Cartesian3.fromDegrees(lon,lat),point:{pixelSize:12,color:C.Color.fromCssColorString('#d4ffaa'),outlineColor:C.Color.fromCssColorString('#102620'),outlineWidth:2,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,disableDepthTestDistance:300},label:{text:String(i+1),font:'600 12px sans-serif',pixelOffset:new C.Cartesian2(0,-15),fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,disableDepthTestDistance:300}})
    e.show=flags.pins;markers.push({lon,lat,e})
+   const radius=p.profile.radius,height=p.profile.height
+   const preview=viewer.entities.add({
+    show:flags.crowns,position:C.Cartesian3.fromDegrees(lon,lat,height*.64),
+    ellipsoid:{radii:new C.Cartesian3(radius,radius,height*.36),material:C.Color.fromCssColorString('#7ef7a6').withAlpha(.55),heightReference:C.HeightReference.RELATIVE_TO_3D_TILE,stackPartitions:12,slicePartitions:16}
+   })
+   crowns.push(preview)
   });drawShade();scene.requestRender()
  }
  scene.postRender.addEventListener(()=>{container.dataset.overlayReady=String(Boolean(flags.shade&&overlay?.ready))})
@@ -157,18 +184,21 @@ export async function createPhotomesh(container,origin,onStatus){
  const deadline=setTimeout(()=>{if(!tileCount)report('unavailable')},40000)
  Promise.allSettled(done).then(()=>{if(!available)clearTimeout(deadline)})
  return {
-  view:setView,setPlan,setQuality,
+  view(key,immediate){stopTour();setView(key,immediate)},setPlan,setQuality,playTour,stopTour,
+  setGrade(name){grade=name;container.dataset.cinemaGrade=cinema.apply(name,flags.shade)?name:'survey'},
   setLayer(k,on){flags[k]=on
    if(k==='wireframe')for(const t of tilesets)t.debugWireframe=on
    if(k==='pins')for(const m of markers??[])m.e.show=on
+   if(k==='crowns')for(const e of crowns??[])e.show=on
    if(k==='shade'){
+    container.dataset.cinemaGrade=cinema.apply(grade,on)?grade:'survey'
     if(overlay)overlay.show=on
     if(on)drawShade()
    }
    scene.requestRender()
   },
-  focus(index){const t=markers?.[index];if(!t)return;viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(t.lon+.00042,t.lat-.00067,126),orientation:{heading:C.Math.toRadians(333),pitch:C.Math.toRadians(-39),roll:0},duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7})},
-  setActive(on){viewer.useDefaultRenderLoop=on;if(on){viewer.resize();scene.requestRender()}},
-  destroy(){clearTimeout(deadline);viewer.destroy();captureShader.destroy()},
+  focus(index){const t=markers?.[index];if(!t)return;stopTour();viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(t.lon+.00042,t.lat-.00067,126),orientation:{heading:C.Math.toRadians(333),pitch:C.Math.toRadians(-39),roll:0},duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7})},
+  setActive(on){if(!on)stopTour();viewer.useDefaultRenderLoop=on;if(on){viewer.resize();scene.requestRender()}},
+  destroy(){stopTour();clearTimeout(deadline);viewer.destroy();captureShader.destroy()},
  }
 }
