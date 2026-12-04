@@ -11,7 +11,7 @@ VerdantIQ explores one question: with the same planting and irrigation caps, can
 
 These are **scenario results**, not field measurements, cooling forecasts, or procurement quotes. The area comes from a 2 m sampling grid. The heuristic is not a proof of global optimality. See [Methods, assumptions, and data provenance](docs/METHODS.md).
 
-![VerdantIQ desktop preview of the Carlton study](docs/preview.jpg)
+![VerdantIQ review build: live digital twin capture](docs/atlas-twin.webp)
 
 ## Run it
 Requires Node 22.12+ and a browser with WebGL 2 for the 3D view. The numerical calculator also works without WebGL.
@@ -24,6 +24,9 @@ npm run dev
 Open the URL printed by Vite. To build for any static host, run `npm run build` and serve `dist/`; no backend is required. The pinned municipal snapshot is unpacked automatically.
 
 ## Explore
+
+The review version is organized as four linkable workspaces: **Overview**, **Digital twin**, **Planting lab**, and **Evidence**. The [UI review](docs/UI-REVIEW.md) documents references and license decisions. The [validation report](docs/VALIDATION.md) separates verified calculations from field work still required.
+
 1. Orbit Carlton or switch to a top-down map or a close park view. The dashed rectangle bounds the study plot.
 2. Set the date, time, budget, and weekly irrigation cap. Generate a planting plan.
 3. Compare Existing, Uniform baseline, and Greedy. Blue marks baseline shade; lime marks new shade.

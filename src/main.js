@@ -1,42 +1,82 @@
 import './style.css'
-import {createScene} from './scene.js'
 import {buildStudy, makeOptions, plan, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:0,cost:0,water:0}
-const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0})
-const fmt=n=>n.toLocaleString('en-AU')
-let mode='optimized', current, dataset, scene
+const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',currencyDisplay:'code',maximumFractionDigits:0})
+const fmt=n=>n.toLocaleString('en-AU'), routes=['overview','twin','plans','evidence']
+const names={existing:'Existing district',baseline:'Uniform placement',optimized:'Shade-aware plan'}
+const icons=import.meta.glob('./vendor/*.svg',{eager:true,query:'?raw',import:'default'})
+for(const slot of document.querySelectorAll('[data-icon]')){
+ const raw=icons['./vendor/'+slot.dataset.icon+'.svg']
+ if(raw?.includes('<svg')){slot.innerHTML=raw.slice(raw.indexOf('<svg'));slot.setAttribute('aria-hidden','true')}
+}
+let page, current, dataset, scene, sceneTask
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
 function labels(){
  const {hour,budget,water}=localInputs()
  $('otime').value=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.round((hour%1)*60)).padStart(2,'0')
  $('obudget').value=cash.format(budget);$('owater').value=fmt(water)+' L/wk'
 }
-function display(){
- const {study,plans,sun}=current,p=plans[mode]
- $('area').textContent=study.noSun?'–':fmt(p.area)+' m²';$('count').textContent=p.picks.length
- $('cost').textContent=cash.format(p.cost);$('demand').textContent=fmt(p.water)+' L'
- $('summary').textContent=study.noSun?'Sun below the horizon. Choose a daylight hour.':`Modeled shade at ${current.clock} AEST · baseline ${fmt(plans.baseline.area)} m² · greedy ${fmt(plans.optimized.area)} m² · not a cooling prediction.`+(current.dirty?' Run again to apply edited inputs.':'')
- $('export').disabled=study.noSun
+function switchPage(focus=false){
+ page=routes.includes(location.hash.slice(1))?location.hash.slice(1):'overview'
+ document.querySelectorAll('[data-page]').forEach(v=>v.hidden=v.dataset.page!==page)
+ document.querySelectorAll('[data-route]').forEach(a=>{if(a.dataset.route===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ if(focus){window.scrollTo(0,0);$('workspace').focus({preventScroll:true})}
+ if(page==='twin'){if(scene){scene.setActive(true);renderScene()}else if(dataset)startScene()}
+ else scene?.setActive(false)
+}
+addEventListener('hashchange',()=>switchPage(true))
+switchPage()
+async function startScene(){
+ if(sceneTask)return sceneTask
+ sceneTask=(async()=>{
+  try{
+   const {createScene}=await import('./scene.js')
+   scene=createScene($('scene'),dataset)
+   $('loader').hidden=true
+   scene.setActive(page==='twin');renderScene()
+  }catch(error){console.warn(error);$('loader').textContent='3D needs WebGL 2. Compare or export plans in the planting lab.'}
+ })()
+ return sceneTask
+}
+function renderScene(){
+ if(!current||page!=='twin')return
+ const {study,plans,sun}=current,p=plans[$('twin-mode').value]
+ $('solar').textContent=(sun.altitude*180/Math.PI).toFixed(1)+'°'
+ $('twin-area').textContent=study.noSun?'Not available':fmt(p.area)+' m²'
+ $('twin-time').textContent=current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  scene?.update(study,p,sun)
+}
+function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
+function display(){
+ const {study,plans}=current, peak=Math.max(1,...Object.values(plans).map(p=>p.area))
+ $('bars').replaceChildren();$('strategy-table').replaceChildren()
+ for(const [mode,name] of Object.entries(names)){
+  const p=plans[mode], row=el('div'), head=el('div',undefined,'bar-head'), bar=el('div',undefined,'barbase'), fill=el('span',undefined,'fill '+mode)
+  head.append(el('span',name),el('strong',study.noSun?'—':fmt(p.area)+' m²'))
+  fill.style.width=(100*p.area/peak)+'%';bar.append(fill);row.append(head,bar);$('bars').append(row)
+  const tr=el('tr');tr.append(el('td',name),el('td',String(p.picks.length)),el('td',cash.format(p.cost)),el('td',fmt(p.water)+' L'));$('strategy-table').append(tr)
+ }
+ $('scenario-tag').textContent=study.noSun?'No daylight':current.clock+' AEST'
+ $('export').disabled=study.noSun
+ $('summary').textContent=study.noSun?'The sun is below the horizon. Choose a daylight hour.':study.candidates.length+' modeled candidate sites. Shade is not a temperature or cooling prediction.'
+ renderScene()
 }
 function run(){
  labels()
- const params=localInputs();if(!params.date||!$('date').validity.valid){$('summary').textContent='Choose a valid date to run the study.';return}
- const sun=sunAt(dataset.origin,params.date,params.hour), study=buildStudy(dataset,sun), opts=makeOptions(study,sun)
+ const params=localInputs();if(!params.date||!$('date').validity.valid)return
+ const sun=sunAt(dataset.origin,params.date,params.hour),study=buildStudy(dataset,sun),opts=makeOptions(study,sun)
  current={study,sun,params,clock:$('otime').value,plans:{existing:empty,baseline:plan(opts,{...params,mode:'baseline'}),optimized:plan(opts,params)}}
  display()
 }
-;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){current.dirty=true;$('summary').textContent='Inputs changed. Generate the plan again to apply them.'}}))
-$('run').addEventListener('click',run)
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
- mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));if(current)display()
-}))
-;['orbit','top','park'].forEach(id=>$(id).addEventListener('click',()=>{scene?.view(id);['orbit','top','park'].forEach(other=>$(other).setAttribute('aria-pressed',String(id===other))) }))
-$('evidence').addEventListener('click',()=>$('info').showModal())
+;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){$('summary').textContent='Inputs changed. Run comparison to apply them.'}}))
+$('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
+$('twin-mode').addEventListener('change',renderScene)
+for(const id of ['orbit','top','park'])$(id).addEventListener('click',()=>{scene?.view(id);for(const other of ['orbit','top','park'])$(other).setAttribute('aria-pressed',String(other===id))})
+for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>scene?.setLayer(checkbox.dataset.layer,checkbox.checked))
 $('export').addEventListener('click',()=>{
  if(!current)return
- const {sun,params,plans}=current, p=plans[mode], [lon,lat]=dataset.origin
+ const mode=$('export-mode').value,{sun,params,plans}=current,p=plans[mode], [lon,lat]=dataset.origin
  const fromLocal=([x,z])=>[lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]
  const features=p.picks.map(t=>({type:'Feature',geometry:{type:'Point',coordinates:fromLocal(t.p)},properties:{profile:t.profile.name,cost_aud:t.profile.cost,water_l_week:t.profile.water,scenario_assumption:true}}))
  const blob=new Blob([JSON.stringify({type:'FeatureCollection',scenario:{mode,params,simulation_utc:sun.time,new_shade_m2:p.area,estimated_cost_aud:p.cost,assumed_water_l_week:p.water,dataset_snapshot:dataset.accessed},features},null,2)],{type:'application/geo+json'})
@@ -47,13 +87,20 @@ async function load(){
  try{
   const response=await fetch(import.meta.env.BASE_URL+'data/carlton.json');if(!response.ok)throw Error('Snapshot HTTP '+response.status)
   dataset=await response.json()
-  for(const [k,s] of Object.entries(dataset.sources)){
-   const item=document.createElement('li'), a=document.createElement('a');a.href=s.url;a.textContent=s.name;a.target='_blank';a.rel='noopener noreferrer'
-   item.append(a,` · ${fmt(s.sourceRows)} records · City of Melbourne, ${s.license} · ${dataset.accessed} snapshot`);$('sources').append(item)
+  $('hero-trees').textContent=fmt(dataset.sources.trees.sourceRows)
+  $('hero-buildings').textContent=fmt(dataset.sources.buildings.sourceRows)
+  $('hero-layers').textContent=Object.keys(dataset.sources).length
+  for(const s of Object.values(dataset.sources)){
+   const u=new URL(s.url);if(u.origin!=='https://data.melbourne.vic.gov.au')continue
+   const row=el('tr'), name=el('td'), a=el('a',s.name);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';name.append(a)
+   row.append(name,el('td',fmt(s.sourceRows)),el('td',s.license));$('sources').append(row)
   }
-  try{scene=createScene($('scene'),dataset);$('loader').hidden=true}
-  catch(error){console.warn(error);$('loader').textContent='3D needs WebGL 2. Planning and export are still available.'}
-  $('run').disabled=false;run()
- }catch(error){console.error(error);$('loader').textContent='Could not load the local city snapshot. Reload to retry.'}
+  $('snapshot-date').textContent='Snapshot retrieved '+dataset.accessed+'. Counts are source records, not distinct buildings or active planting sites.'
+  $('run').disabled=false;run();if(page==='twin')startScene()
+ }catch(error){
+  console.error(error);$('loader').textContent='Could not load the city snapshot. Reload to retry.'
+  $('summary').textContent='City snapshot unavailable. Reload to retry.'
+  $('snapshot-date').textContent='City snapshot unavailable.'
+ }
 }
 load()

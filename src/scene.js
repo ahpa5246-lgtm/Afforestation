@@ -23,7 +23,8 @@ function layer(root,gs,m,shadows=false){
 }
 export function createScene(el,data){
  const world=new T.Scene(), camera=new T.OrthographicCamera(-300,300,200,-200,1,2800)
- world.fog=new T.Fog('#9ab5a2',780,1850)
+ world.fog=new T.Fog('#a5ac88',650,1500)
+ const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true};const groupsByLayer={};let active=true
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15
@@ -34,26 +35,44 @@ export function createScene(el,data){
  const sun=new T.DirectionalLight('#ffe1a2',2.3);sun.position.set(-250,410,-170);world.add(sun,new T.HemisphereLight('#d9f8ff','#79864b',2.45))
  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:10,far:1150})
  sun.shadow.bias=-.00025;sun.shadow.normalBias=.32
- const ground=mesh(new T.BoxGeometry(565,10,565),solid('#849980'));ground.position.y=-5;ground.receiveShadow=true;world.add(ground)
+ const ground=mesh(new T.BoxGeometry(565,10,565),solid('#697e5a'));ground.position.y=-5;ground.receiveShadow=true;world.add(ground)
  const darkground=mesh(new T.BoxGeometry(577,8,577),solid('#2c4940'));darkground.position.y=-13;world.add(darkground)
  const plaza=polygon([plot],.35)
- const m=mesh(plaza,solid('#acc77c'));m.receiveShadow=true;world.add(m)
- layer(world,data.roads.map(b=>polygon(b.rings,.24)),solid('#555e5d'))
- layer(world,data.canopy.map(b=>polygon(b.rings,.39)),solid('#73935e',{transparent:true,opacity:.57,depthWrite:false}))
+ const m=mesh(plaza,solid('#80a65c'));m.receiveShadow=true;world.add(m)
+ layer(world,data.roads.map(b=>polygon(b.rings,.24)),solid('#505653'))
+ const oldCanopy=new T.Group();world.add(oldCanopy);groupsByLayer.canopy=oldCanopy
+ layer(oldCanopy,data.canopy.map(b=>polygon(b.rings,.39)),solid('#73935e',{transparent:true,opacity:.57,depthWrite:false}))
  const outline=[...plot,plot[0]].map(([x,z])=>new T.Vector3(x,.6,z))
  const l=new T.Line(new T.BufferGeometry().setFromPoints(outline),new T.LineDashedMaterial({color:'#f5ffc6',dashSize:2,gapSize:1.3,transparent:true,opacity:.92}));l.computeLineDistances();world.add(l)
- const palettes=['#c9bb9c','#c5a597','#99aaa0','#b5b6a3','#a0b4af','#d1c0b0']
- const groups=palettes.map(()=>[]), tops=palettes.map(()=>[])
+ const palettes=['#b99d7b','#ad7966','#889b91','#bdb4a4','#a0aaa1','#c9ae89']
+ const groups=palettes.map(()=>[]), tops=palettes.map(()=>[]), buildingLayer=new T.Group(), facade=[];world.add(buildingLayer);groupsByLayer.buildings=buildingLayer
  data.buildings.forEach((b,i)=>{
   const ix=Math.floor(rnd(i)*palettes.length), height=b.h
   const g=new T.ExtrudeGeometry(shape(b.rings),{depth:height,bevelEnabled:false,steps:1,curveSegments:1})
   g.rotateX(-Math.PI/2);g.translate(0,.30+b.y,0);groups[ix].push(g)
   tops[ix].push(polygon(b.rings,.318+b.y+height))
+  if(b.y>10||height<3||Math.abs(b.rings[0][0][0])>175||Math.abs(b.rings[0][0][1])>173)return
+  // Decorative window marks following the real polygon perimeter. Not observed data.
+  const shell=b.rings[0]
+  for(let j=1;j<shell.length;j++){
+   const [ax,az]=shell[j-1],[bx,bz]=shell[j], len=Math.hypot(bx-ax,bz-az)
+   if(len<5||len>55)continue
+   for(let h=1.9;h<Math.min(height-0.65,25);h+=3.15){
+    const y=h+b.y+.3
+    for(let x=2;x<len-1.2;x+=3.25){
+     const t=x/len,u=(x+0.95)/len
+     const px=ax+(bx-ax)*t,pz=az+(bz-az)*t,qx=ax+(bx-ax)*u,qz=az+(bz-az)*u
+     const ox=(bz-az)/len*.065,oz=-(bx-ax)/len*.065
+     facade.push(px+ox,y,pz+oz,qx+ox,y,qz+oz,px-ox,y,pz-oz,qx-ox,y,qz-oz)
+    }
+   }
+  }
  })
  palettes.forEach((c,i)=>{
-  layer(world,groups[i],solid(c),true)
-  layer(world,tops[i],solid(new T.Color(c).multiplyScalar(.68)))
+  layer(buildingLayer,groups[i],solid(c),true)
+  layer(buildingLayer,tops[i],solid(new T.Color(c).multiplyScalar(.68)))
  })
+ const detail=new T.BufferGeometry();detail.setAttribute('position',new T.Float32BufferAttribute(facade,3));buildingLayer.add(new T.LineSegments(detail,new T.LineBasicMaterial({color:'#344944',transparent:true,opacity:.65})))
  const treeGeom=new T.IcosahedronGeometry(1,1), trunkGeom=new T.CylinderGeometry(.65,1,1,6)
  const dummy=new T.Object3D()
  const foliage=['#578043','#72964a','#426d49','#85a257','#5b8e59']
@@ -75,22 +94,22 @@ export function createScene(el,data){
   })
   crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns);return group
  }
- world.add(trees(data.trees,false))
+ const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
  let result=null, last=null, frames=0
  function update(study,p,s){
   if(result){world.remove(result);result.traverse(o=>{if(o.isMesh){if(o.geometry!==treeGeom&&o.geometry!==trunkGeom)o.geometry.dispose();o.material.dispose()}})}
-  result=trees(p.picks,true);world.add(result)
+  result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;world.add(result)
   if(s.altitude>0){
    const a=Math.sin(s.altitude), h=Math.cos(s.altitude)
    sun.position.set(-s.dx*h*550,a*550,-s.dz*h*550);sun.intensity=1.65+1.1*a
   }else sun.intensity=.04
-  const dots=[[study.shaded.map((v,i)=>v?i:-1).filter(i=>i>=0),'#426992',.45],[Array.from(p.covered),'#d4fc55',.84]]
-  for(const [indices,color,opacity] of dots){
+  const dots=[['observed',study.shaded.map((v,i)=>v?i:-1).filter(i=>i>=0),'#426992',.52],['proposal',Array.from(p.covered),'#d4fc55',.84]]
+  for(const [key,indices,color,opacity] of dots){
    if(!indices.length)continue
    const g=new T.PlaneGeometry(cell*.88,cell*.88);g.rotateX(-Math.PI/2)
    const o=new T.InstancedMesh(g,flat(color,{transparent:true,opacity,depthWrite:false}),indices.length)
    indices.forEach((index,i)=>{const [x,z]=study.points[index];dummy.position.set(x,.49,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)})
-   o.renderOrder=2;result.add(o)
+   o.renderOrder=2;if(key==='proposal')proposal.add(o);else{groupsByLayer.observed=o;o.visible=state.observed;result.add(o)}
   }
   renderer.shadowMap.needsUpdate=true
   last=null
@@ -101,16 +120,17 @@ export function createScene(el,data){
   camera.updateProjectionMatrix();controls.update();last=null
  }
  function resize(){
-  const {width,height}=el.getBoundingClientRect(), ratio=width/Math.max(height,1), scale=ratio<1?300:210
+  const {width,height}=el.getBoundingClientRect();if(!width||!height)return;const ratio=width/height, scale=ratio<1?300:210
   camera.left=-scale*ratio;camera.right=scale*ratio;camera.top=scale;camera.bottom=-scale;camera.updateProjectionMatrix()
   renderer.setSize(width,height,false);last=null
  }
  new ResizeObserver(resize).observe(el);view('orbit');resize()
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  renderer.setAnimationLoop(()=>{
+  if(!active)return
   controls.update()
   const key=camera.matrixWorld.elements.join(',')+'|'+camera.zoom
   if(last!==key){renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key}
  })
- return {update,view}
+ return {update,view,setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;renderer.shadowMap.needsUpdate=true;last=null}}
 }

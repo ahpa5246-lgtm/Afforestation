@@ -1,0 +1,83 @@
+{
+  "scope": "Software / model verification only. No field measurements or physical planting trials.",
+  "dataset": {
+    "sha256": "b4c8db52b819beb428612d4dae1031bf39323b976fb1360867d336888830c216",
+    "snapshot_date": "2026-12-04",
+    "source_rows": {
+      "buildings": 921,
+      "trees": 685,
+      "canopy": 723,
+      "roads": 119
+    },
+    "features": {
+      "buildings": 921,
+      "trees": 685,
+      "canopy": 723,
+      "roads": 119
+    },
+    "duplicate_tree_ids": 0
+  },
+  "controlled_geometry": {
+    "interior_or_exterior_points_checked": 1890,
+    "sampled_shade_matches_expected": true
+  },
+  "scenario": {
+    "asset_model_options_checked": 81,
+    "candidate_sites": 27,
+    "sample_points": 1999,
+    "greedy_m2": 572,
+    "uniform_m2": 456,
+    "equal_profile_greedy_m2": 544,
+    "small_exhaustive": {
+      "sites": 6,
+      "assignments": 4096,
+      "feasible": 2340,
+      "maximum_m2": 380
+    },
+    "aest_date": "2026-01-21",
+    "aest_hour": 14.5,
+    "budget_aud": 8000,
+    "water_cap_l_per_week": 900
+  },
+  "publisher_spot_check": {
+    "checked_live_utc_date": "2026-12-04",
+    "trees_sampled": 9,
+    "trees_found": 9,
+    "species_match": 9,
+    "trees_within_0_05_m_of_projected_source": 9,
+    "max_projected_coordinate_delta_m": 0.00533,
+    "building_records_sampled": 6,
+    "building_id_tier_height_matches": 6,
+    "scope": "Consistency with a publisher sample, not independent ground survey or currentness proof."
+  },
+  "solar_reference": {
+    "pvlib_version": "0.15.2",
+    "geometric_no_refraction": true,
+    "delta_t_seconds": 69,
+    "all_hours": {
+      "n": 40,
+      "elevation_max_degrees": 0.21798,
+      "elevation_rmse_degrees": 0.10629,
+      "azimuth_max_degrees": 0.29087,
+      "azimuth_rmse_degrees": 0.13149
+    },
+    "elevation_at_least_10_degrees": {
+      "n": 27,
+      "elevation_max_degrees": 0.21798,
+      "elevation_rmse_degrees": 0.10581,
+      "azimuth_max_degrees": 0.29087,
+      "azimuth_rmse_degrees": 0.13835
+    },
+    "executed_engine": "pvlib low-level spa.py v0.15.2 (hash-checked official source, NumPy)",
+    "engine_sha256": "207ec1c731fe01767945770d2ca5c3c38c23647c6c34052f343c72bc39a1dabf"
+  },
+  "integer_oracle": {
+    "scipy_version": "1.17.0",
+    "status": 0,
+    "certified_optimum": true,
+    "best_feasible_m2": 596,
+    "best_upper_bound_m2": 596,
+    "gap": 0,
+    "greedy_m2": 572
+  }
+}
