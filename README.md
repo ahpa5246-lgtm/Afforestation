@@ -57,3 +57,7 @@ The benchmark sweeps 24 fixed configurations across four dates, three hours, and
 **GenHacks disclosure:** Built for the 2026 GenHacks Healthcare & Environmental track with AI assistance. Uses CesiumJS, Three.js, SunCalc, Vite, Playwright (test tooling), and City of Melbourne Open Data. See the [official rules](https://genhacks-open.devpost.com/rules). No organizers, municipal staff or data publishers endorse this project.
 
 For static deployment and the post-publish smoke test, see the [release checklist](docs/RELEASE.md).
+
+### Environmental pilot
+
+Open **Inspector → Thermal planning** to compare constrained plantings with SOLWEIG, and **Observed conditions** to check independent station data. The Python review service is required for these controls; the original shade workbench still works on static hosting. See [setup, data licenses and limits](docs/ENVIRONMENTAL_PILOT.md).

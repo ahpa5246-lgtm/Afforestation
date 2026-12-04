@@ -28,3 +28,23 @@ html[data-workspace=twin] .mission-stage{height:calc(100dvh - 135px);min-height:
  .mission-meta .button{padding:4px 7px;font-size:10px}
  .mission-meta .button [data-icon]{display:none}
 }
+
+/* Environmental controls live inside the CAD-style inspector. */
+#decision-inspector:has(.env-drawer[open]){width:min(335px,calc(100% - 24px))}
+.env-console{display:grid;gap:6px;margin:10px 0}
+.env-drawer{min-width:0;border:1px solid #375668;border-radius:6px;background:#0c1824;padding:9px 10px}
+.env-drawer>summary{cursor:pointer;color:#e5f5f9;font-weight:bold;font-size:13px}
+.env-drawer>summary span{margin-left:5px;font:10px ui-monospace,monospace;color:#8ae1d0;white-space:nowrap}
+.env-drawer>summary span[data-state="stale"],.env-drawer>summary span[data-state="unavailable"]{color:#ffc780}
+.env-drawer a,.env-drawer>small{display:block;font-size:11px;margin-block:6px;color:#b9d8e2}
+.env-readings{display:grid;gap:6px;margin:9px 0}.env-readings div{border-left:2px solid #547786;padding:3px 0 3px 7px}
+.env-readings dt,.env-readings small{font-size:11px;color:#abc6d0}.env-readings dd{margin:2px 0;font-size:14px;font-weight:bold}
+.heat-form{display:grid;gap:6px;margin-block:10px}.heat-form label,#heat-result>label{font-size:11px;font-weight:bold;color:#c9dfe8}
+.heat-form input,.heat-form select,#heat-view{width:100%;min-width:0;padding:6px;border:1px solid #587487;background:#142938;color:#edf5f7;border-radius:4px}
+.heat-form p{margin:0}.heat-caps{display:grid;grid-template-columns:1fr 1fr;gap:6px}.heat-form .button{justify-content:center;margin-top:2px}
+.heat-info{font-size:11px;margin-top:8px;color:#b8d5de}.heat-info summary{cursor:pointer}
+.heat-results{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
+.heat-results div{padding:5px 6px;background:#172c3b;border-radius:4px}.heat-results b,.heat-results small{display:block}.heat-results b{font-size:14px}.heat-results small{font-size:10px;color:#c7dbe2}
+.heat-key{position:absolute;left:12px;bottom:12px;padding:7px 9px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;min-width:155px;z-index:3;font-size:10px}
+.heat-key strong,.heat-scale{grid-column:1/-1}.heat-scale{height:6px;border-radius:5px;background:linear-gradient(90deg,#438bdb,#e4ce68,#ff9c45,#e85f78)}.heat-key span:nth-last-child(2){text-align:center}.heat-key span:last-child{text-align:right}
+html[data-heat="true"] #architecture-key{display:none}

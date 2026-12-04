@@ -1,4 +1,5 @@
 import './style.css'
+import {environmentalControls} from './environment.js'
 import {assertSnapshot} from './snapshot.js'
 import {buildStudy, makeOptions, plan, sunAt} from './model.js'
 
@@ -157,26 +158,32 @@ function syncStatus(){
  $('loader').textContent=status==='unavailable'?'The municipal stream did not load. Shade analysis is still available.':'Loading real municipal mesh tiles and textures…'
 }
 $('architecture-mode').addEventListener('click',()=>{visualMode='architecture';if(dataset)showMode()})
-$('visual-mode').addEventListener('click',()=>{visualMode='photo';if(dataset)showMode()})
+$('visual-mode').addEventListener('click',()=>{env.clear();visualMode='photo';if(dataset)showMode()})
 $('analysis-mode').addEventListener('click',()=>{visualMode='analysis';if(dataset)showMode()})
 function renderScene(){
  if(!current||page!=='twin')return
- const {study,plans,sun}=current,p=plans[$('twin-mode').value]
+ const heat=env.scene()
+ const {study,sun}=heat||current,p=heat?.plan??current.plans[$('twin-mode').value]
+ $('heat-key').hidden=!heat||visualMode==='photo'
+ $('heat-map-title').textContent=heat?'MODELED UTCI · '+heat.name.toUpperCase():'MODELED UTCI'
+ document.documentElement.dataset.heat=String(Boolean(heat))
+ $('twin-mode').disabled=Boolean(heat)
+ $('short-metric').textContent=heat?' modeled mean UTCI':' estimated added shade'
  $('solar').textContent=(sun.altitude*180/Math.PI).toFixed(1)+'°'
- $('twin-area').textContent=study.noSun?'Not available':fmt(p.area)+' m²'
- $('short-mode').textContent=names[$('twin-mode').value]
- $('short-area').textContent=study.noSun?'—':fmt(p.area)+' m²'
+ $('twin-area').textContent=heat?'See thermal results':study.noSun?'Not available':fmt(p.area)+' m²'
+ $('short-mode').textContent=heat?heat.name:names[$('twin-mode').value]
+ $('short-area').textContent=heat?p.mean.toFixed(1)+'°C':study.noSun?'—':fmt(p.area)+' m²'
  $('short-sites').textContent=fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
- $('twin-time').textContent=current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
- if(visualMode!=='photo')scene?.update(study,p,sun)
+ $('twin-time').textContent=heat?'Thermal overlay uses controlled weather, not current station conditions.':current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
+ if(visualMode!=='photo')scene?.update(study,p,sun,heat?.thermal)
  else photo?.setPlan(p,study)
  const candidates=$('candidate-list');candidates.replaceChildren()
  if(!p.picks.length)candidates.append(el('li','No proposals in this plan.','hint'))
  const seen=new Set()
  for(const [i,item] of p.picks.entries()){
   const fresh=item.covers.filter(n=>!seen.has(n));item.covers.forEach(n=>seen.add(n))
-  const li=el('li'),button=el('button');button.type='button';button.append(el('span','0'+(i+1)+' / '+item.profile.name),el('span',fmt(fresh.length*4)+' m² added'))
-  button.title='Estimated incremental shade in plan order; locate this candidate'
+  const li=el('li'),button=el('button');button.type='button';button.append(el('span','0'+(i+1)+' / '+item.profile.name),el('span',heat?fmt(item.profile.water)+' L/wk':fmt(fresh.length*4)+' m² added'))
+  button.title=heat?'Locate this thermal scenario planting':'Estimated incremental shade in plan order; locate this candidate'
   button.addEventListener('click',()=>{setInspector(false);tourButton(false);if(visualMode==='photo'){if(photo)photo.focus(i);else photoTask?.then(()=>photo?.focus(i))}else scene?.focus(item.p)})
   li.append(button);candidates.append(li)
  }
@@ -250,11 +257,15 @@ async function load(){
    row.append(name,el('td',fmt(s.sourceRows)),el('td',s.license));$('sources').append(row)
   }
   $('snapshot-date').textContent='Snapshot retrieved '+dataset.accessed+'. Counts are source records, not distinct buildings or active planting sites.'
-  $('run').disabled=false;run();if(page==='twin')showMode()
+  env.init(dataset);$('run').disabled=false;run();if(page==='twin')showMode()
  }catch(error){
   console.error(error);$('loader').textContent='Could not load the city snapshot. Reload to retry.'
   $('summary').textContent='City snapshot unavailable. Reload to retry.'
   $('snapshot-date').textContent='City snapshot unavailable.'
  }
 }
+const env=environmentalControls(on=>{
+ if(on&&visualMode==='photo'){visualMode='architecture';showMode()}
+ else renderScene()
+})
 load()

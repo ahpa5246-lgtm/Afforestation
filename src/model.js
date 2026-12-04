@@ -82,7 +82,7 @@ export function makeOptions(study,sun){
   return {p,i,k,profile,c,covers}
  }))
 }
-export function plan(options,{budget,water,mode='optimized'}){
+export function plan(options,{budget,water,mode='optimized',weights=null,uniformProfile=1}){
  if(!Number.isFinite(budget)||!Number.isFinite(water)||budget<0||water<0)throw RangeError('Invalid constraints')
  const picks=[], covered=new Set()
  let cost=0, demand=0
@@ -91,12 +91,12 @@ export function plan(options,{budget,water,mode='optimized'}){
   let selected=null,best=-Infinity
   for(const o of options){
    if(!available(o))continue
-   if(mode==='baseline'&&o.k!==1)continue
+   if(mode==='baseline'&&o.k!==uniformProfile)continue
    // Uniform reference: place Medium trees as far apart as possible,
    // starting nearest the plot centre. This ignores marginal shade.
    const score=mode==='baseline'
     ? (picks.length?Math.min(...picks.map(q=>distance(q.p,o.p))):-distance(o.p,[0,-23]))
-    : o.covers.filter(i=>!covered.has(i)).length/Math.sqrt(o.profile.cost*o.profile.water)
+    : o.covers.reduce((s,i)=>s+(covered.has(i)?0:(weights?.[i]??1)),0)/Math.sqrt(o.profile.cost*o.profile.water)
    if((mode==='baseline'||score>0)&&score>best){selected=o;best=score}
   }
   if(!selected)break

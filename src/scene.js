@@ -233,15 +233,27 @@ export function createScene(el,data){
   crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns);return group
  }
  const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
- let result=null, last=null, frames=0
- function update(study,p,s){
+ let result=null, last=null, frames=0, thermalGroup=null
+ function update(study,p,s,thermal=null){
+  if(thermalGroup){world.remove(thermalGroup);thermalGroup.geometry.dispose();thermalGroup.material.dispose();thermalGroup=null}
   if(result){world.remove(result);result.traverse(o=>{if(o.isMesh){if(o.geometry!==treeGeom&&o.geometry!==trunkGeom)o.geometry.dispose();o.material.dispose()}})}
   result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
   if(s.altitude>0){
    const a=Math.sin(s.altitude), h=Math.cos(s.altitude)
    sun.position.set(-s.dx*h*550,a*550,-s.dz*h*550);sun.intensity=1.65+1.1*a
   }else sun.intensity=.04
-  const dots=[['observed',study.shaded.map((v,i)=>v?i:-1).filter(i=>i>=0),'#426992',.52],['proposal',Array.from(p.covered),'#d4fc55',.84]]
+  if(thermal?.points.length){
+   const [cold,mild,hot,severe]=['#438bdb','#e4ce68','#ff9c45','#e85f78'].map(c=>new T.Color(c))
+   const geometry=new T.PlaneGeometry(1.94,1.94);geometry.rotateX(-Math.PI/2)
+   thermalGroup=new T.InstancedMesh(geometry,flat('#ffffff',{transparent:true,opacity:.83,depthWrite:false}),thermal.points.length)
+   thermal.points.forEach(([x,z],i)=>{
+    const v=thermal.grid[i], bounded=(v,a,b)=>T.MathUtils.clamp((v-a)/(b-a),0,1)
+    const c=v<26?cold.clone().lerp(mild,bounded(v,20,26)):v<32?mild.clone().lerp(hot,bounded(v,26,32)):hot.clone().lerp(severe,bounded(v,32,38))
+    dummy.position.set(x,.58,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();thermalGroup.setMatrixAt(i,dummy.matrix);thermalGroup.setColorAt(i,c)
+   })
+   thermalGroup.renderOrder=3;world.add(thermalGroup)
+  }
+  const dots=thermal?[]:[['observed',study.shaded.map((v,i)=>v?i:-1).filter(i=>i>=0),'#426992',.52],['proposal',Array.from(p.covered),'#d4fc55',.84]]
   for(const [key,indices,color,opacity] of dots){
    if(!indices.length)continue
    const g=new T.PlaneGeometry(cell*.88,cell*.88);g.rotateX(-Math.PI/2)

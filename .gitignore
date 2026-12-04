@@ -6,3 +6,6 @@ public/data/carlton.json
 
 public/runtime/
 probe-city.mjs
+
+__pycache__/
+.venv-eco/

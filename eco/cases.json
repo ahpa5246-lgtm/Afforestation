@@ -1,0 +1,4 @@
+{
+  "hot": {"label":"Hot, sunny afternoon","date":"2026-01-21","hour":14.5,"air":34,"rh":32,"wind":2.5,"solar":780},
+  "warm": {"label":"Warm, breezy afternoon","date":"2026-01-21","hour":14.5,"air":28,"rh":55,"wind":4,"solar":580}
+}
