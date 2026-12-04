@@ -1,0 +1,31 @@
+{
+  "name": "verdantiq",
+  "version": "0.1.0",
+  "description": "A geospatial urban shade and planting field lab",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test",
+    "benchmark": "node scripts/benchmark.mjs",
+    "predev": "node scripts/prepare-data.mjs",
+    "prebuild": "node scripts/prepare-data.mjs",
+    "pretest": "node scripts/prepare-data.mjs",
+    "prebenchmark": "node scripts/prepare-data.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "suncalc": "1.9.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "vite": "7.2.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  }
+}

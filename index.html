@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a1c"><meta name="description" content="A geospatial planting and shade planner for Carlton, Melbourne."><title>VerdantIQ | Carlton Field Lab</title></head>
+<body><header class="top"><a class="brand" href="./" aria-label="VerdantIQ home"><span class="logo">◒</span>Verdant<span class="accent">IQ</span></a><div class="topmeta">URBAN FORESTRY FIELD LAB <span> / </span> 01</div><button id="evidence">Data &amp; methods ↗</button></header>
+<main class="layout">
+<aside class="console">
+<div class="label"><i></i> MELBOURNE · AUSTRALIA</div>
+<h1>Where should<br>shade grow<span class="accent">?</span></h1>
+<p class="intro">Explore Carlton in 3D. Make a planting plan that fits your water and budget, then compare the shade it adds.</p>
+<div class="track"><b>01</b><span>SET THE CONDITIONS</span></div>
+<label for="date">Study date <small>UTC+10 · AEST</small></label><input id="date" type="date" value="2026-01-21">
+<label for="hour">Time of day <output id="otime"></output></label><input id="hour" type="range" min="6" max="20" step=".25" value="14.5">
+<label for="budget">Planting budget <output id="obudget"></output></label><input id="budget" type="range" min="0" max="30000" step="250" value="8000">
+<label for="water">Irrigation cap <output id="owater"></output></label><input id="water" type="range" min="0" max="3500" step="25" value="900">
+<button class="primary" id="run" disabled>Generate planting plan <span>↗</span></button>
+<button class="subtle" id="export" disabled>↓ Export scenario GeoJSON</button>
+</aside>
+<section class="right">
+<div id="scene" aria-label="Interactive 3D map of Carlton">
+<div class="hud hudtop"><div class="region"><div class="label darklabel">PILOT DISTRICT / 01</div><h2>Argyle Square</h2><span>CARLTON · 37.803° S / 144.966° E</span></div>
+<div class="views" aria-label="Camera view"><button id="orbit" aria-pressed="true">Orbit</button><button id="top" aria-pressed="false">Map</button><button id="park" aria-pressed="false">Park</button></div></div>
+<div id="loader" role="status">Loading Carlton field data…</div>
+<div class="hud hudbottom"><div class="legend"><span><i class="baseDot"></i>Existing trees</span><span><i class="shadeDot"></i>Modeled shade</span><span><i class="newDot"></i>New shade</span></div><div class="gesture">DRAG TO ROTATE · SCROLL TO ZOOM</div></div>
+</div>
+<section class="results" aria-label="Scenario results">
+<div class="resultTop"><span class="label">02 / COMPARE PLANS</span><div class="views pill" aria-label="Planting strategy"><button data-mode="existing">Existing</button><button data-mode="baseline">Uniform baseline</button><button data-mode="optimized" aria-pressed="true">Greedy plan</button></div></div>
+<div class="stats" aria-live="polite"><div><strong id="area">–</strong><small>ADDITIONAL SHADE</small></div><div><strong id="count">–</strong><small>TREES PROPOSED</small></div><div><strong id="cost">–</strong><small>ESTIMATED COST</small></div><div><strong id="demand">–</strong><small>IRRIGATION / WEEK</small></div></div>
+<p id="summary">Shade is modeled, not measured. No cooling claim.</p>
+</section>
+</section>
+</main>
+<footer><span>VERDANTIQ / CITY MODEL</span><span>City of Melbourne open data · stylized geometry · screening only</span></footer>
+<dialog id="info"><div class="dialog-top"><h2>Data &amp; methods</h2><form method="dialog"><button>Close ×</button></form></div>
+<p>Official layers are normalized to a local metre grid and bundled for reproducibility. The scene is a stylized reconstruction, not a photomesh. Facade colors and tree meshes are illustrative.</p>
+<ul id="sources"></ul><h3>What the numbers mean</h3><p>A 2 m sampling grid estimates instantaneous shade on a study rectangle, excluding mapped buildings and road corridors. SunCalc provides solar angles. The model extrudes building polygons and projects historical tree-canopy outlines from an assumed height of 6 m. The tree inventory is visual evidence only; it is not counted again as shade.</p>
+<p>Proposed tree sizes, costs and weekly water allowances are editable-in-code scenario assumptions, not measured species recommendations. The greedy plan seeks the biggest new shade per unit of combined resources; the uniform baseline spreads Medium trees across the same candidate grid without using shade gain and the same constraints. Neither is guaranteed optimal. Candidate sites are not planting permits: utilities, slopes, traffic clearance and ownership are not checked.</p>
+<p>Historical layers differ in date. The terrain is flat. Shade is not surface temperature, thermal comfort or verified water demand. At night the shade calculation is disabled.</p></dialog>
+<script type="module" src="/src/main.js"></script></body></html>

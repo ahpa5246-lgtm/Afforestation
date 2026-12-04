@@ -1,0 +1,232 @@
+{
+  "initial": {
+    "date": "2026-01-21",
+    "hour": 14.5,
+    "budget": 8000,
+    "water": 900,
+    "greedy_m2": 572,
+    "uniform_m2": 456,
+    "model_and_plans_ms": 641
+  },
+  "greedyWins": 24,
+  "ties": 0,
+  "uniformWins": 0,
+  "results": [
+    {
+      "date": "2026-01-21",
+      "hour": 10,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 236,
+      "uniform_m2": 164,
+      "model_and_plans_ms": 589
+    },
+    {
+      "date": "2026-01-21",
+      "hour": 10,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 536,
+      "uniform_m2": 404,
+      "model_and_plans_ms": 591
+    },
+    {
+      "date": "2026-01-21",
+      "hour": 12,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 268,
+      "uniform_m2": 188,
+      "model_and_plans_ms": 652
+    },
+    {
+      "date": "2026-01-21",
+      "hour": 12,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 616,
+      "uniform_m2": 444,
+      "model_and_plans_ms": 653
+    },
+    {
+      "date": "2026-01-21",
+      "hour": 14.5,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 252,
+      "uniform_m2": 208,
+      "model_and_plans_ms": 640
+    },
+    {
+      "date": "2026-01-21",
+      "hour": 14.5,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 572,
+      "uniform_m2": 456,
+      "model_and_plans_ms": 641
+    },
+    {
+      "date": "2026-04-21",
+      "hour": 10,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 244,
+      "uniform_m2": 136,
+      "model_and_plans_ms": 542
+    },
+    {
+      "date": "2026-04-21",
+      "hour": 10,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 484,
+      "uniform_m2": 312,
+      "model_and_plans_ms": 543
+    },
+    {
+      "date": "2026-04-21",
+      "hour": 12,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 260,
+      "uniform_m2": 184,
+      "model_and_plans_ms": 488
+    },
+    {
+      "date": "2026-04-21",
+      "hour": 12,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 540,
+      "uniform_m2": 392,
+      "model_and_plans_ms": 488
+    },
+    {
+      "date": "2026-04-21",
+      "hour": 14.5,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 236,
+      "uniform_m2": 188,
+      "model_and_plans_ms": 494
+    },
+    {
+      "date": "2026-04-21",
+      "hour": 14.5,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 524,
+      "uniform_m2": 332,
+      "model_and_plans_ms": 495
+    },
+    {
+      "date": "2026-07-21",
+      "hour": 10,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 244,
+      "uniform_m2": 120,
+      "model_and_plans_ms": 493
+    },
+    {
+      "date": "2026-07-21",
+      "hour": 10,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 484,
+      "uniform_m2": 276,
+      "model_and_plans_ms": 493
+    },
+    {
+      "date": "2026-07-21",
+      "hour": 12,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 240,
+      "uniform_m2": 176,
+      "model_and_plans_ms": 494
+    },
+    {
+      "date": "2026-07-21",
+      "hour": 12,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 516,
+      "uniform_m2": 352,
+      "model_and_plans_ms": 494
+    },
+    {
+      "date": "2026-07-21",
+      "hour": 14.5,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 244,
+      "uniform_m2": 184,
+      "model_and_plans_ms": 468
+    },
+    {
+      "date": "2026-07-21",
+      "hour": 14.5,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 504,
+      "uniform_m2": 312,
+      "model_and_plans_ms": 469
+    },
+    {
+      "date": "2026-10-21",
+      "hour": 10,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 232,
+      "uniform_m2": 164,
+      "model_and_plans_ms": 470
+    },
+    {
+      "date": "2026-10-21",
+      "hour": 10,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 500,
+      "uniform_m2": 388,
+      "model_and_plans_ms": 471
+    },
+    {
+      "date": "2026-10-21",
+      "hour": 12,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 260,
+      "uniform_m2": 196,
+      "model_and_plans_ms": 489
+    },
+    {
+      "date": "2026-10-21",
+      "hour": 12,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 572,
+      "uniform_m2": 456,
+      "model_and_plans_ms": 489
+    },
+    {
+      "date": "2026-10-21",
+      "hour": 14.5,
+      "budget": 4000,
+      "water": 400,
+      "greedy_m2": 252,
+      "uniform_m2": 176,
+      "model_and_plans_ms": 642
+    },
+    {
+      "date": "2026-10-21",
+      "hour": 14.5,
+      "budget": 8000,
+      "water": 900,
+      "greedy_m2": 592,
+      "uniform_m2": 376,
+      "model_and_plans_ms": 642
+    }
+  ]
+}
