@@ -83,16 +83,20 @@ def validate_plan(picks, budget, water):
         result.append((x, z, k))
     return tuple(sorted(result)), spend, demand
 
-@lru_cache(maxsize=36)
-def solve(case, picks):
-    spec = CASES[case]
+@lru_cache(maxsize=4)
+def prepared_surface(picks):
     crowns = CDSM.copy()
     for x, z, k in picks:
         radius, height, _, _ = PROFILES[k]
         active = ((XX-x)**2+(ZZ-z)**2 <= radius**2) & (DSM == 0)
         crowns[active] = np.maximum(crowns[active], height)
-    surface = solweig.SurfaceData.prepare(dsm=DSM.copy(), dem=DEM.copy(), cdsm=crowns,
-                                          pixel_size=CELL, smooth_quantized_dem=False)
+    return solweig.SurfaceData.prepare(dsm=DSM.copy(), dem=DEM.copy(), cdsm=crowns,
+                                       pixel_size=CELL, smooth_quantized_dem=False)
+
+@lru_cache(maxsize=48)
+def solve(case, picks):
+    spec = CASES[case]
+    surface = prepared_surface(picks)
     hour = datetime.fromisoformat(spec["date"]) + timedelta(hours=spec["hour"], seconds=30)
     weather = solweig.Weather(hour, spec["air"], spec["rh"], spec["solar"], spec["wind"],
                               timestep_minutes=1)

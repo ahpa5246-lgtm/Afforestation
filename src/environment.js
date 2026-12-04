@@ -2,7 +2,7 @@ import cases from '../eco/cases.json'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id)
-const labels={existing:'Existing district',uniform:'Uniform layout',shade:'Shade-led layout',heat:'Heat-prioritized layout'}
+const labels={existing:'Existing district',uniform:'Uniform layout',shade:'Shade-led layout',heat:'Heat-prioritized layout',learned:'Learned shortlist',efficient:'Lower-water candidate',search:'Geometry shortlist',canopy:'Canopy candidate'}
 const fmt=n=>n.toLocaleString('en-AU')
 const dt=new Intl.DateTimeFormat('en-AU',{dateStyle:'medium',timeStyle:'short',timeZone:'Australia/Melbourne'})
 const key=p=>p.join(',')
@@ -17,7 +17,7 @@ async function api(path, body, signal) {
 
 export function environmentalControls(onScene) {
  let dataset=null, result=null, selected=false, pending=null, liveTimer
- const heatForm=$('heat-form'), inputs=['heat-weather','heat-budget','heat-water','heat-profile']
+ const heatForm=$('heat-form'), inputs=['heat-budget','heat-water','heat-profile','heat-focus']
  const setStatus=s=>$('heat-status').textContent=s
  const loadCase=()=>{
   const c=cases[$('heat-weather').value]
@@ -30,19 +30,22 @@ export function environmentalControls(onScene) {
   onScene(false)
  }
  function draw(){
-  const active=result?.model.result[$('heat-view').value]
-  if(!active)return
+  const layout=$('heat-view').value, proposal=result?.model.result[layout]
+  if(!proposal)return
+  const weather=$('heat-weather').value, active={...proposal,...proposal.cases[weather]}
   selected=true
   $('heat-clear').textContent='Hide heat overlay'
   onScene(true)
-  const base=result.model.result.existing, count=active.picks.length
+  const base=result.model.result.existing.cases[weather], count=active.picks.length
   const stats=[
    [active.mean.toFixed(1)+'°C','Mean UTCI'],
    [fmt(active.above)+' m²','At or above 32°C'],
    [fmt(active.severe)+' m²','At or above 38°C'],
    [String(count),count===1?'Proposed tree':'Proposed trees'],
    ['AUD '+fmt(active.cost),'Planting used'],
-   [fmt(active.water)+' L/wk','Irrigation used']
+   [fmt(active.water)+' L/wk','Irrigation used'],
+   [fmt(active.canopy.added)+' m²','Net canopy at modeled size'],
+   [fmt(active.canopy.historical)+' m²','Canopy in 2021 snapshot']
   ]
   $('heat-metrics').replaceChildren(...stats.map(([value,name])=>{
    const div=document.createElement('div'), b=document.createElement('b'), s=document.createElement('small')
@@ -50,7 +53,16 @@ export function environmentalControls(onScene) {
   }))
   const gap=base.above-active.above, mean=base.mean-active.mean
   const change=gap===0?'Strong-heat area unchanged.':`${fmt(Math.abs(gap))} m² ${gap>0?'less':'more'} above 32°C.`
-  $('heat-gap').textContent=`${change} Mean UTCI ${Math.abs(mean).toFixed(2)}°C ${mean>0?'lower':mean<0?'higher':'difference'} vs existing. ${fmt(active.above)} m² still at or above 32°C. More trees needed cannot be inferred.`
+  const severe=base.severe-active.severe
+  const severeLabel=severe===0?'Very-strong heat area unchanged.':`${fmt(Math.abs(severe))} m² ${severe>0?'less':'more'} above 38°C.`
+  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${(-mean).toFixed(2)}°C UTCI.`
+  $('heat-export').disabled=!count
+  for(const b of $('heat-compare').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.layout===layout))
+  $('heat-resources').replaceChildren(...[['AUD',active.cost,result.model.budget],['L/wk',active.water,result.model.water]].map(([unit,used,cap])=>{
+   const label=document.createElement('div'), bar=document.createElement('progress')
+   label.textContent=`${fmt(used)} / ${fmt(cap)} ${unit} used`;bar.max=Math.max(cap,1);bar.value=used;bar.setAttribute('aria-label',label.textContent)
+   label.append(bar);return label
+  }))
  }
  const drop=()=>{
   pending?.abort();pending=null
@@ -60,47 +72,70 @@ export function environmentalControls(onScene) {
   loadCase();drop();setStatus('Inputs changed. Compare heat plans to recalculate the map.')
  })
  $('heat-view').addEventListener('change',draw)
+ $('heat-layer').addEventListener('change',draw)
+ $('heat-weather').addEventListener('input',()=>{loadCase();if(selected)draw()})
+ $('heat-export').addEventListener('click',()=>{
+  if(!result||!dataset)return
+  const name=$('heat-view').value,r=result.model.result[name]
+  if(!r?.picks.length)return
+  const [lon,lat]=dataset.origin
+  const features=r.picks.map(([x,z,k])=>({type:'Feature',geometry:{type:'Point',coordinates:[
+   lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]},
+   properties:{profile:profiles[k].name,cost_aud:profiles[k].cost,irrigation_l_week:profiles[k].water,site_verified:false}}))
+  const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
+  const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,objective:result.model.focus,
+   cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
+   passed_nonworsening_screen:r.nonworsening,canopy_m2:r.canopy,weather:comparisons,not_field_validated:true},features}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/geo+json'}))
+  const a=document.createElement('a');a.href=url;a.download='verdantiq-carlton-'+name+'.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ })
  $('heat-clear').addEventListener('click',()=>selected?clear():draw())
  heatForm.addEventListener('submit',async event=>{
   event.preventDefault();if(!dataset||pending)return
   drop()
   const controller=new AbortController();pending=controller
-  const timer=setTimeout(()=>controller.abort('timeout'),45000)
+  const timer=setTimeout(()=>controller.abort('timeout'),110000)
   const signal=controller.signal
   $('heat-run').disabled=true
   setStatus('Running the SOLWEIG pedestrian heat model…')
   try {
-   const [caseId, budget, water, profile]=inputs.map(id=>$(id).value)
-   const spec=cases[caseId], caps={budget:+budget,water:+water}
-   const sun=sunAt(dataset.origin,spec.date,spec.hour), study=buildStudy(dataset,sun)
+   const [budget,water,profile,focus]=inputs.map(id=>$(id).value)
+   const spec=cases.hot, caps={budget:+budget,water:+water}
+   const sun=sunAt(dataset.origin,spec.date,spec.hour),study=buildStudy(dataset,sun)
    const all=makeOptions(study,sun).filter(o=>profile==='mixed'||o.k===+profile)
-   const base={case:caseId,...caps}
-   let model=await api('thermal',{...base,proposals:{}},signal)
+   const pick=p=>p.picks.map(o=>[...o.p,o.k])
+   let proposals={}
    if(all.some(o=>o.profile.cost<=caps.budget&&o.profile.water<=caps.water)){
-    const observations=new Map(model.points.map((p,i)=>[key(p),model.result.existing.grid[i]]))
+    const base=await api('thermal',{case:'hot',...caps,proposals:{}},signal)
+    const observations=new Map(base.points.map((p,i)=>[key(p),base.result.existing.grid[i]]))
     const weights=study.points.map(p=>{const v=observations.get(key(p));return v==null?0:v>=38?4:v>=32?2:0.25})
-    const pick=p=>p.picks.map(o=>[...o.p,o.k])
-    const proposals={
-     uniform:pick(plan(all,{...caps,mode:'baseline',uniformProfile:profile==='mixed'?1:+profile})),
-     shade:pick(plan(all,caps)),
-     heat:pick(plan(all,{...caps,weights}))
-    }
-    model=await api('thermal',{...base,proposals},signal)
+    proposals={uniform:pick(plan(all,{...caps,mode:'baseline',uniformProfile:profile==='mixed'?1:+profile})),
+     shade:pick(plan(all,caps)),heat:pick(plan(all,{...caps,weights}))}
    }
+   const model=await api('strategy',{...caps,profile,focus,proposals},signal)
    if(pending!==controller||signal.aborted)return
    result={model,study,sun,opts:all}
    $('heat-view').replaceChildren(...Object.keys(model.result).sort((a,b)=>Object.keys(labels).indexOf(a)-Object.keys(labels).indexOf(b)).map(name=>{
     const o=document.createElement('option');o.value=name;o.textContent=labels[name]+(model.best===name?' · recommended':'');return o
    }))
+   $('heat-compare').replaceChildren(...['existing',model.best,...['efficient','canopy','uniform','learned','search']].filter((id,i,a)=>a.indexOf(id)===i&&model.result[id]).slice(0,3).map(id=>{
+    const b=document.createElement('button'),small=document.createElement('small'),name=document.createElement('strong')
+    b.type='button';b.dataset.layout=id;name.textContent=labels[id]
+    const r=model.result[id];small.textContent=r.picks.length?`${r.picks.length} trees · ${fmt(r.water)} L/wk`:'No new trees'
+    b.append(name,small);b.addEventListener('click',()=>{$('heat-view').value=id;draw()});return b
+   }))
    $('heat-view').value=model.best
    $('heat-result').hidden=false
-   setStatus(model.best==='existing'?(Object.keys(model.result).length===1
-    ?'Zero trees fit these limits. Heat stress is unchanged.'
-    :'No tested layout outranks the existing district under this metric.')
-    :`${model.engine} · best of the tested layouts, not a proven optimum.`)
+   $('heat-recommend').textContent=labels[model.best]
+   $('heat-why').textContent=model.why
+   const modelType={neural:'Neural model',linear:'Regularized linear model',geometry:'Geometry', 'not-needed':'No screening necessary'}[model.method]
+   const verified=model.validation?.testMetrics[model.method]
+   $('heat-trace').textContent=`${modelType}${model.screened?' screened '+model.screened+' candidate layouts':''}. SOLWEIG recalculated ${Object.keys(model.result).length} layouts in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
+   setStatus(model.best==='existing'?(Object.keys(model.result).length===1?model.why:'No tested layout improved both presets without worsening a heat metric.'):
+    'SOLWEIG verified the comparison in both weather presets.')
    draw()
   }catch(error){
-   if(pending===controller)setStatus(signal.aborted?'Thermal calculation timed out. Try again.':error.message)
+   if(pending===controller)setStatus(signal.aborted?'The model took too long. Try again once the current run has finished.':error.message)
   }finally{
    clearTimeout(timer)
    if(pending===controller){pending=null;$('heat-run').disabled=false}
@@ -109,6 +144,7 @@ export function environmentalControls(onScene) {
  function refreshFeeds() {
   clearTimeout(liveTimer)
   if(!$('env-weather').open)return
+  $('env-feed-tag').textContent='CHECKING'
   const paint=(state, air, weather)=>{
    const tag=$('env-feed-tag')
    tag.dataset.state=state
@@ -135,11 +171,13 @@ export function environmentalControls(onScene) {
   clear,
   scene(){
    if(!selected||!result)return null
-   const id=$('heat-view').value, r=result.model.result[id]
+   const id=$('heat-view').value, r=result.model.result[id], w=$('heat-weather').value, kind=$('heat-layer').value
+   const weather=r.cases[w], base=result.model.result.existing.cases[w]
+   const grid=kind==='delta'?weather.grid.map((v,i)=>v-base.grid[i]):weather.grid
    const picks=r.picks.map(([x,z,k])=> result.opts.find(o=>o.k===k&&o.p[0]===x&&o.p[1]===z) ??
     ({p:[x,z],profile:profiles[k],covers:[]}))
-   return {study:result.study,sun:result.sun,plan:{...r,picks,area:0,covered:new Set()},
-    thermal:{points:result.model.points,grid:r.grid},name:labels[id]}
+   return {study:result.study,sun:result.sun,plan:{...r,...weather,picks,area:0,covered:new Set()},
+    thermal:{points:result.model.points,grid,kind},name:labels[id]}
   }
  }
 }

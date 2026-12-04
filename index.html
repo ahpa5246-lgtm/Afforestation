@@ -26,14 +26,14 @@
   <div class="twin-grid">
    <div class="mission-stage">
     <div id="photo-scene" aria-label="City of Melbourne 2020 photographic mesh of Carlton and the CBD"></div>
-    <div id="scene" aria-label="Separate analytical model and modeled shade cells" hidden></div>
+    <div id="scene" aria-label="City model with optional thermal or shade overlays" hidden></div>
     <div class="hud atlas-chip" id="atlas-chip"><span data-icon="compass"></span><span id="viewport-mode">City model · municipal geometry</span></div>
     <div class="hud views camera" aria-label="Camera perspective"><button id="orbit" aria-pressed="true">Orbit</button><button id="top" aria-pressed="false">Map</button><button id="park" aria-pressed="false">Park</button><button id="street" aria-pressed="false" hidden>Street</button><button id="skyline" aria-pressed="false">Skyline</button></div>
     <div id="loader" role="status">Loading the municipal building model…</div>
     <div class="hud mapkey" id="architecture-key" hidden><a href="https://data.melbourne.vic.gov.au/explore/dataset/2023-building-footprints/">City of Melbourne · 2023 dataset</a><span>Measured footprints and heights · inferred roofs and façades</span></div>
     <div id="photo-tools" class="hud photo-tools" aria-label="Photomesh tools"><button id="photo-shade" disabled aria-pressed="false">Shade overlay</button><button id="mesh-lines" disabled aria-pressed="false">Mesh edges</button><button id="pins-layer" disabled aria-pressed="true">Site pins</button><button id="crowns-layer" disabled aria-pressed="false">Canopy preview</button><button id="camera-tour" disabled aria-pressed="false">Flythrough</button></div>
     <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><span id="overlay-legend" hidden>Blue: modeled baseline shade · lime: new shade</span><span id="crowns-legend" hidden>Translucent crowns: modeled proposals, not observed trees</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
-    <div id="heat-key" class="hud heat-key" hidden><strong id="heat-map-title">MODELED UTCI</strong><div class="heat-scale"></div><span>&lt;26°C</span><span>32°C</span><span>38°C+</span></div>
+    <div id="heat-key" class="hud heat-key" hidden><strong id="heat-map-title">MODELED UTCI</strong><div class="heat-scale"></div><span id="heat-key-low">&lt;26°C</span><span id="heat-key-mid">32°C</span><span id="heat-key-high">38°C+</span></div>
    </div>
    <aside id="decision-inspector" class="inspector" aria-labelledby="inspector-heading" hidden>
     <div class="inspector-head"><h2 id="inspector-heading">Planting plan</h2><button id="inspector-close" class="tray-close" type="button" aria-label="Close inspector">×</button></div><p id="mesh-state" class="feed-status" role="status">Connecting to the municipal feed</p><div id="visual-guide" class="hint">Photogrammetry shows the city as captured. Switch to Shade analysis for the calculated grid and layer controls.</div>
@@ -42,27 +42,34 @@
     <label><input type="checkbox" data-layer="buildings" checked> Buildings</label><label><input type="checkbox" data-layer="trees" checked> Existing trees</label><label><input type="checkbox" data-layer="canopy" checked> Historic canopy</label><label><input type="checkbox" data-layer="observed" checked> Modeled existing shade</label><label><input type="checkbox" data-layer="proposal" checked> New trees and shade</label>
     </fieldset>
     <section class="env-console" aria-label="Environmental controls">
-     <details class="env-drawer" id="env-weather"><summary>Observed conditions <span id="env-feed-tag">CHECKING</span></summary>
+     <details class="env-drawer" id="env-weather"><summary>Observed conditions <span id="env-feed-tag">OPEN TO CHECK</span></summary>
       <dl class="env-readings"><div><dt>Municipal PM₂.₅</dt><dd id="env-air">—</dd><small id="env-air-meta"></small></div>
       <div><dt>Station weather</dt><dd id="env-bom">—</dd><small id="env-bom-meta"></small></div></dl>
       <p id="env-alert" class="hint" role="status"></p>
       <a href="https://www.epa.vic.gov.au/check-air-and-water-quality?type=air">EPA AirWatch and official alerts</a>
       <small>Station readings are not a street-level map. Not used as simulation forcing.</small>
      </details>
-     <details class="env-drawer" id="env-thermal"><summary>Thermal planning <span>ARGYLE PILOT</span></summary>
+     <details class="env-drawer" id="env-thermal"><summary>Resilience planner <span>ARGYLE PILOT</span></summary>
       <form id="heat-form" class="heat-form">
-       <label for="heat-weather">Weather experiment</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
+       <div class="plan-intro"><span>DECISION STUDIO / 01</span><strong>Plan for two weather presets</strong><p>Compare the same planting under two conditions. The map shows your selected scenario.</p></div>
+       <label for="heat-weather">Map weather</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
        <p id="heat-forcing" class="hint"></p>
        <div class="heat-caps"><label for="heat-budget">Planting / AUD <input type="number" id="heat-budget" min="0" max="30000" value="8000" required></label>
        <label for="heat-water">Irrigation / L wk⁻¹ <input type="number" id="heat-water" min="0" max="3500" value="900" required></label></div>
        <label for="heat-profile">Canopy profile</label><select id="heat-profile"><option value="mixed">Allow all profiles</option><option value="0">Compact · $480 / 70 L</option><option value="1">Medium · $750 / 110 L</option><option value="2">Broad · $1,100 / 155 L</option></select>
+       <label for="heat-focus">Planning priority</label><select id="heat-focus"><option value="heat">Highest tested heat relief</option><option value="water">Save water · retain 80% of best relief</option><option value="canopy">Grow canopy · pass the heat check</option></select>
        <button class="button green" id="heat-run" type="submit" disabled>Compare heat plans</button>
       </form>
       <p id="heat-status" class="hint" role="status">Waiting for the location data.</p>
       <div id="heat-result" hidden>
-       <label for="heat-view">Show on model</label><select id="heat-view"></select>
+       <div class="recommend-card"><small>RECOMMENDATION / 02</small><strong id="heat-recommend"></strong><p id="heat-why" class="hint"></p></div>
+       <div class="heat-compare" id="heat-compare"></div>
+       <div class="heat-view-row"><label for="heat-view">Layout on map<select id="heat-view"></select></label>
+       <label for="heat-layer">Overlay<select id="heat-layer"><option value="absolute">Heat stress</option><option value="delta">Change vs existing</option></select></label></div>
        <div class="heat-results" id="heat-metrics"></div><p class="hint" id="heat-gap"></p>
-       <button type="button" id="heat-clear" class="button outline">Hide heat overlay</button>
+       <div class="plan-resource" id="heat-resources"></div>
+       <div class="heat-actions"><button type="button" id="heat-clear" class="button outline">Hide heat overlay</button><button type="button" id="heat-export" class="button outline">Export plan</button></div>
+       <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
       </div>
       <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Profiles are generic canopies. Irrigation is a resource constraint, not a cooling equation. Results are not field measurements or forecasts.</p></details>
      </details>

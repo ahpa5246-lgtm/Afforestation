@@ -14,7 +14,7 @@ python3 -m venv .venv-eco
 .venv-eco/bin/python eco/serve.py
 ```
 
-Open **http://127.0.0.1:4173**, then **Inspector → Thermal planning**. Enter the budget in AUD and irrigation cap in weekly litres and choose the canopy profile and experiment. Run the comparison and switch layouts over the same 3D city. For a failure-path check use AUD 2 or 0 L/week. **Observed conditions** is separate. A plain static server or GitHub Pages still runs the old shade tools, not SOLWEIG or the observation service.
+Open **http://127.0.0.1:4173**, then **Inspector → Resilience planner**. Enter the budget in AUD and irrigation cap in weekly litres and choose the canopy profile and experiment. Run the comparison and switch layouts over the same 3D city. For a failure-path check use AUD 2 or 0 L/week. **Observed conditions** is separate. A plain static server or GitHub Pages still runs the old shade tools, not SOLWEIG or the observation service.
 
 ## Observation provenance
 

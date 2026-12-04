@@ -1,0 +1,8 @@
+# The planner model fingerprints these simulation inputs across checkouts.
+/eco/thermal.py text eol=lf
+/eco/strategy.py text eol=lf
+/eco/footpaths.json text eol=lf
+/eco/eligible.json text eol=lf
+/eco/cases.json text eol=lf
+/eco/requirements.txt text eol=lf
+/data/carlton.json.gz binary

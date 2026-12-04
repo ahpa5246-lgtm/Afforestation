@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from observations import Monitor
 from thermal import ROOT, answer
+from strategy import strategy
 
 MONITOR = Monitor()
 MODEL = BoundedSemaphore(1)
@@ -38,7 +39,8 @@ class Service(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/thermal":
+        route = urlsplit(self.path).path
+        if route not in ("/api/thermal", "/api/strategy"):
             return self.reply(404, {"error": "Unknown endpoint"})
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "Expected application/json"})
@@ -48,14 +50,18 @@ class Service(SimpleHTTPRequestHandler):
                 return self.reply(413, {"error": "Invalid request length"})
             self.connection.settimeout(8)
             body = json.loads(self.rfile.read(n))
-            if not isinstance(body, dict) or type(body.get("case")) is not str:
+            if not isinstance(body, dict) or (route == "/api/thermal" and type(body.get("case")) is not str):
                 raise ValueError("Invalid case")
         except (ValueError, OSError, UnicodeError):
             return self.reply(400, {"error": "Invalid scenario request"})
         if not MODEL.acquire(blocking=False):
             return self.reply(503, {"error": "The model is busy. Try again shortly."})
         try:
-            r = answer(body["case"], body.get("budget"), body.get("water"), body.get("proposals"))
+            if route == "/api/thermal":
+                r = answer(body["case"], body.get("budget"), body.get("water"), body.get("proposals"))
+            else:
+                r = strategy(body.get("budget"), body.get("water"), body.get("profile"),
+                             body.get("focus"), body.get("proposals"))
             self.reply(200, r)
         except ValueError as e:
             self.reply(400, {"error": str(e)})

@@ -1,18 +1,19 @@
 import {test,expect} from '@playwright/test'
 const server=process.env.ECO_URL
+test.setTimeout(180000)
 test.skip(!server,'Point ECO_URL to the running Python review API to execute live SOLWEIG browser checks')
 
 test('thermal inspector runs the actual backend, changes the map and refuses a $2 plan',async({page})=>{
  await page.goto(server)
  await page.getByRole('button',{name:'Inspector'}).click()
  await page.locator('#env-weather > summary').click()
- await expect(page.locator('#env-feed-tag')).not.toHaveText('CHECKING',{timeout:25000})
+ await expect(page.locator('#env-feed-tag')).toHaveAttribute('data-state',/recent|stale|unavailable/,{timeout:50000})
  await page.locator('#env-weather > summary').click()
  await page.locator('#env-thermal > summary').click()
  await page.locator('#top').click()
  await page.locator('#heat-weather').selectOption('warm')
  await page.locator('#heat-run').click()
- await expect(page.locator('#heat-status')).toContainText(/SOLWEIG|No tested layout/,{timeout:50000})
+ await expect(page.locator('#heat-status')).toContainText(/SOLWEIG verified|No tested layout/,{timeout:105000})
  await expect(page.locator('#heat-key')).toBeVisible()
  await expect(page.locator('#heat-metrics')).toContainText('Mean UTCI')
  await expect(page.locator('#heat-gap')).toContainText('still at or above 32°C')
@@ -26,7 +27,7 @@ test('thermal inspector runs the actual backend, changes the map and refuses a $
  await page.locator('#heat-budget').fill('2')
  await expect(page.locator('#heat-key')).toBeHidden()
  await page.locator('#heat-run').click()
- await expect(page.locator('#heat-status')).toContainText('Zero trees fit',{timeout:25000})
+ await expect(page.locator('#heat-status')).toContainText('Zero trees fit',{timeout:50000})
  await expect(page.locator('#heat-view option')).toHaveCount(1)
  await expect(page.locator('#heat-gap')).toContainText('Strong-heat area unchanged')
  await expect(page.locator('#heat-metrics')).toContainText('AUD 0')

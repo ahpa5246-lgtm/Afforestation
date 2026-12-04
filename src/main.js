@@ -165,7 +165,12 @@ function renderScene(){
  const heat=env.scene()
  const {study,sun}=heat||current,p=heat?.plan??current.plans[$('twin-mode').value]
  $('heat-key').hidden=!heat||visualMode==='photo'
- $('heat-map-title').textContent=heat?'MODELED UTCI · '+heat.name.toUpperCase():'MODELED UTCI'
+ const difference=heat?.thermal.kind==='delta'
+ $('heat-key').dataset.layer=difference?'delta':'absolute'
+ $('heat-map-title').textContent=heat?(difference?'UTCI CHANGE · ':'MODELED UTCI · ')+heat.name.toUpperCase():'MODELED UTCI'
+ $('heat-key-low').textContent=difference?'≤−4°C':'<26°C'
+ $('heat-key-mid').textContent=difference?'0°C':'32°C'
+ $('heat-key-high').textContent=difference?'≥+4°C':'38°C+'
  document.documentElement.dataset.heat=String(Boolean(heat))
  $('twin-mode').disabled=Boolean(heat)
  $('short-metric').textContent=heat?' modeled mean UTCI':' estimated added shade'

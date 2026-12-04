@@ -48,3 +48,21 @@ html[data-workspace=twin] .mission-stage{height:calc(100dvh - 135px);min-height:
 .heat-key{position:absolute;left:12px;bottom:12px;padding:7px 9px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;min-width:155px;z-index:3;font-size:10px}
 .heat-key strong,.heat-scale{grid-column:1/-1}.heat-scale{height:6px;border-radius:5px;background:linear-gradient(90deg,#438bdb,#e4ce68,#ff9c45,#e85f78)}.heat-key span:nth-last-child(2){text-align:center}.heat-key span:last-child{text-align:right}
 html[data-heat="true"] #architecture-key{display:none}
+
+/* The city is still the workspace; the decision studio floats above it. */
+#decision-inspector:has(#env-thermal[open]){width:min(372px,calc(100% - 24px))}
+#env-thermal[open]{border-color:#537988;background:linear-gradient(150deg,#122736,#0b1825 48%)}
+.plan-intro{display:grid;gap:4px;padding:9px 8px 10px;border-bottom:1px solid #334f5c}
+.plan-intro span,.recommend-card small{font:10px ui-monospace,monospace;letter-spacing:.08em;color:#96eddb}
+.plan-intro strong{font-size:16px;color:#ecfafb}.plan-intro p{font-size:11px;line-height:1.4;color:#c5dce4}
+.recommend-card{display:grid;gap:4px;margin:6px 0 8px;padding:10px;border:1px solid #477568;border-radius:6px;background:linear-gradient(125deg,#173e3e,#132638)}
+.recommend-card strong{font-size:16px}.recommend-card p{margin:0}
+.heat-compare{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
+.heat-compare button{display:grid;gap:3px;text-align:left;min-height:54px;padding:6px;background:#122738;border:1px solid #3d6074;border-radius:5px}
+.heat-compare button[aria-pressed="true"]{border-color:#8be9d5;background:#1c3c43}.heat-compare button small{font-size:10px;color:#bcd7e1}
+.heat-view-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.heat-view-row label{font-size:11px;color:#d6eef4;min-width:0}
+.heat-view-row select{margin-top:3px;width:100%;min-width:0;padding:5px;border:1px solid #547889;border-radius:4px;background:#142938}
+.heat-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.heat-actions .button{font-size:11px;min-height:32px}
+.plan-resource{display:grid;gap:5px;margin-bottom:6px}.plan-resource div{font-size:10px;color:#c1dce5}.plan-resource progress{width:100%;height:6px;display:block;accent-color:#76dec6}
+.heat-key[data-layer="delta"] .heat-scale{background:linear-gradient(90deg,#54d7ee,#344b58 50%,#f48b66)}
+.heat-key[data-layer="delta"]{min-width:178px}

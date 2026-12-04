@@ -244,11 +244,12 @@ export function createScene(el,data){
   }else sun.intensity=.04
   if(thermal?.points.length){
    const [cold,mild,hot,severe]=['#438bdb','#e4ce68','#ff9c45','#e85f78'].map(c=>new T.Color(c))
+   const [less,neutral,more]=['#54d7ee','#344b58','#f48b66'].map(c=>new T.Color(c))
    const geometry=new T.PlaneGeometry(1.94,1.94);geometry.rotateX(-Math.PI/2)
    thermalGroup=new T.InstancedMesh(geometry,flat('#ffffff',{transparent:true,opacity:.83,depthWrite:false}),thermal.points.length)
    thermal.points.forEach(([x,z],i)=>{
     const v=thermal.grid[i], bounded=(v,a,b)=>T.MathUtils.clamp((v-a)/(b-a),0,1)
-    const c=v<26?cold.clone().lerp(mild,bounded(v,20,26)):v<32?mild.clone().lerp(hot,bounded(v,26,32)):hot.clone().lerp(severe,bounded(v,32,38))
+    const c=thermal.kind==='delta'?neutral.clone().lerp(v<0?less:more,bounded(Math.abs(v),0,4)):v<26?cold.clone().lerp(mild,bounded(v,20,26)):v<32?mild.clone().lerp(hot,bounded(v,26,32)):hot.clone().lerp(severe,bounded(v,32,38))
     dummy.position.set(x,.58,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();thermalGroup.setMatrixAt(i,dummy.matrix);thermalGroup.setColorAt(i,c)
    })
    thermalGroup.renderOrder=3;world.add(thermalGroup)
