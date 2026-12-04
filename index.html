@@ -21,15 +21,16 @@
  <section data-page="twin" aria-labelledby="twin-title" hidden>
   <div class="mission-head">
    <div class="workspace-title"><h1 id="twin-title">Carlton <span>·</span> Melbourne</h1><p>Argyle Square study area</p></div>
-   <div class="mission-meta"><div class="switcher" aria-label="Data view"><button id="visual-mode" aria-pressed="true">Photomesh</button><button id="analysis-mode" aria-pressed="false">Shade analysis</button></div><button id="inspector-toggle" class="button outline" aria-expanded="false" aria-controls="decision-inspector"><span data-icon="layers-intersect"></span> Inspector</button></div>
+   <div class="mission-meta"><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Shade analysis</button></div><button id="inspector-toggle" class="button outline" aria-expanded="false" aria-controls="decision-inspector"><span data-icon="layers-intersect"></span> Inspector</button></div>
   </div>
   <div class="twin-grid">
    <div class="mission-stage">
     <div id="photo-scene" aria-label="City of Melbourne 2020 photographic mesh of Carlton and the CBD"></div>
     <div id="scene" aria-label="Separate analytical model and modeled shade cells" hidden></div>
-    <div class="hud atlas-chip" id="atlas-chip"><span data-icon="compass"></span><span id="viewport-mode">Photomesh · May 2020</span></div>
+    <div class="hud atlas-chip" id="atlas-chip"><span data-icon="compass"></span><span id="viewport-mode">City model · municipal geometry</span></div>
     <div class="hud views camera" aria-label="Camera perspective"><button id="orbit" aria-pressed="true">Orbit</button><button id="top" aria-pressed="false">Map</button><button id="park" aria-pressed="false">Park</button><button id="skyline" aria-pressed="false">Skyline</button></div>
-    <div id="loader" role="status">Connecting to the municipal photomesh…</div>
+    <div id="loader" role="status">Loading the municipal building model…</div>
+    <div class="hud mapkey" id="architecture-key" hidden><a href="https://data.melbourne.vic.gov.au/explore/dataset/2023-building-footprints/">City of Melbourne · 2023 dataset</a><span>Measured building tiers · illustrative façades</span></div>
     <div id="photo-tools" class="hud photo-tools" aria-label="Photomesh tools"><button id="photo-shade" disabled aria-pressed="false">Shade overlay</button><button id="mesh-lines" disabled aria-pressed="false">Mesh edges</button><button id="pins-layer" disabled aria-pressed="true">Site pins</button><button id="crowns-layer" disabled aria-pressed="false">Canopy preview</button><button id="camera-tour" disabled aria-pressed="false">Flythrough</button></div>
     <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><span id="overlay-legend" hidden>Blue: modeled baseline shade · lime: new shade</span><span id="crowns-legend" hidden>Translucent crowns: modeled proposals, not observed trees</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
    </div>
@@ -43,7 +44,7 @@
     <dl class="quick"><div><dt>Solar elevation</dt><dd id="solar">—</dd></div><div><dt>Added shade</dt><dd id="twin-area">—</dd></div></dl>
     <p id="twin-time" class="hint">Waiting for the scenario calculation.</p>
     <a class="button outline lab-link" href="#plans">Edit budget · time · water <span data-icon="arrow-up-right"></span></a>
-    <div class="candidate-block"><h3>Candidate sites</h3><p class="hint">Select a proposal to locate it on the photomesh.</p><ul id="candidate-list"></ul></div>
+    <div class="candidate-block"><h3>Candidate sites</h3><p class="hint">Select a proposal to locate it in the active city view.</p><ul id="candidate-list"></ul></div>
     <details class="trace-drawer"><summary>Calculation trace</summary>
   <nav class="trace" aria-label="Calculation trace">
    <a href="#evidence"><span>01 / SOURCE</span><strong>Municipal snapshot</strong><small id="trace-data">Loading City of Melbourne records</small></a>

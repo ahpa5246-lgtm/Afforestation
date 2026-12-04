@@ -73,6 +73,52 @@ export function createScene(el,data){
   layer(buildingLayer,tops[i],solid(new T.Color(c).multiplyScalar(.68)))
  })
  const detail=new T.BufferGeometry();detail.setAttribute('position',new T.Float32BufferAttribute(facade,3));buildingLayer.add(new T.LineSegments(detail,new T.LineBasicMaterial({color:'#344944',transparent:true,opacity:.65})))
+ const cityLayer=new T.Group();cityLayer.visible=false;world.add(cityLayer)
+ let architecture=false
+ function installArchitecture(city){
+  const byTone=[[],[],[],[]], edges=[], glass=[]
+  const materials=['#d1c2a9','#aab8b8','#e2dcce','#c0a48c']
+  for(const b of city.buildings){
+   const g=new T.ExtrudeGeometry(shape(b.rings),{depth:b.h,bevelEnabled:false,steps:1,curveSegments:1})
+   g.rotateX(-Math.PI/2);g.translate(0,b.y+.3,0)
+   const seed=[...String(b.id)].reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0)
+   byTone[seed%byTone.length].push(g)
+   const outline=new T.EdgesGeometry(g,28)
+   for(const coordinate of outline.attributes.position.array)edges.push(coordinate)
+   outline.dispose()
+   // Illustrative façade rhythm only. No effect on geospatial geometry or shade.
+   if(b.h<2.8||b.y+b.h<3||Math.hypot(...b.rings[0][0])>235)continue
+   const ring=b.rings[0]
+   const winding=Math.sign(ring.slice(1).reduce((sum,[x,z],i)=>sum+ring[i][0]*z-x*ring[i][1],0))
+   for(let j=1;j<ring.length;j++){
+    const [x,z]=ring[j-1],dx=ring[j][0]-x,dz=ring[j][1]-z,len=Math.hypot(dx,dz)
+    if(len<4.2)continue
+    const ux=dx/len,uz=dz/len,ox=uz*winding*.03,oz=-ux*winding*.03
+    const bays=Math.min(20,Math.floor(len/2.8)), pitch=len/(bays+1)
+    for(let f=1.15;f+1.1<b.h;f+=3.05){
+     const lo=b.y+.3+f, hi=lo+1.1
+     if(lo<.6)continue
+     for(let slot=1;slot<=bays;slot++){
+      const a=slot*pitch-.54,c=slot*pitch+.54, ax=x+ux*a+ox,az=z+uz*a+oz,cx=x+ux*c+ox,cz=z+uz*c+oz
+      glass.push(ax,lo,az,cx,lo,cz,cx,hi,cz,ax,lo,az,cx,hi,cz,ax,hi,az)
+     }
+    }
+   }
+  }
+  byTone.forEach((gs,i)=>layer(cityLayer,gs,solid(materials[i]),true))
+  const lines=new T.BufferGeometry();lines.setAttribute('position',new T.Float32BufferAttribute(edges,3))
+  const glazing=new T.BufferGeometry();glazing.setAttribute('position',new T.Float32BufferAttribute(glass,3))
+  cityLayer.add(mesh(glazing,flat('#365761',{side:T.DoubleSide,transparent:true,opacity:.52,depthWrite:false})))
+  cityLayer.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:'#22343b',transparent:true,opacity:.24})))
+  el.dataset.architectureFeatures=city.buildings.length
+ }
+ function syncLayers(){
+  buildingLayer.visible=!architecture&&state.buildings
+  cityLayer.visible=architecture&&state.buildings
+  oldCanopy.visible=!architecture&&state.canopy
+  if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed
+  if(groupsByLayer.newShade)groupsByLayer.newShade.visible=!architecture
+ }
  const treeGeom=new T.IcosahedronGeometry(1,1), trunkGeom=new T.CylinderGeometry(.65,1,1,6)
  const dummy=new T.Object3D()
  const foliage=['#578043','#72964a','#426d49','#85a257','#5b8e59']
@@ -98,7 +144,7 @@ export function createScene(el,data){
  let result=null, last=null, frames=0
  function update(study,p,s){
   if(result){world.remove(result);result.traverse(o=>{if(o.isMesh){if(o.geometry!==treeGeom&&o.geometry!==trunkGeom)o.geometry.dispose();o.material.dispose()}})}
-  result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;world.add(result)
+  result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
   if(s.altitude>0){
    const a=Math.sin(s.altitude), h=Math.cos(s.altitude)
    sun.position.set(-s.dx*h*550,a*550,-s.dz*h*550);sun.intensity=1.65+1.1*a
@@ -109,9 +155,9 @@ export function createScene(el,data){
    const g=new T.PlaneGeometry(cell*.88,cell*.88);g.rotateX(-Math.PI/2)
    const o=new T.InstancedMesh(g,flat(color,{transparent:true,opacity,depthWrite:false}),indices.length)
    indices.forEach((index,i)=>{const [x,z]=study.points[index];dummy.position.set(x,.49,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)})
-   o.renderOrder=2;if(key==='proposal')proposal.add(o);else{groupsByLayer.observed=o;o.visible=state.observed;result.add(o)}
+   o.renderOrder=2;if(key==='proposal'){proposal.add(o);groupsByLayer.newShade=o}else{groupsByLayer.observed=o;o.visible=state.observed;result.add(o)}
   }
-  renderer.shadowMap.needsUpdate=true
+  syncLayers();renderer.shadowMap.needsUpdate=true
   last=null
  }
  function view(name){
@@ -132,5 +178,9 @@ export function createScene(el,data){
   const key=camera.matrixWorld.elements.join(',')+'|'+camera.zoom
   if(last!==key){renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key}
  })
- return {update,view,setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;renderer.shadowMap.needsUpdate=true;last=null}}
+ function focus([x,z]){
+  camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
+  camera.updateProjectionMatrix();controls.update();last=null
+ }
+ return {update,view,focus,installArchitecture,setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
 }
