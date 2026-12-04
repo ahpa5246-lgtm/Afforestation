@@ -13,6 +13,16 @@ for(const slot of document.querySelectorAll('[data-icon]')){
 let page,current,dataset,scene,sceneTask,photo,photoTask,visualMode='photo',photoStatus='waiting',cameraMode='orbit'
 const photoLayers={shade:false,wireframe:false,pins:true}
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
+function setInspector(open,restoreFocus=true){
+ $('decision-inspector').hidden=!open
+ $('inspector-toggle').setAttribute('aria-expanded',String(open))
+ if(restoreFocus)(open?$('inspector-close'):$('inspector-toggle')).focus()
+}
+$('inspector-toggle').addEventListener('click',()=>setInspector($('decision-inspector').hidden))
+$('inspector-close').addEventListener('click',()=>setInspector(false))
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&page==='twin'&&!$('decision-inspector').hidden){e.preventDefault();setInspector(false)}
+})
 function labels(){
  const {hour,budget,water}=localInputs()
  $('otime').value=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.round((hour%1)*60)).padStart(2,'0')
@@ -20,6 +30,8 @@ function labels(){
 }
 function switchPage(focus=false){
  page=routes.includes(location.hash.slice(1))?location.hash.slice(1):'twin'
+ document.documentElement.dataset.workspace=page
+ if(page!=='twin')setInspector(false,false)
  document.querySelectorAll('[data-page]').forEach(v=>v.hidden=v.dataset.page!==page)
  document.querySelectorAll('[data-route]').forEach(a=>{if(a.dataset.route===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(focus){window.scrollTo(0,0);$('workspace').focus({preventScroll:true})}
@@ -42,6 +54,7 @@ async function startScene(){
 }
 function showMode(){
  const usePhoto=visualMode==='photo'
+ $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':'Shade analysis · calculated grid'
  $('scene').hidden=usePhoto;$('photo-scene').hidden=!usePhoto
  $('visual-mode').setAttribute('aria-pressed',String(usePhoto));$('analysis-mode').setAttribute('aria-pressed',String(!usePhoto))
  $('analysis-layers').hidden=usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
@@ -81,6 +94,9 @@ function renderScene(){
  const {study,plans,sun}=current,p=plans[$('twin-mode').value]
  $('solar').textContent=(sun.altitude*180/Math.PI).toFixed(1)+'°'
  $('twin-area').textContent=study.noSun?'Not available':fmt(p.area)+' m²'
+ $('short-mode').textContent=names[$('twin-mode').value]
+ $('short-area').textContent=study.noSun?'—':fmt(p.area)+' m²'
+ $('short-sites').textContent=fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
  $('twin-time').textContent=current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  if(visualMode==='analysis')scene?.update(study,p,sun)
  else photo?.setPlan(p,study)
@@ -91,7 +107,7 @@ function renderScene(){
   const fresh=item.covers.filter(n=>!seen.has(n));item.covers.forEach(n=>seen.add(n))
   const li=el('li'),button=el('button');button.type='button';button.append(el('span','0'+(i+1)+' / '+item.profile.name),el('span',fmt(fresh.length*4)+' m² added'))
   button.title='Estimated incremental shade in plan order; locate this candidate'
-  button.addEventListener('click',()=>{if(visualMode!=='photo'){visualMode='photo';showMode()}if(photo)photo.focus(i);else photoTask?.then(()=>photo?.focus(i))})
+  button.addEventListener('click',()=>{setInspector(false);if(visualMode!=='photo'){visualMode='photo';showMode()}if(photo)photo.focus(i);else photoTask?.then(()=>photo?.focus(i))})
   li.append(button);candidates.append(li)
  }
 }
