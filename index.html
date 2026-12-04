@@ -39,7 +39,7 @@
     <fieldset class="toggles" id="analysis-layers" hidden><legend>Toggle analytical layers</legend>
     <label><input type="checkbox" data-layer="buildings" checked> Buildings</label><label><input type="checkbox" data-layer="trees" checked> Existing trees</label><label><input type="checkbox" data-layer="canopy" checked> Historic canopy</label><label><input type="checkbox" data-layer="observed" checked> Modeled existing shade</label><label><input type="checkbox" data-layer="proposal" checked> New trees and shade</label>
     </fieldset>
-    <span class="mini-label">Visible plan</span><select id="twin-mode" aria-label="Visible plan"><option value="existing">Existing district</option><option value="baseline">Uniform placement</option><option value="optimized" selected>Shade-aware plan</option></select>
+    <span class="mini-label">Visible plan</span><select id="twin-mode" aria-label="Visible plan"><option value="existing">Existing district</option><option value="baseline">Uniform placement</option><option value="optimized" selected>Shade-aware plan</option><option id="exact-map-option" value="exact" disabled>Verified solver plan</option></select>
     <dl class="quick"><div><dt>Solar elevation</dt><dd id="solar">—</dd></div><div><dt>Added shade</dt><dd id="twin-area">—</dd></div></dl>
     <p id="twin-time" class="hint">Waiting for the scenario calculation.</p>
     <a class="button outline lab-link" href="#plans">Edit budget · time · water <span data-icon="arrow-up-right"></span></a>
@@ -73,7 +73,8 @@
    <div id="bars" class="bars"></div>
    <div class="table-wrap"><table><caption class="sr">Compare the candidate planting layouts</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Trees</th><th scope="col">Cost</th><th scope="col">Water/week</th></tr></thead><tbody id="strategy-table"></tbody></table></div>
    <p id="summary" class="hint" role="status">Loading the snapshot and model…</p>
-   <div class="export"><label for="export-mode">Plan to export</label><select id="export-mode"><option value="optimized">Shade-aware plan</option><option value="baseline">Uniform placement</option><option value="existing">Existing district</option></select><button id="export" type="button" class="button outline" disabled><span data-icon="file-download"></span> Download GeoJSON</button></div>
+   <div class="exact-controls"><button id="prove" type="button" class="button green" disabled>Prove best layout</button><p id="proof-status" class="hint" role="status">Use open-source HiGHS to check whether the quick plan is optimal for this model.</p></div>
+   <div class="export"><label for="export-mode">Plan to export</label><select id="export-mode"><option value="optimized">Shade-aware plan</option><option value="baseline">Uniform placement</option><option value="existing">Existing district</option><option id="exact-export-option" value="exact" disabled>Verified solver plan</option></select><button id="export" type="button" class="button outline" disabled><span data-icon="file-download"></span> Download GeoJSON</button></div>
   </div></div>
  </section>
  <section data-page="evidence" aria-labelledby="evidence-title" hidden>

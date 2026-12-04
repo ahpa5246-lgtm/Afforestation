@@ -25,6 +25,9 @@ Open the URL printed by Vite. To build for any static host, run `npm run build` 
 
 ## Explore
 
+In the Scenario Engine, **Prove best layout** runs the open-source HiGHS solver on the same modeled candidate grid and resource caps. See [solver scope and open data choices](docs/OPEN_SOURCES.md).
+
+
 The review version is organized as four linkable workspaces: **Briefing**, **Command Deck**, **Scenario Engine**, and **Evidence**. The [UI review](docs/UI-REVIEW.md) documents references and license decisions. The [validation report](docs/VALIDATION.md) separates verified calculations from field work still required.
 
 1. Orbit the photographic city or choose Map, Park, and Skyline. Switch to Shade analysis to inspect the model. The dashed rectangle bounds the study plot.

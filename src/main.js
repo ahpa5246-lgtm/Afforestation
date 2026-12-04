@@ -5,7 +5,7 @@ import {buildStudy, makeOptions, plan, sunAt} from './model.js'
 const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:0,cost:0,water:0}
 const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',currencyDisplay:'code',maximumFractionDigits:0})
 const fmt=n=>n.toLocaleString('en-AU'), routes=['overview','twin','plans','evidence']
-const names={existing:'Existing district',baseline:'Uniform placement',optimized:'Shade-aware plan'}
+const names={existing:'Existing district',baseline:'Uniform placement',optimized:'Shade-aware plan',exact:'Verified solver plan'}
 const icons=import.meta.glob('./vendor/*.svg',{eager:true,query:'?raw',import:'default'})
 for(const slot of document.querySelectorAll('[data-icon]')){
  const raw=icons['./vendor/'+slot.dataset.icon+'.svg']
@@ -25,6 +25,41 @@ $('inspector-toggle').addEventListener('click',()=>setInspector($('decision-insp
 $('inspector-close').addEventListener('click',()=>setInspector(false))
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&page==='twin'&&!$('decision-inspector').hidden){e.preventDefault();setInspector(false)}
+})
+let proofWorker,proofTimer,runDirty=false
+function stopProof(){
+ if(proofWorker)proofWorker.terminate()
+ clearTimeout(proofTimer);proofWorker=null
+}
+function proofControls(){
+ const ready=Boolean(current?.plans.exact)
+ for(const [id,select] of [['exact-map-option','twin-mode'],['exact-export-option','export-mode']]){
+  $(id).disabled=!ready
+  if(!ready&&$(select).value==='exact')$(select).value='optimized'
+ }
+ $('prove').disabled=!current||current.study.noSun||Boolean(proofWorker)||runDirty||ready
+}
+$('prove').addEventListener('click',()=>{
+ if(!current||runDirty||proofWorker||current.study.noSun)return
+ const input=current
+ const fail=()=>{stopProof();proofControls();$('proof-status').textContent='Optimality not established within the verification limit. The quick plan is still available.'}
+ try{
+  const worker=new Worker(new URL('./exact-worker.js',import.meta.url),{type:'module'})
+  proofWorker=worker
+  $('proof-status').textContent='HiGHS is checking the candidate layouts…'
+  proofControls()
+  proofTimer=setTimeout(fail,22000)
+  worker.onerror=()=>{if(worker===proofWorker)fail()}
+  worker.onmessage=({data:result})=>{
+   if(worker!==proofWorker||input!==current)return
+   stopProof()
+   if(result.state!=='optimal'||result.plan.area<input.plans.optimized.area){fail();return}
+   current.plans.exact={...result.plan,covered:new Set(result.plan.covered)}
+   proofControls();display()
+   $('proof-status').textContent=fmt(result.plan.area)+' m² is optimal for this candidate grid and these constraints. Not a field result.'
+  }
+  worker.postMessage({options:input.options,limits:{budget:input.params.budget,water:input.params.water}})
+ }catch{fail()}
 })
 function labels(){
  const {hour,budget,water}=localInputs()
@@ -121,7 +156,8 @@ function display(){
  $('trace-sun').textContent=study.noSun?'No daylight for this time':current.clock+' AEST · '+fmt(study.points.length)+' eligible sample cells'
  $('trace-plan').textContent=study.noSun?'No daylight case':fmt(plans.baseline.area)+' vs '+fmt(plans.optimized.area)+' m² · estimated new shade'
  for(const [mode,name] of Object.entries(names)){
-  const p=plans[mode], row=el('div'), head=el('div',undefined,'bar-head'), bar=el('div',undefined,'barbase'), fill=el('span',undefined,'fill '+mode)
+  const p=plans[mode];if(!p)continue
+  const row=el('div'), head=el('div',undefined,'bar-head'), bar=el('div',undefined,'barbase'), fill=el('span',undefined,'fill '+mode)
   head.append(el('span',name),el('strong',study.noSun?'—':fmt(p.area)+' m²'))
   fill.style.width=(100*p.area/peak)+'%';bar.append(fill);row.append(head,bar);$('bars').append(row)
   const tr=el('tr');tr.append(el('td',name),el('td',String(p.picks.length)),el('td',cash.format(p.cost)),el('td',fmt(p.water)+' L'));$('strategy-table').append(tr)
@@ -135,10 +171,12 @@ function run(){
  labels()
  const params=localInputs();if(!params.date||!$('date').validity.valid)return
  const sun=sunAt(dataset.origin,params.date,params.hour),study=buildStudy(dataset,sun),opts=makeOptions(study,sun)
- current={study,sun,params,clock:$('otime').value,plans:{existing:empty,baseline:plan(opts,{...params,mode:'baseline'}),optimized:plan(opts,params)}}
+ stopProof();runDirty=false
+ current={study,sun,params,options:opts,clock:$('otime').value,plans:{existing:empty,baseline:plan(opts,{...params,mode:'baseline'}),optimized:plan(opts,params)}}
+ proofControls();$('proof-status').textContent='Use open-source HiGHS to check whether the quick plan is optimal for this model.'
  display()
 }
-;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){$('summary').textContent='Inputs changed. Run comparison to apply them.'}}))
+;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){stopProof();runDirty=true;proofControls();$('summary').textContent='Inputs changed. Run comparison to apply them.';$('proof-status').textContent='Apply your changes before proving the updated layout.'}}))
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
 $('twin-mode').addEventListener('change',renderScene)
 for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins']]){
@@ -151,7 +189,7 @@ $('export').addEventListener('click',()=>{
  const mode=$('export-mode').value,{sun,params,plans}=current,p=plans[mode], [lon,lat]=dataset.origin
  const fromLocal=([x,z])=>[lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]
  const features=p.picks.map(t=>({type:'Feature',geometry:{type:'Point',coordinates:fromLocal(t.p)},properties:{profile:t.profile.name,cost_aud:t.profile.cost,water_l_week:t.profile.water,scenario_assumption:true}}))
- const blob=new Blob([JSON.stringify({type:'FeatureCollection',scenario:{mode,params,simulation_utc:sun.time,new_shade_m2:p.area,estimated_cost_aud:p.cost,assumed_water_l_week:p.water,dataset_snapshot:dataset.accessed},features},null,2)],{type:'application/geo+json'})
+ const blob=new Blob([JSON.stringify({type:'FeatureCollection',scenario:{mode,params,simulation_utc:sun.time,new_shade_m2:p.area,estimated_cost_aud:p.cost,assumed_water_l_week:p.water,dataset_snapshot:dataset.accessed,...(mode==='exact'?{optimality_scope:'Maximized modeled new shade over this candidate grid and constraints; not a field outcome'}:{})},features},null,2)],{type:'application/geo+json'})
  const a=document.createElement('a');a.download='verdantiq-'+mode+'.geojson';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 })
 async function load(){
