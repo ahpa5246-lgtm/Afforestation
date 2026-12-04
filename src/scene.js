@@ -2,10 +2,41 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cell,plot} from './model.js'
+import {roofFor} from './roof.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
 const solid=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.88,...extra})
 const flat=(color,extra={})=>new T.MeshBasicMaterial({color,...extra})
+function paintTexture(width,height,paint){
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
+ paint(canvas.getContext('2d'))
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace
+ return texture
+}
+function aggregateTexture(){
+ const map=paintTexture(64,64,ctx=>{
+  const pixels=ctx.createImageData(64,64)
+  for(let i=0;i<4096;i++){
+   const shade=Math.round(174+rnd(i+700)*77)
+   pixels.data.set([shade,shade,shade,255],i*4)
+  }
+  ctx.putImageData(pixels,0,0)
+ })
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(.45,.45);map.anisotropy=4
+ return map
+}
+function brickTexture(){
+ const map=paintTexture(128,128,ctx=>{
+  ctx.fillStyle='#d0c8be';ctx.fillRect(0,0,128,128)
+  for(let row=0;row<12;row++)for(let col=-1;col<6;col++){
+   const px=(col+(row%2)*.5)*25.6,py=row*128/12
+   const n=Math.round(218+rnd(row*23+col)*30)
+   ctx.fillStyle='rgb('+n+','+(n-4)+','+(n-8)+')';ctx.fillRect(px+.56,py+.55,24.5,9.58)
+  }
+ })
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(.64,.64);map.anisotropy=4
+ return map
+}
 const rnd=i=>{const f=Math.sin(i*487.218+12.48)*43758.5453;return f-Math.floor(f)}
 function shape(rings){
  const draw=(path,ring)=>{ring.forEach(([x,z],i)=>i===0?path.moveTo(x,-z):path.lineTo(x,-z));path.closePath();return path}
@@ -22,7 +53,14 @@ function layer(root,gs,m,shadows=false){
  const o=mesh(g,m);o.castShadow=shadows;o.receiveShadow=true;root.add(o);return o
 }
 export function createScene(el,data){
- const world=new T.Scene(), camera=new T.OrthographicCamera(-300,300,200,-200,1,2800)
+ const world=new T.Scene(), mapCamera=new T.OrthographicCamera(-300,300,200,-200,1,2800)
+ const streetCamera=new T.PerspectiveCamera(56,1,.25,1300)
+ const sky=paintTexture(8,128,ctx=>{
+  const gradient=ctx.createLinearGradient(0,0,0,128)
+  gradient.addColorStop(0,'#88aec2');gradient.addColorStop(.5,'#c6d7da');gradient.addColorStop(1,'#dfdfce')
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,8,128)
+ })
+ let camera=mapCamera
  world.fog=new T.Fog('#a5ac88',650,1500)
  const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true};const groupsByLayer={};let active=true
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
@@ -39,7 +77,8 @@ export function createScene(el,data){
  const darkground=mesh(new T.BoxGeometry(577,8,577),solid('#2c4940'));darkground.position.y=-13;world.add(darkground)
  const plaza=polygon([plot],.35)
  const m=mesh(plaza,solid('#80a65c'));m.receiveShadow=true;world.add(m)
- layer(world,data.roads.map(b=>polygon(b.rings,.24)),solid('#505653'))
+ const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
+ const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
  const oldCanopy=new T.Group();world.add(oldCanopy);groupsByLayer.canopy=oldCanopy
  layer(oldCanopy,data.canopy.map(b=>polygon(b.rings,.39)),solid('#73935e',{transparent:true,opacity:.57,depthWrite:false}))
  const outline=[...plot,plot[0]].map(([x,z])=>new T.Vector3(x,.6,z))
@@ -76,45 +115,98 @@ export function createScene(el,data){
  const cityLayer=new T.Group();cityLayer.visible=false;world.add(cityLayer)
  let architecture=false
  function installArchitecture(city){
-  const byTone=[[],[],[],[]], edges=[], glass=[]
-  const materials=['#d1c2a9','#aab8b8','#e2dcce','#c0a48c']
+  const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[]
+  const materials=['#bc9a79','#a0a8a6','#d6c5aa','#a77965','#c2b9a7']
+  const roofTones=['#835249','#586875','#9b755f','#644d4c','#59635e']
+  const surface=positions=>{
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.computeVertexNormals();return g
+  }
+  const quad=(buffer,a,b,c,d)=>buffer.push(...a,...b,...c,...a,...c,...d)
+  let sloped=0
   for(const b of city.buildings){
-   const g=new T.ExtrudeGeometry(shape(b.rings),{depth:b.h,bevelEnabled:false,steps:1,curveSegments:1})
-   g.rotateX(-Math.PI/2);g.translate(0,b.y+.3,0)
+   const form=roofFor(b), base=b.y+.3, wallHeight=form?.eave??b.h
+   const g=new T.ExtrudeGeometry(shape(b.rings),{depth:wallHeight,bevelEnabled:false,steps:1,curveSegments:1})
+   g.rotateX(-Math.PI/2);g.translate(0,base,0)
    const seed=[...String(b.id)].reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0)
-   byTone[seed%byTone.length].push(g)
+   const index=seed%byTone.length
+   byTone[index].push(g)
+   if(form){
+    sloped++
+    for(const face of form.faces){
+     const [a,b,c]=face
+     const up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])
+     for(const [x,y,z] of up>=0?face:[a,c,b])roofSurfaces[index].push(x,y+base,z)
+    }
+    for(const face of form.walls)for(const [x,y,z] of face)gables[index].push(x,y+base,z)
+    for(const [a,b] of form.ridges)ridges.push(a[0],a[1]+base+.016,a[2],b[0],b[1]+base+.016,b[2])
+   }
    const outline=new T.EdgesGeometry(g,28)
    for(const coordinate of outline.attributes.position.array)edges.push(coordinate)
    outline.dispose()
-   // Illustrative façade rhythm only. No effect on geospatial geometry or shade.
-   if(b.h<2.8||b.y+b.h<3||Math.hypot(...b.rings[0][0])>235)continue
-   const ring=b.rings[0]
+   // Illustrative façade assemblies. Nothing here enters the analytical model.
+   if(wallHeight<2.65||b.y+b.h<3||Math.hypot(...b.rings[0][0])>235)continue
+   const ring=b.rings[0], tower=b.h>16
    const winding=Math.sign(ring.slice(1).reduce((sum,[x,z],i)=>sum+ring[i][0]*z-x*ring[i][1],0))
    for(let j=1;j<ring.length;j++){
     const [x,z]=ring[j-1],dx=ring[j][0]-x,dz=ring[j][1]-z,len=Math.hypot(dx,dz)
-    if(len<4.2)continue
-    const ux=dx/len,uz=dz/len,ox=uz*winding*.03,oz=-ux*winding*.03
-    const bays=Math.min(20,Math.floor(len/2.8)), pitch=len/(bays+1)
-    for(let f=1.15;f+1.1<b.h;f+=3.05){
-     const lo=b.y+.3+f, hi=lo+1.1
-     if(lo<.6)continue
-     for(let slot=1;slot<=bays;slot++){
-      const a=slot*pitch-.54,c=slot*pitch+.54, ax=x+ux*a+ox,az=z+uz*a+oz,cx=x+ux*c+ox,cz=z+uz*c+oz
-      glass.push(ax,lo,az,cx,lo,cz,cx,hi,cz,ax,lo,az,cx,hi,cz,ax,hi,az)
+    if(len<3.5)continue
+    const ux=dx/len,uz=dz/len,nx=uz*winding,nz=-ux*winding
+    const point=(s,y,d)=>[x+ux*s+nx*d,y,z+uz*s+nz*d]
+    const bays=Math.min(28,Math.max(1,Math.floor(len/(tower?2.1:2.7)))), pitch=len/(bays+.6)
+    const half=Math.min(pitch*.32,tower?.83:.67)
+    const storey=tower?3.25:3.0, opening=tower?1.58:1.36
+    const close=Math.hypot(x,z)<132
+    if(close&&b.y<3.5&&wallHeight>4){
+     const y=Math.max(.38,base+.16)
+     quad(sills,point(0,y,.014),point(len,y,.014),point(len,y+.22,.042),point(0,y+.22,.042))
+    }
+    for(let f=1.04;f+opening+.18<wallHeight;f+=storey){
+     const lo=base+f, hi=lo+opening
+     if(lo<.4)continue
+     for(let slot=0;slot<bays;slot++){
+      const c=(slot+.8)*pitch,a=c-half,b=c+half
+      const pane=(out,aa,bb,y1,y2,d)=>quad(out,point(aa,y1,d),point(bb,y1,d),point(bb,y2,d),point(aa,y2,d))
+      const paneTone=(seed+slot*7+j*11+Math.round(f*3))%3
+      pane(glazing[paneTone],a,b,lo,hi,.038)
+      if(!close)continue
+      const frame=.075
+      pane(trim,a-frame,a,lo-frame,hi+frame,.082)
+      pane(trim,b,b+frame,lo-frame,hi+frame,.082)
+      pane(trim,a,b,lo-frame,lo,.082)
+      pane(trim,a,b,hi,hi+frame,.082)
+      if(tower||slot%2===0)pane(trim,c-.028,c+.028,lo,hi,.07)
+      const lip=.16
+      quad(sills,point(a-.12,lo-.11,.029),point(b+.12,lo-.11,.029),point(b+.12,lo-.11,lip),point(a-.12,lo-.11,lip))
+      pane(sills,a-.12,b+.12,lo-.19,lo-.11,lip)
      }
     }
    }
   }
-  byTone.forEach((gs,i)=>layer(cityLayer,gs,solid(materials[i]),true))
-  const lines=new T.BufferGeometry();lines.setAttribute('position',new T.Float32BufferAttribute(edges,3))
-  const glazing=new T.BufferGeometry();glazing.setAttribute('position',new T.Float32BufferAttribute(glass,3))
-  cityLayer.add(mesh(glazing,flat('#365761',{side:T.DoubleSide,transparent:true,opacity:.52,depthWrite:false})))
-  cityLayer.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:'#22343b',transparent:true,opacity:.24})))
+  const add=(positions,material,shadows=false)=>{
+   if(!positions.length)return
+   const o=mesh(surface(positions),material);o.castShadow=shadows;o.receiveShadow=true;cityLayer.add(o)
+  }
+  const brick=brickTexture()
+  byTone.forEach((gs,i)=>{
+   layer(cityLayer,gs,solid(materials[i],i===0||i===3?{map:brick}:{}),true)
+   add(gables[i],solid(materials[i],{side:T.DoubleSide}),true)
+   add(roofSurfaces[i],solid(roofTones[i]),true)
+  })
+  for(let i=0;i<glazing.length;i++)add(glazing[i],solid(['#3d525b','#6f8488','#84948b'][i],{side:T.DoubleSide,roughness:.36,metalness:.18,emissive:'#223138',emissiveIntensity:.22}))
+  add(trim,solid('#e3d8c3',{side:T.DoubleSide}))
+  add(sills,solid('#c2ac96',{side:T.DoubleSide}))
+  for(const [line,color,opacity] of [[edges,'#374044',.16],[ridges,'#373233',.7]]){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(line,3))
+   cityLayer.add(new T.LineSegments(g,new T.LineBasicMaterial({color,transparent:true,opacity})))
+  }
   el.dataset.architectureFeatures=city.buildings.length
+  el.dataset.slopedRoofs=sloped
  }
  function syncLayers(){
   buildingLayer.visible=!architecture&&state.buildings
   cityLayer.visible=architecture&&state.buildings
+  if(streets)streets.material=architecture?asphalt:baseRoad
   oldCanopy.visible=!architecture&&state.canopy
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed
   if(groupsByLayer.newShade)groupsByLayer.newShade.visible=!architecture
@@ -160,14 +252,27 @@ export function createScene(el,data){
   syncLayers();renderer.shadowMap.needsUpdate=true
   last=null
  }
+ function chooseCamera(next){
+  if(next===camera)return
+  camera=next;controls.object=next;world.background=next===streetCamera?sky:null
+  controls.minDistance=2;controls.maxDistance=600
+ }
  function view(name){
-  controls.target.set(0,0,-22);camera.zoom=name==='top'?1.55:name==='park'?3.8:1.11
-  camera.position.set(...(name==='top'?[0,540,-21.9]:name==='park'?[110,54,147]:[320,275,385]))
+  const low=architecture&&name==='street'
+  chooseCamera(low?streetCamera:mapCamera)
+  if(low){controls.target.set(42,4,41);camera.position.set(1,3.1,37)}
+  else{
+   controls.target.set(0,0,-22);camera.zoom=name==='top'?1.55:name==='park'?3.8:1.11
+   camera.position.set(...(name==='top'?[0,540,-21.9]:name==='park'?[110,54,147]:[320,275,385]))
+  }
+  controls.maxPolarAngle=low?1.66:1.43
+  el.dataset.camera=low?'street':name
   camera.updateProjectionMatrix();controls.update();last=null
  }
  function resize(){
-  const {width,height}=el.getBoundingClientRect();if(!width||!height)return;const ratio=width/height, scale=ratio<1?300:210
-  camera.left=-scale*ratio;camera.right=scale*ratio;camera.top=scale;camera.bottom=-scale;camera.updateProjectionMatrix()
+  const {width,height}=el.getBoundingClientRect();if(!width||!height)return;const ratio=width/height,scale=ratio<1?300:210
+  mapCamera.left=-scale*ratio;mapCamera.right=scale*ratio;mapCamera.top=scale;mapCamera.bottom=-scale;mapCamera.updateProjectionMatrix()
+  streetCamera.aspect=ratio;streetCamera.updateProjectionMatrix()
   renderer.setSize(width,height,false);last=null
  }
  new ResizeObserver(resize).observe(el);view('orbit');resize()
@@ -179,6 +284,7 @@ export function createScene(el,data){
   if(last!==key){renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key}
  })
  function focus([x,z]){
+  chooseCamera(mapCamera);controls.maxPolarAngle=1.43;el.dataset.camera='candidate'
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
