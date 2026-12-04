@@ -55,3 +55,5 @@ The benchmark sweeps 24 fixed configurations across four dates, three hours, and
 - `docs/`: methods and hackathon demo outline.
 
 **GenHacks disclosure:** Built for the 2026 GenHacks Healthcare & Environmental track with AI assistance. Uses CesiumJS, Three.js, SunCalc, Vite, Playwright (test tooling), and City of Melbourne Open Data. See the [official rules](https://genhacks-open.devpost.com/rules). No organizers, municipal staff or data publishers endorse this project.
+
+For static deployment and the post-publish smoke test, see the [release checklist](docs/RELEASE.md).

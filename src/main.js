@@ -12,7 +12,7 @@ for(const slot of document.querySelectorAll('[data-icon]')){
  if(raw?.includes('<svg')){slot.innerHTML=raw.slice(raw.indexOf('<svg'));slot.setAttribute('aria-hidden','true')}
 }
 let page,current,dataset,scene,sceneTask,photo,photoTask,visualMode='architecture',photoStatus='waiting',cameraMode='orbit'
-let cityTask,cityData,cityError=false
+let cityTask,cityData,cityError=false,sceneError=false
 const photoLayers={shade:false,wireframe:false,pins:true,crowns:false}
 function tourButton(on){
  $('camera-tour').setAttribute('aria-pressed',String(on))
@@ -47,7 +47,7 @@ function stopProof(){
  clearTimeout(proofTimer);proofWorker=null
 }
 function proofControls(){
- const ready=Boolean(current?.plans.exact)
+ const ready=!runDirty&&Boolean(current?.plans.exact)
  for(const [id,select] of [['exact-map-option','twin-mode'],['exact-export-option','export-mode']]){
   $(id).disabled=!ready
   if(!ready&&$(select).value==='exact')$(select).value='optimized'
@@ -101,7 +101,7 @@ async function startScene(){
    scene=createScene($('scene'),dataset)
    if(cityData)scene.installArchitecture(cityData)
    scene.setActive(page==='twin'&&visualMode!=='photo');if(page==='twin')showMode()
-  }catch(error){console.warn(error);if(visualMode!=='photo')$('loader').textContent='The 3D view needs WebGL 2. The Scenario engine still works.'}
+  }catch(error){console.warn(error);sceneError=true;if(page==='twin'&&visualMode!=='photo')showMode()}
  })()
  return sceneTask
 }
@@ -141,7 +141,7 @@ function showMode(){
   })()
  }else{
   photo?.setActive(false);tourButton(false);scene?.setActive(true)
-  $('loader').textContent=useCity?(cityError?'City model unavailable. Try Shade analysis or Photomesh.':'Loading the municipal building model…'):'Loading the analytical grid…'
+  $('loader').textContent=sceneError?'The 3D view needs WebGL 2. The Scenario engine still works.':useCity?(cityError?'City model unavailable. Try Shade analysis or Photomesh.':'Loading the municipal building model…'):'Loading the analytical grid…'
   $('loader').hidden=Boolean(scene)&&(!useCity||Boolean(cityData))
   if(!scene)startScene();else {scene.setArchitecture(useCity);scene.view(cameraMode)}
  }
@@ -195,7 +195,7 @@ function display(){
   const tr=el('tr');tr.append(el('td',name),el('td',String(p.picks.length)),el('td',cash.format(p.cost)),el('td',fmt(p.water)+' L'));$('strategy-table').append(tr)
  }
  $('scenario-tag').textContent=study.noSun?'No daylight':current.clock+' AEST'
- $('export').disabled=study.noSun
+ $('export').disabled=runDirty||study.noSun
  $('summary').textContent=study.noSun?'The sun is below the horizon. Choose a daylight hour.':study.candidates.length+' modeled candidate sites. Shade is not a temperature or cooling prediction.'
  renderScene()
 }
@@ -208,7 +208,18 @@ function run(){
  proofControls();$('proof-status').textContent='Use open-source HiGHS to check whether the quick plan is optimal for this model.'
  display()
 }
-;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){stopProof();runDirty=true;proofControls();$('summary').textContent='Inputs changed. Run comparison to apply them.';$('proof-status').textContent='Apply your changes before proving the updated layout.'}}))
+;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{
+ labels()
+ if(!current)return
+ stopProof();runDirty=true
+ const hadProof=Boolean(current.plans.exact)
+ delete current.plans.exact
+ proofControls()
+ if(hadProof)display()
+ $('export').disabled=true
+ $('summary').textContent='Inputs changed. Showing the last applied scenario. Run comparison to update the results.'
+ $('proof-status').textContent='Run comparison before proving or exporting the updated layout.'
+}))
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
 $('twin-mode').addEventListener('change',renderScene)
 for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins'],['crowns-layer','crowns']]){
@@ -217,7 +228,7 @@ for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-l
 for(const id of ['orbit','top','park','street','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;tourButton(false);if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','street','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
 for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>scene?.setLayer(checkbox.dataset.layer,checkbox.checked))
 $('export').addEventListener('click',()=>{
- if(!current)return
+ if(!current||runDirty||current.study.noSun)return
  const mode=$('export-mode').value,{sun,params,plans}=current,p=plans[mode], [lon,lat]=dataset.origin
  const fromLocal=([x,z])=>[lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]
  const features=p.picks.map(t=>({type:'Feature',geometry:{type:'Point',coordinates:fromLocal(t.p)},properties:{profile:t.profile.name,cost_aud:t.profile.cost,water_l_week:t.profile.water,scenario_assumption:true}}))

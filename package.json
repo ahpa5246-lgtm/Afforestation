@@ -12,7 +12,8 @@
     "predev": "node scripts/prepare-data.mjs && node scripts/prepare-cesium.mjs",
     "prebuild": "node scripts/prepare-data.mjs && node scripts/prepare-cesium.mjs",
     "pretest": "node scripts/prepare-data.mjs",
-    "prebenchmark": "node scripts/prepare-data.mjs"
+    "prebenchmark": "node scripts/prepare-data.mjs",
+    "postbuild": "node scripts/package-notices.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

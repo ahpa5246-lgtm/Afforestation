@@ -1,9 +1,8 @@
 # Competition walkthrough
 
-- **0:00–0:25:** Show Argyle Square from orbit. Explain the planning constraint: a limited water budget can make placement more important than buying more trees.
-- **0:25–0:50:** Open Data & methods and distinguish the municipal observations from the assumptions. Return to the plan.
-- **0:50–1:30:** Compare the default uniform and greedy scenarios at the same caps. The model reports 456 versus 572 m² of added instantaneous shade, not a decrease in temperature.
-- **1:30–2:05:** Change the hour and cap, regenerate, and use Map view to see the shade move. Set budget to zero to show the constraint actually governs the result.
-- **2:05–2:30:** Export GeoJSON and close with the next scientific step: compare modeled and actual snapshots at known points and check planting-site constraints.
-
-Submission status: not submitted. Review official rules, disclosure, and applicable participation requirements before submitting.
+- **0:00–0:19:** Open City model → Street, then pull back to Park. Identify Argyle Square and distinguish the measured building envelope from the illustrated façades.
+- **0:19–0:47:** In Scenario Engine show the default run (January 21, 14:30 fixed AEST, AUD 8,000, 900 L/week). Compare uniform 456 m² with quick 572 m². Click Prove best layout and show 596 m² as the optimum over the fixed candidate grid and constraints.
+- **0:47–1:24:** Open Shade analysis, choose Verified solver plan, toggle modeled baseline and new shade, then click a candidate to move the camera.
+- **1:24–1:47:** Export the verified plan to GeoJSON. Set budget to zero; the stale proof and export disable. Apply the change and show the empty planting plan.
+- **1:47–2:12:** Show Sources and Evidence. Separate official data, assumptions, and simulation from field validation. Credit the data and dependencies; do not claim cooling or planting approval.
+- Leave the remaining time for transitions and credits. Confirm the current project/submission status with the owner and review the [official requirements](https://genhacks-open.devpost.com/) before submitting anything.
