@@ -75,3 +75,10 @@ test('missing analytical snapshot is not reported as success',async({page})=>{
  await expect(page.getByRole('button',{name:/Run comparison/})).toBeDisabled()
  await expect(page.getByRole('button',{name:/Download GeoJSON/})).toBeDisabled()
 })
+
+test('a syntactically valid but corrupt city snapshot is rejected',async({page})=>{
+ await page.route('**/data/carlton.json',r=>r.fulfill({json:{origin:[144.965761,-37.803148],half:280,accessed:'2026-12-04',buildings:[],trees:[],canopy:[],roads:[]}}))
+ await page.goto('/#plans')
+ await expect(page.locator('#summary')).toContainText('snapshot unavailable')
+ await expect(page.getByRole('button',{name:/Run comparison/})).toBeDisabled()
+})

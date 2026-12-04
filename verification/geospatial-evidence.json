@@ -1,0 +1,107 @@
+{
+  "scope": "Publisher reconciliation and coordinate approximation audit only; no onsite survey or field measurements.",
+  "checked_utc": "2026-12-04T15:22:18+00:00",
+  "snapshot_date": "2026-12-04",
+  "snapshot_sha256": "b4c8db52b819beb428612d4dae1031bf39323b976fb1360867d336888830c216",
+  "geometries_and_attributes_total_matches": 2448,
+  "snapshot_total_features": 2448,
+  "building_visual_offsets": {
+    "matches": 921,
+    "features": 921,
+    "baseline_m": 39
+  },
+  "layers": {
+    "buildings": {
+      "dataset": "2020-building-footprints",
+      "city_api_rows": 921,
+      "committed_source_rows": 921,
+      "license_publisher": "CC BY",
+      "license_snapshot": "CC BY",
+      "geometry_and_retained_attributes_matches": 921,
+      "snapshot_features": 921,
+      "publisher_normalized_features": 921,
+      "publisher_only": 0,
+      "snapshot_only": 0,
+      "omitted_nonpolygon_rows": 0,
+      "omitted_nonpositive_building_polygons": 0,
+      "local_projection_vs_wgs84_enu_inside_pilot": {
+        "vertices_or_tree_points": 4831,
+        "max_m": 0.36116,
+        "rmse_m": 0.19662
+      },
+      "local_projection_vs_wgs84_enu_outside_pilot": {
+        "vertices_or_tree_points": 405,
+        "max_m": 0.40392,
+        "rmse_m": 0.32023
+      }
+    },
+    "trees": {
+      "dataset": "trees-with-species-and-dimensions-urban-forest",
+      "city_api_rows": 685,
+      "committed_source_rows": 685,
+      "license_publisher": "CC BY",
+      "license_snapshot": "CC BY",
+      "geometry_and_retained_attributes_matches": 685,
+      "snapshot_features": 685,
+      "publisher_normalized_features": 685,
+      "publisher_only": 0,
+      "snapshot_only": 0,
+      "omitted_nonpolygon_rows": 0,
+      "omitted_nonpositive_building_polygons": 0,
+      "local_projection_vs_wgs84_enu_inside_pilot": {
+        "vertices_or_tree_points": 685,
+        "max_m": 0.35688,
+        "rmse_m": 0.19825
+      },
+      "local_projection_vs_wgs84_enu_outside_pilot": null
+    },
+    "canopy": {
+      "dataset": "tree-canopies-2021-urban-forest",
+      "city_api_rows": 723,
+      "committed_source_rows": 723,
+      "license_publisher": "CC BY",
+      "license_snapshot": "CC BY",
+      "geometry_and_retained_attributes_matches": 723,
+      "snapshot_features": 723,
+      "publisher_normalized_features": 723,
+      "publisher_only": 0,
+      "snapshot_only": 0,
+      "omitted_nonpolygon_rows": 0,
+      "omitted_nonpositive_building_polygons": 0,
+      "local_projection_vs_wgs84_enu_inside_pilot": {
+        "vertices_or_tree_points": 62214,
+        "max_m": 0.36092,
+        "rmse_m": 0.18976
+      },
+      "local_projection_vs_wgs84_enu_outside_pilot": {
+        "vertices_or_tree_points": 3630,
+        "max_m": 0.41384,
+        "rmse_m": 0.31541
+      }
+    },
+    "roads": {
+      "dataset": "road-corridors",
+      "city_api_rows": 119,
+      "committed_source_rows": 119,
+      "license_publisher": "CC BY",
+      "license_snapshot": "CC BY",
+      "geometry_and_retained_attributes_matches": 119,
+      "snapshot_features": 119,
+      "publisher_normalized_features": 119,
+      "publisher_only": 0,
+      "snapshot_only": 0,
+      "omitted_nonpolygon_rows": 0,
+      "omitted_nonpositive_building_polygons": 0,
+      "local_projection_vs_wgs84_enu_inside_pilot": {
+        "vertices_or_tree_points": 509,
+        "max_m": 0.35593,
+        "rmse_m": 0.18928
+      },
+      "local_projection_vs_wgs84_enu_outside_pilot": {
+        "vertices_or_tree_points": 161,
+        "max_m": 0.45508,
+        "rmse_m": 0.3165
+      }
+    }
+  }
+}

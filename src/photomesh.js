@@ -1,6 +1,13 @@
 // The City of Melbourne publishes these public, WGS84 2020 integrated mesh layers.
 const prefix='https://tiles.arcgis.com/tiles/KGdHCCUjGBpOPPac/arcgis/rest/services/'
-export const meshUrls=['Melb_Uni','CBD'].map(s=>prefix+s+'_WGS84/SceneServer/layers/0')
+const layerUrl=s=>prefix+s+'_WGS84/SceneServer/layers/0'
+export const meshUrls=['Melb_Uni','CBD'].map(layerUrl)
+const skylineUrls=['Southbank','Hoddle'].map(layerUrl)
+export const meshProfiles=Object.freeze({
+ balanced:Object.freeze({maximumScreenSpaceError:13,dynamicScreenSpaceError:true,resolutionScale:1}),
+ detail:Object.freeze({maximumScreenSpaceError:5,dynamicScreenSpaceError:false,resolutionScale:1.22})
+})
+export function getMeshProfile(name){return Object.hasOwn(meshProfiles,name)?meshProfiles[name]:meshProfiles.balanced}
 let runtime
 function loadEngine(){
  if(globalThis.Cesium)return Promise.resolve(globalThis.Cesium)
@@ -17,7 +24,7 @@ const cams={
  orbit:{lon:144.9710,lat:-37.8093,height:550,heading:318,pitch:-32},
  top:{lon:144.96576,lat:-37.80315,height:715,heading:0,pitch:-90},
  park:{lon:144.96741,lat:-37.80460,height:130,heading:318,pitch:-29},
- skyline:{lon:144.9709,lat:-37.8228,height:380,heading:325,pitch:-16}
+ skyline:{lon:144.9775,lat:-37.8235,height:460,heading:308,pitch:-19}
 }
 export function toLonLat(origin,p){
  const [lon,lat]=origin
@@ -48,6 +55,15 @@ export async function createPhotomesh(container,origin,onStatus){
  const scene=viewer.scene
  scene.backgroundColor=C.Color.fromCssColorString('#101b2c');if(scene.sun)scene.sun.show=false;if(scene.moon)scene.moon.show=false
  scene.fog.enabled=false
+ scene.postProcessStages.fxaa.enabled=true
+ // Reflectance-independent presentation: texture already includes sunlight.
+ // Do not darken it a second time with synthetic scene lighting.
+ const captureShader=new C.CustomShader({
+  lightingModel:C.LightingModel.UNLIT,
+  fragmentShaderText:`void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+   material.diffuse = min(vec3(1.0), material.diffuse * 1.08);
+  }`
+ })
  // The texture already contains captured illumination. Keep the viewport
  // legible at any viewer timezone; the simulation clock is independent.
  viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-01-21T04:30:00Z')
@@ -57,11 +73,23 @@ export async function createPhotomesh(container,origin,onStatus){
  scene.screenSpaceCameraController.minimumZoomDistance=12
  scene.screenSpaceCameraController.maximumZoomDistance=12000
  scene.screenSpaceCameraController.enableCollisionDetection=true
- viewer.resolutionScale=Math.min(1,1.35/(devicePixelRatio||1))
+ let quality=matchMedia('(max-width: 700px)').matches?'balanced':'detail'
+ function applyQuality(t){
+  const q=getMeshProfile(quality);t.maximumScreenSpaceError=q.maximumScreenSpaceError;t.dynamicScreenSpaceError=q.dynamicScreenSpaceError
+  t.foveatedScreenSpaceError=quality==='balanced'
+ }
+ function setQuality(name){
+  quality=name==='detail'?'detail':'balanced'
+  viewer.resolutionScale=getMeshProfile(quality).resolutionScale
+  container.dataset.detailMode=quality
+  for(const t of tilesets)applyQuality(t)
+  scene.requestRender()
+ }
  let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet();const tilesets=[];const flags={shade:false,wireframe:false,pins:true};let overlay,pendingPlan,pendingStudy,drawnPlan,drawnStudy
  
  function report(status){if(status!==lastStatus){lastStatus=status;onStatus(status,{tileCount,available,errors})}container.dataset.meshTiles=String(tileCount)}
  function setView(key,immediate=false){
+  if(key==='skyline')for(const url of skylineUrls)loadLayer(url,false)
   const c=cams[key]||cams.orbit
   const opts={destination:C.Cartesian3.fromDegrees(c.lon,c.lat,c.height),orientation:{heading:C.Math.toRadians(c.heading),pitch:C.Math.toRadians(c.pitch),roll:0}}
   if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.camera.setView(opts)
@@ -103,23 +131,33 @@ export async function createPhotomesh(container,origin,onStatus){
   });drawShade();scene.requestRender()
  }
  scene.postRender.addEventListener(()=>{container.dataset.overlayReady=String(Boolean(flags.shade&&overlay?.ready))})
- const done=meshUrls.map(async url=>{
-  try{
-   const p=await C.I3SDataProvider.fromUrl(url,{cesium3dTilesetOptions:{maximumScreenSpaceError:15,cacheBytes:144*1024*1024,maximumCacheOverflowBytes:72*1024*1024}})
+ const requests=new Map()
+ function loadLayer(url,primary){
+  if(requests.has(url))return requests.get(url)
+  const work=(async()=>{try{
+   const p=await C.I3SDataProvider.fromUrl(url,{cesium3dTilesetOptions:{
+    maximumScreenSpaceError:getMeshProfile(quality).maximumScreenSpaceError,
+    dynamicScreenSpaceError:getMeshProfile(quality).dynamicScreenSpaceError,
+    cacheBytes:(primary?142:96)*1024*1024,
+    maximumCacheOverflowBytes:56*1024*1024
+   }})
    for(const layer of p.layers)await primeEmptyIndex(layer)
    scene.primitives.add(p);available++
    for(const layer of p.layers){
-    tilesets.push(layer.tileset);layer.tileset.debugWireframe=flags.wireframe
+    tilesets.push(layer.tileset);applyQuality(layer.tileset);layer.tileset.customShader=captureShader;layer.tileset.debugWireframe=flags.wireframe
     layer.tileset.tileVisible.addEventListener(tile=>{if(!drawn.has(tile)&&tile.content?.trianglesLength>0&&tile.content.texturesByteLength>0){drawn.add(tile);tileCount++;report('streaming')}})
     layer.tileset.tileFailed.addEventListener(()=>{errors++;if(!tileCount)report('waiting')})
    }
    scene.requestRender()
-  }catch(e){errors++;console.warn('Official photomesh service unavailable:',e);if(!available&&errors>=meshUrls.length)report('unavailable')}
- })
+  }catch(e){errors++;console.warn('Official photomesh service unavailable:',e);if(primary&&!available&&errors>=meshUrls.length)report('unavailable')}})()
+  requests.set(url,work);return work
+ }
+ setQuality(quality)
+ const done=meshUrls.map(url=>loadLayer(url,true))
  const deadline=setTimeout(()=>{if(!tileCount)report('unavailable')},40000)
  Promise.allSettled(done).then(()=>{if(!available)clearTimeout(deadline)})
  return {
-  view:setView,setPlan,
+  view:setView,setPlan,setQuality,
   setLayer(k,on){flags[k]=on
    if(k==='wireframe')for(const t of tilesets)t.debugWireframe=on
    if(k==='pins')for(const m of markers??[])m.e.show=on
@@ -131,6 +169,6 @@ export async function createPhotomesh(container,origin,onStatus){
   },
   focus(index){const t=markers?.[index];if(!t)return;viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(t.lon+.00042,t.lat-.00067,126),orientation:{heading:C.Math.toRadians(333),pitch:C.Math.toRadians(-39),roll:0},duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7})},
   setActive(on){viewer.useDefaultRenderLoop=on;if(on){viewer.resize();scene.requestRender()}},
-  destroy(){clearTimeout(deadline);viewer.destroy()},
+  destroy(){clearTimeout(deadline);viewer.destroy();captureShader.destroy()},
  }
 }

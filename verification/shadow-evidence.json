@@ -1,0 +1,13 @@
+{
+  "scope": "Independent flat-ground convex-prism shadow oracle against the production 2 m grid. No foliage, terrain or field result.",
+  "geometryFixtures": 3,
+  "directions": 8,
+  "elevations": 5,
+  "scenarios": 120,
+  "nonBoundaryChecks": 250040,
+  "expectedShadedChecks": 21128,
+  "expectedUnshadedChecks": 228912,
+  "boundarySkipped": 0,
+  "mismatches": 0,
+  "nightReturnsEmpty": true
+}

@@ -1,4 +1,5 @@
 import './style.css'
+import {assertSnapshot} from './snapshot.js'
 import {buildStudy, makeOptions, plan, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:0,cost:0,water:0}
@@ -12,6 +13,8 @@ for(const slot of document.querySelectorAll('[data-icon]')){
 }
 let page,current,dataset,scene,sceneTask,photo,photoTask,visualMode='photo',photoStatus='waiting',cameraMode='orbit'
 const photoLayers={shade:false,wireframe:false,pins:true}
+$('photo-quality').value=matchMedia('(max-width: 700px)').matches?'balanced':'detail'
+$('photo-quality').addEventListener('change',()=>photo?.setQuality($('photo-quality').value))
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
 function setInspector(open,restoreFocus=true){
  $('decision-inspector').hidden=!open
@@ -57,7 +60,7 @@ function showMode(){
  $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':'Shade analysis · calculated grid'
  $('scene').hidden=usePhoto;$('photo-scene').hidden=!usePhoto
  $('visual-mode').setAttribute('aria-pressed',String(usePhoto));$('analysis-mode').setAttribute('aria-pressed',String(!usePhoto))
- $('analysis-layers').hidden=usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
+ $('analysis-layers').hidden=usePhoto;$('photo-quality-row').hidden=!usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
  $('mapkey').hidden=!usePhoto;$('photo-tools').hidden=!usePhoto
  if(!usePhoto&&cameraMode==='skyline')cameraMode='orbit'
  for(const id of ['orbit','top','park','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
@@ -68,7 +71,7 @@ function showMode(){
    try{
     const {createPhotomesh}=await import('./photomesh.js')
     photo=await createPhotomesh($('photo-scene'),dataset.origin,(status)=>{photoStatus=status;syncStatus()})
-    photo.setActive(page==='twin'&&visualMode==='photo');photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
+    photo.setActive(page==='twin'&&visualMode==='photo');photo.setQuality($('photo-quality').value);photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
    }catch(e){console.error(e);photoStatus='unavailable';syncStatus()}
   })()
  }else{
@@ -155,7 +158,7 @@ async function load(){
  labels()
  try{
   const response=await fetch(import.meta.env.BASE_URL+'data/carlton.json');if(!response.ok)throw Error('Snapshot HTTP '+response.status)
-  dataset=await response.json()
+  dataset=assertSnapshot(await response.json())
   $('hero-trees').textContent=fmt(dataset.sources.trees.sourceRows)
   $('hero-buildings').textContent=fmt(dataset.sources.buildings.sourceRows)
   $('hero-layers').textContent=Object.keys(dataset.sources).length
