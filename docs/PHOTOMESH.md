@@ -1,0 +1,24 @@
+# Melbourne Operations — photographic and analytical layers
+
+The Command Deck now opens on the City of Melbourne's May 2020 photographic mesh, not an extruded building preview. The two official public I3S SceneServer layers are `Melb_Uni_WGS84` (Carlton and the university area) and `CBD_WGS84`. Their geographic extents were checked against the study point and the CBD. Camera presets and numbered planting proposals use longitude/latitude at the pilot site.
+
+- [Municipal dataset and imagery provenance](https://data.melbourne.vic.gov.au/explore/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020/information/)
+- [Victorian data catalogue and CC BY 4.0 terms](https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020)
+- [Official layer configuration](https://www.arcgis.com/sharing/rest/content/items/a34258fd50d840b38a8ae37948bc1aad/data?f=pjson)
+- [CesiumJS I3S documentation](https://cesium.com/learn/cesiumjs/ref-doc/I3SDataProvider.html)
+
+Data credit: City of Melbourne, May 2020 capture, CC BY 4.0. VerdantIQ streams the originals and adds camera presets and separate scenario markers. This is not an endorsement. Some Melbourne I3S layers start with an empty hierarchy. The pinned Cesium compatibility adapter expands only those bounded index nodes, before ordinary view-dependent streaming begins. It does not change the source geometry. The Cesium runtime is taken from the pinned npm dependency and served by the app; the municipal mesh is streamed from the city's ArcGIS endpoints. No Cesium ion API key, paid basemap, or secret is configured. Municipal service availability and technical terms are not a production SLA. A commercial deployment should review licensing/hosting and use a controlled, versioned data asset rather than depend on this public service.
+
+## Decision boundary
+
+Photogrammetry includes the visible terrain, buildings and trees from the capture. It is a **visual reference**, not today's city, and is not used to calculate shade. The measured source inputs, simplified analytical model, resource constraints, and numerical validation are unchanged. In Photomesh mode, numbered pins are horizontal proposal locations clamped to the nearest rendered 3D tile surface when available. They are not surveyed levels or green lighting claimed as added shade. Select Shade analysis to inspect the actual modeled results and use the Scenario engine to edit budget, time and irrigation limits or export GeoJSON.
+
+If WebGL or the public imagery stream fails, the status labels the failure and the analytical workspace remains available. The municipal snapshot is independent of the 3D service. Planning proposals need field measurements, utilities/soil checks, and landowner or municipal approval. Do not sell the current review build as validated siting or cooling software.
+
+## Resource profile
+
+Starts the Cesium runtime only when the Command Deck opens in Photomesh mode. Follows view-dependent I3S levels of detail, caps render resolution, disables rendering when the view is inactive, and exposes no fake data when the service fails. Local runtime assets add approximately 13 MB to static deployment; the uncompressed JS runtime is 5.8 MB and needs compressed HTTP in a hosted build. Geometry and textures are additional, dependent on camera and service. GPU and bandwidth budgets on ordinary mobile hardware are not yet established.
+
+## Reproduce
+
+`npm ci && npm run build` builds the review application. The automated app test deliberately blocks both municipal endpoints and checks honest failure, the analytical fallback, candidate list, layer controls, comparison, GeoJSON export, and narrow viewport. To run the separate optional live smoke on a browser that can reach the public ArcGIS host: `TEST_MUNICIPAL_MESH=1 npm run test:e2e -- municipal-live`. Its readiness check requires a visible tile with actual triangles and a texture; empty I3S index nodes do not count as success.

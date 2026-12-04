@@ -1,4 +1,4 @@
-# VerdantIQ 🌿
+# VerdantIQ — Melbourne Operations
 **Where should shade grow?** A 3D urban forestry field lab for Argyle Square in Carlton, Melbourne.
 
 VerdantIQ explores one question: with the same planting and irrigation caps, can choosing trees by their added shade beat spacing them uniformly? Explore the district, change the daylight and resource assumptions, and export a georeferenced proposal. No API keys are needed.
@@ -11,7 +11,7 @@ VerdantIQ explores one question: with the same planting and irrigation caps, can
 
 These are **scenario results**, not field measurements, cooling forecasts, or procurement quotes. The area comes from a 2 m sampling grid. The heuristic is not a proof of global optimality. See [Methods, assumptions, and data provenance](docs/METHODS.md).
 
-![VerdantIQ review build: live digital twin capture](docs/atlas-twin.webp)
+The Command Deck streams the City of Melbourne’s 2020 photogrammetry, including actual building and terrain textures. See the [photomesh sources, dependencies, and release limits](docs/PHOTOMESH.md). The Shade analysis mode is a separate numerical representation, not an estimation from the imagery.
 
 ## Run it
 Requires Node 22.12+ and a browser with WebGL 2 for the 3D view. The numerical calculator also works without WebGL.
@@ -25,9 +25,9 @@ Open the URL printed by Vite. To build for any static host, run `npm run build` 
 
 ## Explore
 
-The review version is organized as four linkable workspaces: **Overview**, **Digital twin**, **Planting lab**, and **Evidence**. The [UI review](docs/UI-REVIEW.md) documents references and license decisions. The [validation report](docs/VALIDATION.md) separates verified calculations from field work still required.
+The review version is organized as four linkable workspaces: **Briefing**, **Command Deck**, **Scenario Engine**, and **Evidence**. The [UI review](docs/UI-REVIEW.md) documents references and license decisions. The [validation report](docs/VALIDATION.md) separates verified calculations from field work still required.
 
-1. Orbit Carlton or switch to a top-down map or a close park view. The dashed rectangle bounds the study plot.
+1. Orbit the photographic city or choose Map, Park, and Skyline. Switch to Shade analysis to inspect the model. The dashed rectangle bounds the study plot.
 2. Set the date, time, budget, and weekly irrigation cap. Generate a planting plan.
 3. Compare Existing, Uniform baseline, and Greedy. Blue marks baseline shade; lime marks new shade.
 4. Download a GeoJSON of the selected placements and run parameters. Data & methods lists the source datasets.
@@ -51,4 +51,4 @@ The benchmark sweeps 24 fixed configurations across four dates, three hours, and
 - `scripts/`: reproducible data ingestion and comparison benchmark.
 - `docs/`: methods and hackathon demo outline.
 
-**GenHacks disclosure:** Built for the 2026 GenHacks Healthcare & Environmental track with AI assistance. Uses Three.js, SunCalc, Vite, Playwright (test tooling), and City of Melbourne Open Data. See the [official rules](https://genhacks-open.devpost.com/rules). No organizers, municipal staff or data publishers endorse this project.
+**GenHacks disclosure:** Built for the 2026 GenHacks Healthcare & Environmental track with AI assistance. Uses CesiumJS, Three.js, SunCalc, Vite, Playwright (test tooling), and City of Melbourne Open Data. See the [official rules](https://genhacks-open.devpost.com/rules). No organizers, municipal staff or data publishers endorse this project.

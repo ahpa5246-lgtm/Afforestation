@@ -9,14 +9,15 @@
     "test": "node --test test/*.test.js",
     "test:e2e": "playwright test",
     "benchmark": "node scripts/benchmark.mjs",
-    "predev": "node scripts/prepare-data.mjs",
-    "prebuild": "node scripts/prepare-data.mjs",
+    "predev": "node scripts/prepare-data.mjs && node scripts/prepare-cesium.mjs",
+    "prebuild": "node scripts/prepare-data.mjs && node scripts/prepare-cesium.mjs",
     "pretest": "node scripts/prepare-data.mjs",
     "prebenchmark": "node scripts/prepare-data.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
+    "cesium": "1.141.0",
     "suncalc": "1.9.0",
     "three": "0.180.0"
   },

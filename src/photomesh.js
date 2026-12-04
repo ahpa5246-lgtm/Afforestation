@@ -1,0 +1,101 @@
+// The City of Melbourne publishes these public, WGS84 2020 integrated mesh layers.
+const prefix='https://tiles.arcgis.com/tiles/KGdHCCUjGBpOPPac/arcgis/rest/services/'
+export const meshUrls=['Melb_Uni','CBD'].map(s=>prefix+s+'_WGS84/SceneServer/layers/0')
+let runtime
+function loadEngine(){
+ if(globalThis.Cesium)return Promise.resolve(globalThis.Cesium)
+ if(!runtime)runtime=new Promise((resolve,reject)=>{
+  const base=new URL(import.meta.env.BASE_URL+'runtime/cesium/',location.href).href
+  globalThis.CESIUM_BASE_URL=base
+  const css=document.createElement('link');css.rel='stylesheet';css.href=base+'Widgets/widgets.css';document.head.append(css)
+  const script=document.createElement('script');script.src=base+'Cesium.js';script.onload=()=>globalThis.Cesium?resolve(globalThis.Cesium):reject(Error('Cesium API missing'));script.onerror=()=>reject(Error('Cesium runtime unavailable'))
+  document.head.append(script)
+ }).catch(e=>{runtime=null;throw e})
+ return runtime
+}
+const cams={
+ orbit:{lon:144.9710,lat:-37.8093,height:550,heading:318,pitch:-32},
+ top:{lon:144.96576,lat:-37.80315,height:715,heading:0,pitch:-90},
+ park:{lon:144.96741,lat:-37.80460,height:130,heading:318,pitch:-29},
+ skyline:{lon:144.9709,lat:-37.8228,height:380,heading:325,pitch:-16}
+}
+export function toLonLat(origin,p){
+ const [lon,lat]=origin
+ return [lon+p[0]/(111320*Math.cos(lat*Math.PI/180)),lat-p[1]/111000]
+}
+// Cesium 1.141 does not descend through these layers' empty index-only
+// ancestor nodes: they never become visible content and lack a resource base.
+// Preload only the bounded index scaffold; preserve all actual municipal geometry.
+async function primeEmptyIndex(layer){
+ let budget=48
+ const root=layer.rootNode
+ const visit=async(node)=>{
+  if(!node||node.data?.mesh||node.data?.geometryData||!node.data?.children?.length||budget--<=0)return
+  if(!node.resource)node._resource=layer.resource.getDerivedResource({url:'nodes/root/'})
+  await node._loadChildren()
+  for(const child of node.children)await visit(child)
+ }
+ await visit(root)
+}
+export async function createPhotomesh(container,origin,onStatus){
+ const C=await loadEngine()
+ const viewer=new C.Viewer(container,{
+  baseLayer:false,globe:false,sceneModePicker:false,baseLayerPicker:false,
+  geocoder:false,homeButton:false,animation:false,timeline:false,fullscreenButton:false,
+  navigationHelpButton:false,infoBox:false,selectionIndicator:false,requestRenderMode:false,
+  skyAtmosphere:false,skyBox:false,shouldAnimate:false,
+ })
+ const scene=viewer.scene
+ scene.backgroundColor=C.Color.fromCssColorString('#101b2c');if(scene.sun)scene.sun.show=false;if(scene.moon)scene.moon.show=false
+ scene.fog.enabled=false
+ // The texture already contains captured illumination. Keep the viewport
+ // legible at any viewer timezone; the simulation clock is independent.
+ viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-01-21T04:30:00Z')
+ const [lon,lat]=origin
+ const up=C.Ellipsoid.WGS84.geodeticSurfaceNormal(C.Cartesian3.fromDegrees(lon,lat),new C.Cartesian3())
+ scene.light=new C.DirectionalLight({direction:C.Cartesian3.negate(up,new C.Cartesian3()),intensity:1.7})
+ scene.screenSpaceCameraController.minimumZoomDistance=12
+ scene.screenSpaceCameraController.maximumZoomDistance=12000
+ scene.screenSpaceCameraController.enableCollisionDetection=true
+ viewer.resolutionScale=Math.min(1,1.35/(devicePixelRatio||1))
+ let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet()
+ 
+ function report(status){if(status!==lastStatus){lastStatus=status;onStatus(status,{tileCount,available,errors})}container.dataset.meshTiles=String(tileCount)}
+ function setView(key,immediate=false){
+  const c=cams[key]||cams.orbit
+  const opts={destination:C.Cartesian3.fromDegrees(c.lon,c.lat,c.height),orientation:{heading:C.Math.toRadians(c.heading),pitch:C.Math.toRadians(c.pitch),roll:0}}
+  if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.camera.setView(opts)
+  else viewer.camera.flyTo({...opts,duration:.85})
+  scene.requestRender()
+ }
+ setView('orbit',true)
+ let markers
+ function setPlan(picks=[]){
+  viewer.entities.removeAll();markers=[]
+  picks.forEach((p,i)=>{
+   const [lon,lat]=toLonLat(origin,p.p)
+   const e=viewer.entities.add({position:C.Cartesian3.fromDegrees(lon,lat),point:{pixelSize:12,color:C.Color.fromCssColorString('#d4ffaa'),outlineColor:C.Color.fromCssColorString('#102620'),outlineWidth:2,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,disableDepthTestDistance:300},label:{text:String(i+1),font:'600 12px sans-serif',pixelOffset:new C.Cartesian2(0,-15),fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,disableDepthTestDistance:300}})
+   markers.push({lon,lat,e})
+  });scene.requestRender()
+ }
+ const done=meshUrls.map(async(url,index)=>{
+  try{
+   const p=await C.I3SDataProvider.fromUrl(url,{cesium3dTilesetOptions:{maximumScreenSpaceError:15,cacheBytes:144*1024*1024,maximumCacheOverflowBytes:72*1024*1024}})
+   for(const layer of p.layers)await primeEmptyIndex(layer)
+   scene.primitives.add(p);available++
+   for(const layer of p.layers){
+    layer.tileset.tileVisible.addEventListener(tile=>{if(!drawn.has(tile)&&tile.content?.trianglesLength>0&&tile.content.texturesByteLength>0){drawn.add(tile);tileCount++;report('streaming')}})
+    layer.tileset.tileFailed.addEventListener(()=>{errors++;if(!tileCount)report('waiting')})
+   }
+   scene.requestRender()
+  }catch(e){errors++;console.warn('Official photomesh service unavailable:',e);if(!available&&errors>=meshUrls.length)report('unavailable')}
+ })
+ const deadline=setTimeout(()=>{if(!tileCount)report('unavailable')},40000)
+ Promise.allSettled(done).then(()=>{if(!available)clearTimeout(deadline)})
+ return {
+  view:setView,setPlan,
+  focus(index){const t=markers?.[index];if(!t)return;viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(t.lon+.00042,t.lat-.00067,126),orientation:{heading:C.Math.toRadians(333),pitch:C.Math.toRadians(-39),roll:0},duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7})},
+  setActive(on){viewer.useDefaultRenderLoop=on;if(on){viewer.resize();scene.requestRender()}},
+  destroy(){clearTimeout(deadline);viewer.destroy()},
+ }
+}

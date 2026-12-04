@@ -10,7 +10,7 @@ for(const slot of document.querySelectorAll('[data-icon]')){
  const raw=icons['./vendor/'+slot.dataset.icon+'.svg']
  if(raw?.includes('<svg')){slot.innerHTML=raw.slice(raw.indexOf('<svg'));slot.setAttribute('aria-hidden','true')}
 }
-let page, current, dataset, scene, sceneTask
+let page,current,dataset,scene,sceneTask,photo,photoTask,visualMode='photo',photoStatus='waiting',cameraMode='orbit'
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
 function labels(){
  const {hour,budget,water}=localInputs()
@@ -18,12 +18,12 @@ function labels(){
  $('obudget').value=cash.format(budget);$('owater').value=fmt(water)+' L/wk'
 }
 function switchPage(focus=false){
- page=routes.includes(location.hash.slice(1))?location.hash.slice(1):'overview'
+ page=routes.includes(location.hash.slice(1))?location.hash.slice(1):'twin'
  document.querySelectorAll('[data-page]').forEach(v=>v.hidden=v.dataset.page!==page)
  document.querySelectorAll('[data-route]').forEach(a=>{if(a.dataset.route===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(focus){window.scrollTo(0,0);$('workspace').focus({preventScroll:true})}
- if(page==='twin'){if(scene){scene.setActive(true);renderScene()}else if(dataset)startScene()}
- else scene?.setActive(false)
+ if(page==='twin'){if(dataset)showMode()}
+ else {scene?.setActive(false);photo?.setActive(false)}
 }
 addEventListener('hashchange',()=>switchPage(true))
 switchPage()
@@ -33,19 +33,65 @@ async function startScene(){
   try{
    const {createScene}=await import('./scene.js')
    scene=createScene($('scene'),dataset)
-   $('loader').hidden=true
-   scene.setActive(page==='twin');renderScene()
-  }catch(error){console.warn(error);$('loader').textContent='3D needs WebGL 2. Compare or export plans in the planting lab.'}
+   if(visualMode==='analysis')$('loader').hidden=true
+   scene.setActive(page==='twin'&&visualMode==='analysis');renderScene()
+  }catch(error){console.warn(error);if(visualMode==='analysis')$('loader').textContent='Analytical view needs WebGL 2. The Scenario engine still works.'}
  })()
  return sceneTask
 }
+function showMode(){
+ const usePhoto=visualMode==='photo'
+ $('scene').hidden=usePhoto;$('photo-scene').hidden=!usePhoto
+ $('visual-mode').setAttribute('aria-pressed',String(usePhoto));$('analysis-mode').setAttribute('aria-pressed',String(!usePhoto))
+ $('analysis-layers').hidden=usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
+ $('mapkey').hidden=!usePhoto
+ if(!usePhoto&&cameraMode==='skyline')cameraMode='orbit'
+ for(const id of ['orbit','top','park','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
+ if(usePhoto){
+  scene?.setActive(false);photo?.setActive(true)
+  syncStatus()
+  if(!photoTask)photoTask=(async()=>{
+   try{
+    const {createPhotomesh}=await import('./photomesh.js')
+    photo=await createPhotomesh($('photo-scene'),dataset.origin,(status)=>{photoStatus=status;syncStatus()})
+    photo.setActive(page==='twin'&&visualMode==='photo');photo.view(cameraMode,true);renderScene()
+   }catch(e){console.error(e);photoStatus='unavailable';syncStatus()}
+  })()
+ }else{
+  photo?.setActive(false);scene?.setActive(true)
+  $('loader').textContent='Loading the analytical grid…';$('loader').hidden=Boolean(scene)
+  if(!scene)startScene();else scene.view(cameraMode)
+ }
+ renderScene()
+}
+function syncStatus(){
+ const node=$('mesh-state'), status=photoStatus
+ node.dataset.status=status
+ node.textContent=status==='streaming'?'MUNICIPAL PHOTOMESH ACTIVE':status==='unavailable'?'PHOTOMESH NOT AVAILABLE':'AWAITING MUNICIPAL TILES'
+ if(visualMode!=='photo')return
+ $('loader').hidden=status==='streaming'
+ $('loader').textContent=status==='unavailable'?'The municipal stream did not load. Shade analysis is still available.':'Loading real municipal mesh tiles and textures…'
+}
+$('visual-mode').addEventListener('click',()=>{visualMode='photo';if(dataset)showMode()})
+$('analysis-mode').addEventListener('click',()=>{visualMode='analysis';if(dataset)showMode()})
 function renderScene(){
  if(!current||page!=='twin')return
  const {study,plans,sun}=current,p=plans[$('twin-mode').value]
  $('solar').textContent=(sun.altitude*180/Math.PI).toFixed(1)+'°'
  $('twin-area').textContent=study.noSun?'Not available':fmt(p.area)+' m²'
  $('twin-time').textContent=current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
- scene?.update(study,p,sun)
+ if(visualMode==='analysis')scene?.update(study,p,sun)
+ else photo?.setPlan(p.picks)
+ const candidates=$('candidate-list');candidates.replaceChildren()
+ if(!p.picks.length)candidates.append(el('li','No proposals in this plan.','hint'))
+ const seen=new Set()
+ for(const [i,item] of p.picks.entries()){
+  const fresh=item.covers.filter(n=>!seen.has(n));item.covers.forEach(n=>seen.add(n))
+  const li=el('li'),button=el('button');button.type='button';button.append(el('span','0'+(i+1)+' / '+item.profile.name),el('span',fmt(fresh.length*4)+' m² added'))
+  button.title='Estimated incremental shade in plan order; locate this candidate'
+  button.addEventListener('click',()=>{if(visualMode!=='photo'){visualMode='photo';showMode()}if(photo)photo.focus(i);else photoTask?.then(()=>photo?.focus(i))})
+  li.append(button);candidates.append(li)
+ }
 }
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
 function display(){
@@ -72,7 +118,7 @@ function run(){
 ;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){$('summary').textContent='Inputs changed. Run comparison to apply them.'}}))
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
 $('twin-mode').addEventListener('change',renderScene)
-for(const id of ['orbit','top','park'])$(id).addEventListener('click',()=>{scene?.view(id);for(const other of ['orbit','top','park'])$(other).setAttribute('aria-pressed',String(other===id))})
+for(const id of ['orbit','top','park','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
 for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>scene?.setLayer(checkbox.dataset.layer,checkbox.checked))
 $('export').addEventListener('click',()=>{
  if(!current)return
@@ -96,7 +142,7 @@ async function load(){
    row.append(name,el('td',fmt(s.sourceRows)),el('td',s.license));$('sources').append(row)
   }
   $('snapshot-date').textContent='Snapshot retrieved '+dataset.accessed+'. Counts are source records, not distinct buildings or active planting sites.'
-  $('run').disabled=false;run();if(page==='twin')startScene()
+  $('run').disabled=false;run();if(page==='twin')showMode()
  }catch(error){
   console.error(error);$('loader').textContent='Could not load the city snapshot. Reload to retry.'
   $('summary').textContent='City snapshot unavailable. Reload to retry.'

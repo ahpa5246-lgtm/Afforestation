@@ -3,3 +3,6 @@ dist/
 playwright-report/
 test-results/
 public/data/carlton.json
+
+public/runtime/
+probe-city.mjs
