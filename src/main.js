@@ -9,7 +9,9 @@ import {buildStudy, makeOptions, plan, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:0,cost:0,water:0}
 const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',currencyDisplay:'code',maximumFractionDigits:0})
-const fmt=n=>n.toLocaleString('en-AU'), routes=['overview','twin','plans','evidence']
+const fmt=n=>n.toLocaleString('en-AU')
+const signedDelta=n=>Math.abs(n)<.005?'0.00':(n>0?'+':'')+n.toFixed(2)
+const routes=['overview','twin','plans','evidence']
 const names={existing:'Existing district',baseline:'Uniform placement',optimized:'Shade-aware plan',exact:'Verified solver plan'}
 const icons=import.meta.glob('./vendor/*.svg',{eager:true,query:'?raw',import:'default'})
 for(const slot of document.querySelectorAll('[data-icon]')){
@@ -47,21 +49,28 @@ function requestRender(){
 }
 function presenting(tool){return page==='twin'&&workTool===tool&&!$('decision-inspector').hidden}
 function serviceNote(){
- const note=$('task-service')
- note.hidden=!['planting','loss','observe','sketch'].includes(workTool)||serviceState!=='offline'
+ const relevant=['planting','loss','observe','sketch'].includes(workTool)
+ $('task-service').hidden=!relevant||serviceState!=='static'
+ $('task-connection').hidden=!relevant||!['checking','unavailable'].includes(serviceState)
+ $('task-connection-state').textContent=serviceState==='checking'?'Connecting to the analysis service…':'The analysis service did not respond. Wait a moment, then retry.'
+ $('task-retry').hidden=serviceState==='checking'
 }
 async function checkService(){
  if(serviceRequest||serviceState==='online')return
+ serviceState='checking';serviceNote()
  serviceRequest=(async()=>{
   try{
    const url=new URL('api/capabilities',new URL(import.meta.env.BASE_URL,location.href))
    const res=await fetch(url,{signal:AbortSignal.timeout(4500),cache:'no-store'})
-   const available=res.ok&&res.headers.get('content-type')?.includes('application/json')&&(await res.json()).solweig===true
-   serviceState=available?'online':'offline'
-  }catch{serviceState='offline'}
+   if(res.status===404||(res.ok&&!res.headers.get('content-type')?.includes('application/json'))){
+    serviceState='static'
+   }else if(!res.ok){serviceState='unavailable'}
+   else{serviceState=(await res.json()).solweig===true?'online':'unavailable'}
+  }catch{serviceState='unavailable'}
   finally{serviceRequest=null;serviceNote()}
  })()
 }
+$('task-retry').addEventListener('click',()=>checkService())
 function syncInspector(){
  const open=!$('decision-inspector').hidden
  $('inspector-toggle').setAttribute('aria-expanded',String(open&&analysisTools.has(workTool)))
@@ -105,7 +114,7 @@ $('dock-observe').addEventListener('click',()=>{
  if(presenting('observe'))setInspector(false)
  else openTool('observe',$('dock-observe'))
 })
-$('dock-photo').addEventListener('click',()=>openTool('photo',$('inspector-toggle')))
+$('dock-photo').addEventListener('click',()=>openTool('photo',document.querySelector('[data-dock-tab=layers]')))
 for(const node of document.querySelectorAll('[data-task]'))node.addEventListener('click',()=>{
  workTool=node.dataset.task;lastAnalysis=workTool
  $('decision-inspector').scrollTop=0
@@ -273,11 +282,12 @@ function renderScene(){
  $('heat-key-high').textContent=removed?'':difference?'≥+4°C':'38°C+'
  document.documentElement.dataset.heat=String(Boolean(heat))
  $('twin-mode').disabled=false
- $('short-metric').textContent=heat?.sketch?' mean UTCI change':heat?' modeled mean UTCI':' estimated added shade'
+ $('short-metric').textContent=difference?' mean UTCI change':heat?' modeled mean UTCI':' estimated added shade'
+ const meanDelta=difference?heat.thermal.grid.reduce((sum,value)=>sum+value,0)/heat.thermal.grid.length:0
  $('solar').textContent=(sun.altitude*180/Math.PI).toFixed(1)+'°'
  $('twin-area').textContent=heat?'See thermal results':study.noSun?'Not available':fmt(p.area)+' m²'
  $('short-mode').textContent=title
- $('short-area').textContent=heat?(heat.sketch&&p.mean>0?'+':'')+p.mean.toFixed(heat.sketch?2:1)+'°C':study.noSun?'—':fmt(p.area)+' m²'
+ $('short-area').textContent=heat?(difference?signedDelta(meanDelta):p.mean.toFixed(1))+'°C':study.noSun?'—':fmt(p.area)+' m²'
  $('short-sites').textContent=baseline?'Municipal snapshots':heat?.loss?'Controlled experiment':runDirty&&!heat?'Last applied shade scenario':fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
  $('twin-time').textContent=heat?'Thermal overlay uses controlled weather, not current station conditions.':current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  if(visualMode!=='photo')scene?.update(study,p,sun,heat?.thermal)
@@ -389,7 +399,7 @@ const env=environmentalControls(on=>{
 const sketch=heatSketch({
  canPresent:()=>presenting('sketch'),
  onMap(){env.clear();studio.clear();$('twin-mode').value='existing';if(visualMode==='photo'){visualMode='architecture';showMode()}else requestRender()},
- onLocate(point){if(visualMode==='photo'){visualMode='architecture';showMode()}scene?.focus(point);if(matchMedia('(max-width: 700px)').matches)setInspector(false,false)},
+ onLocate(point){if(visualMode==='photo'){visualMode='architecture';showMode()}scene?.focus(point);if(matchMedia('(max-width: 700px)').matches)setInspector(false)},
  redraw:requestRender
 })
 function reportForVisibleMap(){

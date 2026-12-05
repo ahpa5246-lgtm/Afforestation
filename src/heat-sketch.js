@@ -18,6 +18,7 @@ const option=(value,label)=>{const o=el('option',label);o.value=value;return o}
 const sameSite=([x,z],[a,b])=>x===a&&z===b
 export function heatSketch({canPresent,onMap,onLocate,redraw}){
  let config=null,loading=null,dataset=null,draft=[],runs={},request=null,visible=null
+ const setCapability=(message,retry=false)=>{ $('sketch-capability').textContent=message;$('sketch-retry').hidden=!retry }
  const siteName=i=>{
   const [x,z]=config.sites[i], region=(z<-20?'N':'S')+(x<0?'W':'E')
   return 'Site '+String(i+1).padStart(2,'0')+' · '+region
@@ -51,7 +52,7 @@ export function heatSketch({canPresent,onMap,onLocate,redraw}){
   $('sketch-sites').replaceChildren(...draft.map((p,i)=>{
    const li=el('li'), label=el('span',siteName(config.sites.findIndex(t=>sameSite(t,p)))+' · '+profiles[p[2]].name)
    const remove=el('button','Remove');remove.type='button';remove.setAttribute('aria-label','Remove '+label.textContent)
-   remove.addEventListener('click',()=>{draft.splice(i,1);invalidate('Site removed. Run the updated sketch.');$('sketch-add').focus()})
+   remove.addEventListener('click',()=>{draft.splice(i,1);invalidate('Site removed. Run the updated sketch.');const target=$('sketch-add').disabled?$('sketch-site'):$('sketch-add');target.focus()})
    li.append(label,remove);return li
   }))
   const evals=runs.preview?.evaluation
@@ -113,18 +114,21 @@ export function heatSketch({canPresent,onMap,onLocate,redraw}){
  }
  $('sketch-preview').addEventListener('click',()=>calculate('preview'))
  $('sketch-verify').addEventListener('click',()=>calculate('physics'))
+ function open(){
+  if(config||loading)return
+  setCapability('Loading candidate sites…')
+  loading=api('heat-preview',null,AbortSignal.timeout(8000)).then(r=>{
+   if(!Array.isArray(r.sites)||!r.sites.length)throw Error('Candidate grid unavailable.')
+   config=r
+   $('sketch-site').replaceChildren(...config.sites.map((p,i)=>option(i,siteName(i))))
+   setCapability(r.available?'Neural preview available for this pilot.':'No qualified neural model for this dataset. Full SOLWEIG remains available.')
+   paint()
+  }).catch(e=>setCapability(['AbortError','TimeoutError'].includes(e.name)?'The candidate grid took too long to load.':e.message||'Candidate grid unavailable.',true)).finally(()=>{loading=null})
+ }
+ $('sketch-retry').addEventListener('click',open)
  return {
   init(site){dataset=site;paint()},
-  open(){
-   if(config||loading)return
-   loading=api('heat-preview',null,AbortSignal.timeout(8000)).then(r=>{
-    if(!Array.isArray(r.sites)||!r.sites.length)throw Error('Candidate grid unavailable.')
-    config=r
-    $('sketch-site').replaceChildren(...config.sites.map((p,i)=>option(i,siteName(i))))
-    $('sketch-capability').textContent=r.available?'Neural preview available for this pilot.':'No qualified neural model for this dataset. Full SOLWEIG remains available.'
-    paint()
-   }).catch(e=>{$('sketch-capability').textContent=e.message}).finally(()=>{loading=null})
-  },
+  open,
   clear,
   scene(){
    if(!visible||!runs[visible]||!dataset)return null

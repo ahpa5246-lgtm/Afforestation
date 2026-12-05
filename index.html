@@ -64,6 +64,7 @@
     </div>
     <p id="task-start" class="hint">Choose an analysis to configure it. Current observations are separate in Observe.</p>
     <p id="task-service" class="service-note" role="status" hidden>This copy has no connection to the review service. The city and solar shade still work. <a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/ENVIRONMENTAL_PILOT.md">Start the review service</a> for thermal runs and observations.</p>
+    <div id="task-connection" class="service-note" hidden><span id="task-connection-state" role="status"></span> <button id="task-retry" type="button" class="button outline">Retry connection</button></div>
     <section data-task-panel="photo" class="task-panel" hidden><p id="mesh-state" class="feed-status" role="status">Connecting to the municipal feed</p><div id="visual-guide" class="hint">Photogrammetry shows the city as captured. Switch to Analysis grid for the simplified geometry and shade layers.</div>
     <div id="photo-quality-row" class="quality-row"><label for="photo-quality">City detail</label><select id="photo-quality"><option value="balanced">Balanced</option><option value="detail">Fine detail</option><option value="ultra">Ultra (high bandwidth)</option></select><small>Fine and Ultra stream sharper source tiles when available.</small><label for="cinema-grade">Presentation</label><select id="cinema-grade"><option value="survey">Survey</option><option value="golden">Golden film</option><option value="blueprint">Cyan blueprint</option></select><small>Stylized view only. Grading pauses while the shade overlay is on.</small></div>
     </section>
@@ -103,7 +104,7 @@
     <section id="task-sketch" class="task-panel sketch-task" data-task-panel="sketch" hidden aria-labelledby="sketch-title">
      <h3 id="sketch-title" class="task-title">Planting sketch</h3>
      <p class="hint">Try up to six trees on the study grid. Preview the pattern of daytime heat-stress change, then verify the same layout with physics.</p>
-     <p id="sketch-capability" class="hint">Loading candidate sites…</p>
+     <p id="sketch-capability" class="hint" role="status">Loading candidate sites…</p><button id="sketch-retry" type="button" class="button outline" hidden>Reload candidate sites</button>
      <div class="sketch-fields">
       <label>Weather preset<select id="sketch-case"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select></label>
       <div class="sketch-pair"><label>Budget (AUD)<input type="number" id="sketch-budget" value="8000" min="0" max="30000" step="1"></label><label>Water cap (L/week)<input type="number" id="sketch-water" value="900" min="0" max="3500" step="1"></label></div>

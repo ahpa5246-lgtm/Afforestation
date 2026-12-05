@@ -47,7 +47,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
   $('loss-hotspots').replaceChildren(...[[s,'Peek at the square'],[p,'Peek at the footpaths']].filter(([seg])=>seg.point).map(([seg,where])=>{
    const button=document.createElement('button')
    button.type='button';button.textContent=`${where} · peak ${signed(seg.peak)}°C ↗`
-   button.addEventListener('click',()=>{activate();focus(seg.point);if(matchMedia('(max-width: 700px)').matches)showInspector(false,false)})
+   button.addEventListener('click',()=>{activate();focus(seg.point);if(matchMedia('(max-width: 700px)').matches)showInspector(false)})
    return button
   }))
  }

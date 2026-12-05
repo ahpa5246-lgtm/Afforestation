@@ -7,12 +7,27 @@ const labels={existing:'Existing district',uniform:'Uniform layout',shade:'Shade
 const fmt=n=>n.toLocaleString('en-AU')
 const dt=new Intl.DateTimeFormat('en-AU',{dateStyle:'medium',timeStyle:'short',timeZone:'Australia/Melbourne'})
 const key=p=>p.join(',')
-async function api(path, body, signal) {
+const signed=n=>Math.abs(n)<.005?'0.00':(n>0?'+':'')+n.toFixed(2)
+function delay(ms,signal){
+ return new Promise((resolve,reject)=>{
+  signal?.throwIfAborted()
+  const cancel=()=>{clearTimeout(clock);reject(signal.reason)}
+  const clock=setTimeout(()=>{signal?.removeEventListener('abort',cancel);resolve()},ms)
+  signal?.addEventListener('abort',cancel,{once:true})
+ })
+}
+async function api(path, body, signal, onJob) {
  const url=new URL('api/'+path,new URL(import.meta.env.BASE_URL,location.href))
  const r=await fetch(url,{cache:'no-store',signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
- if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Start the environmental review server to run SOLWEIG and load station data.')
+ if(!r.headers.get('content-type')?.includes('application/json'))throw Error(r.status>=500?'The review service is starting or temporarily unavailable. Try again shortly.':'Thermal analysis requires the environmental review service.')
  const data=await r.json()
  if(!r.ok)throw Error(data.error||'Environmental service unavailable.')
+ if(r.status===202){
+  if(typeof data.jobId!=='string'||!/^[A-Za-z0-9_-]{24}$/.test(data.jobId))throw Error('The server returned an invalid calculation reference.')
+  onJob?.()
+  await delay(2200,signal)
+  return api('jobs/'+data.jobId,null,signal)
+ }
  return data
 }
 
@@ -53,10 +68,10 @@ export function environmentalControls(onScene,canPresent) {
    b.textContent=value;s.textContent=name;div.append(b,s);return div
   }))
   const gap=base.above-active.above, mean=base.mean-active.mean
-  const change=gap===0?'Strong-heat area unchanged.':`${fmt(Math.abs(gap))} m² ${gap>0?'less':'more'} above 32°C.`
+  const change=gap===0?'Strong-heat area unchanged.':`${fmt(Math.abs(gap))} m² ${gap>0?'less':'more'} at or above 32°C.`
   const severe=base.severe-active.severe
-  const severeLabel=severe===0?'Very-strong heat area unchanged.':`${fmt(Math.abs(severe))} m² ${severe>0?'less':'more'} above 38°C.`
-  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${(-mean).toFixed(2)}°C UTCI.`
+  const severeLabel=severe===0?'Very-strong heat area unchanged.':`${fmt(Math.abs(severe))} m² ${severe>0?'less':'more'} at or above 38°C.`
+  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${signed(-mean)}°C UTCI.`
   $('heat-export').disabled=!count
   for(const b of $('heat-compare').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.layout===layout))
   $('heat-resources').replaceChildren(...[['AUD',active.cost,result.model.budget],['L/wk',active.water,result.model.water]].map(([unit,used,cap])=>{
@@ -74,7 +89,7 @@ export function environmentalControls(onScene,canPresent) {
  })
  $('heat-view').addEventListener('change',draw)
  $('heat-layer').addEventListener('change',draw)
- $('heat-weather').addEventListener('input',()=>{loadCase();if(selected)draw()})
+ $('heat-weather').addEventListener('input',()=>{loadCase();draw(selected)})
  $('heat-export').addEventListener('click',()=>{
   if(!result||!dataset)return
   const name=$('heat-view').value,r=result.model.result[name]
@@ -95,7 +110,7 @@ export function environmentalControls(onScene,canPresent) {
   event.preventDefault();if(!dataset||pending)return
   drop()
   const controller=new AbortController();pending=controller
-  const timer=setTimeout(()=>controller.abort('timeout'),110000)
+  const timer=setTimeout(()=>controller.abort('timeout'),420000)
   const signal=controller.signal
   $('heat-run').disabled=true
   setStatus('Running the SOLWEIG pedestrian heat model…')
@@ -113,7 +128,7 @@ export function environmentalControls(onScene,canPresent) {
     proposals={uniform:pick(plan(all,{...caps,mode:'baseline',uniformProfile:profile==='mixed'?1:+profile})),
      shade:pick(plan(all,caps)),heat:pick(plan(all,{...caps,weights}))}
    }
-   const model=await api('strategy',{...caps,profile,focus,proposals},signal)
+   const model=await api('strategy',{...caps,profile,focus,proposals},signal,()=>{
    if(pending!==controller||signal.aborted)return
    result={model,study,sun,opts:all}
    $('heat-view').replaceChildren(...Object.keys(model.result).sort((a,b)=>Object.keys(labels).indexOf(a)-Object.keys(labels).indexOf(b)).map(name=>{
