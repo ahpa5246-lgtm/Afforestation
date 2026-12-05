@@ -16,6 +16,18 @@ BOM_API = "https://www.bom.gov.au/fwo/IDV60901/IDV60901.95936.json"
 # Documented street-level reference in the municipal network.
 # It is not located inside the Carlton pilot.
 STATION = "ICTMicroclimate-08"
+# Open-Meteo free access is only used in the private noncommercial preview.
+PILOT_LAT, PILOT_LON = -37.803148, 144.965761
+WEATHER_API = "https://api.open-meteo.com/v1/forecast"
+CAMS_API = "https://air-quality-api.open-meteo.com/v1/air-quality"
+MODEL_PARAMS = dict(latitude=PILOT_LAT, longitude=PILOT_LON, timezone="GMT",
+                    timeformat="unixtime", forecast_days=1)
+MODEL_WEATHER = {"temperature_2m": ("temp", "°C", -40, 65),
+                 "relative_humidity_2m": ("rh", "%", 0, 100),
+                 "wind_speed_10m": ("wind", "km/h", 0, 350)}
+MODEL_AIR = {"pm2_5": ("pm25", "μg/m³", 0, 5000),
+             "pm10": ("pm10", "μg/m³", 0, 5000)}
+
 
 def fetch(url):
     with urlopen(Request(url, headers={"User-Agent": "VerdantIQ/1.0 environmental pilot", "Accept": "application/json"}), timeout=10) as response:
@@ -80,6 +92,34 @@ def weather_record(payload, now=None):
         raise ValueError("No valid observation")
     return max(candidates, key=lambda row: datetime.fromisoformat(row["at"]))
 
+def model_record(payload, now, *, air=False):
+    """A valid-time estimate for this area, never a station measurement."""
+    data, units = payload["current"], payload["current_units"]
+    if type(data.get("time")) is not int or units.get("time") != "unixtime" or payload.get("utc_offset_seconds") != 0:
+        raise ValueError("Invalid model timestamp")
+    timestamp = datetime.fromtimestamp(data["time"], tz=timezone.utc)
+    at = timestamp.isoformat()
+    if not _eligible_time(at, now):
+        raise ValueError("Model time is in the future")
+    lon = number(payload.get("longitude"), PILOT_LON - .5, PILOT_LON + .5)
+    lat = number(payload.get("latitude"), PILOT_LAT - .5, PILOT_LAT + .5)
+    if None in (lon, lat):
+        raise ValueError("Model grid cell is outside the pilot region")
+    parsed = {}
+    for key, (name, unit, lo, hi) in (MODEL_AIR if air else MODEL_WEATHER).items():
+        value = number(data.get(key), lo, hi)
+        if value is None or units.get(key) != unit:
+            raise ValueError("Missing model value or unexpected unit")
+        parsed[name] = value
+    return {**parsed, "kind": "model", "at": at, "coordinates": [lon, lat],
+            "source": "cams-global" if air else "open-meteo",
+            **({"gridKm": 45} if air else {})}
+
+
+def _model_url(base, keys, **settings):
+    return base + "?" + urlencode({**MODEL_PARAMS, "current": ",".join(keys), **settings})
+
+
 def current(record, now, fresh):
     if record is None:
         return {"state": "unavailable"}
@@ -89,7 +129,8 @@ def current(record, now, fresh):
     return {**record, "state": "recent" if age <= fresh else "stale"}
 
 class Monitor:
-    def __init__(self, refresh_seconds=900):
+    def __init__(self, refresh_seconds=900, *, model_feeds=False):
+        self.model_feeds = model_feeds
         self.cache = {}
         self.failed = set()
         self.interval = refresh_seconds
@@ -104,9 +145,16 @@ class Monitor:
             started_at = datetime.now(timezone.utc)
             air_url = AIR_API + "?" + urlencode({"where": f"device_id='{STATION}' AND pm25 is not null",
                                                    "order_by": "received_at desc", "limit": 8})
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                pending = {key: pool.submit(lambda u=url, p=parser: p(fetch(u), started_at)) for key, url, parser in (
-                    ("air", air_url, air_record), ("weather", BOM_API, weather_record))}
+            feeds = [("air", air_url, air_record)]
+            if self.model_feeds:
+                feeds += [("weather", _model_url(WEATHER_API, MODEL_WEATHER), model_record),
+                          ("regionalAir", _model_url(CAMS_API, MODEL_AIR, domains="cams_global"),
+                           lambda payload, now: model_record(payload, now, air=True))]
+            else:
+                feeds.append(("weather", BOM_API, weather_record))
+            with ThreadPoolExecutor(max_workers=len(feeds)) as pool:
+                pending = {key: pool.submit(lambda u=url, p=parser: p(fetch(u), started_at))
+                           for key, url, parser in feeds}
                 for key, task in pending.items():
                     try:
                         latest = task.result()
@@ -116,13 +164,16 @@ class Monitor:
                             continue
                         self.cache[key] = latest
                         self.failed.discard(key)
-                    except (ValueError, TypeError, AttributeError, OSError, KeyError):
+                    except (ValueError, TypeError, AttributeError, OSError, KeyError, OverflowError):
                         self.failed.add(key)
 
     def read(self):
         self.refresh()
         with self.lock:
             now = datetime.now(timezone.utc)
-            result = {k: {**current(self.cache.get(k), now, maxage), "feedError": k in self.failed}
-                      for k, maxage in (("air", 5400), ("weather", 5400))}
+            ages = {"air": 5400, "weather": 5400}
+            if self.model_feeds:
+                ages["regionalAir"] = 7200
+            result = {key: {**current(self.cache.get(key), now, maxage), "feedError": key in self.failed}
+                      for key, maxage in ages.items()}
         return {**result, "checked": now.isoformat()}

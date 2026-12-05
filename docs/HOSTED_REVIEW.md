@@ -11,9 +11,16 @@ TLS before forwarding traffic. This is not a multi-user authentication system.
 
 The map, modeled planting alternatives, the neural sketch and its independent
 SOLWEIG run use the same code and data as the local review. The historical
-municipal basemap retains its attribution. The hosted preview does not
-redistribute live station readings. Use the linked original data providers
-for current conditions. No alert or new forecast is implied.
+municipal basemap retains its attribution. In **Observe**, the hosted preview
+shows the City of Melbourne CC BY 4.0 sensor feed for Swanston Street, and
+separately shows modeled weather and regional CAMS global PM₂.₅/PM₁₀ via
+Open-Meteo. The CAMS grid is approximately 45 km, not a map of Carlton streets.
+Each row has its own validity time and stale/unavailable state; observations
+are not replaced by model estimates. The server shares a 15-minute fetch
+cache and never sends a signed-in visitor's location to either provider.
+Only fixed Carlton coordinates are requested. The free Open-Meteo endpoint
+is for this noncommercial preview, not commercial rollout. No alert, health
+rating or planting impact is inferred from any feed; consult EPA AirWatch.
 
 For Render use its free web service only, with auto-deploy disabled.
 Check current workspace usage and billing limits before enabling the service;

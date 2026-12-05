@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from observations import STATION, Monitor, air_record, current, weather_record
+from observations import STATION, Monitor, air_record, current, model_record, weather_record
 
 UTC = timezone.utc
 NOW = datetime(2026,12,5,10,0,tzinfo=UTC)
@@ -54,3 +54,47 @@ class RecordQuality(unittest.TestCase):
     def test_no_valid_sensor_fails_closed(self):
         with self.assertRaises(ValueError):
             air_record({'results':[air(0,'2026-12-05T22:30:00+00:00')]},NOW)
+
+def model_example(*, air=False):
+    values = {"pm2_5": (0, "μg/m³"), "pm10": (9.5, "μg/m³")} if air else {
+        "temperature_2m": (20.5, "°C"), "relative_humidity_2m": (51, "%"), "wind_speed_10m": (0, "km/h")}
+    return {"latitude": -37.8, "longitude": 145.0, "utc_offset_seconds": 0,
+            "current_units": {"time": "unixtime", **{k: u for k, (_, u) in values.items()}},
+            "current": {"time": int(NOW.timestamp()) - 900, **{k: x for k, (x, _) in values.items()}}}
+
+class HostedSourceQuality(unittest.TestCase):
+    def test_model_zero_and_explicit_regional_resolution_are_preserved(self):
+        w = model_record(model_example(), NOW)
+        pm = model_record(model_example(air=True), NOW, air=True)
+        self.assertEqual((w["temp"], w["wind"], w["kind"]), (20.5, 0, "model"))
+        self.assertEqual((pm["pm25"], pm["pm10"], pm["gridKm"], pm["source"]), (0, 9.5, 45, "cams-global"))
+        self.assertEqual(current(pm, NOW, 600)["state"], "stale")
+
+    def test_wrong_unit_future_wrong_grid_and_missing_values_are_rejected(self):
+        for field, key, value in (
+            ("current_units", "pm2_5", "mg/m³"), ("current", "time", int(NOW.timestamp()) + 600),
+            ("current", "pm10", None), ("current", "pm10", float("nan")),
+            ("current", "time", 10**98),
+        ):
+            sample = model_example(air=True)
+            sample[field][key] = value
+            with self.subTest(field=field, key=key, value=value), self.assertRaises((ValueError, OverflowError)):
+                model_record(sample, NOW, air=True)
+        with self.assertRaises(ValueError):
+            model_record({**model_example(), "latitude": 50}, NOW)
+
+    def test_stale_or_missing_sensor_never_inherits_the_regional_air_value(self):
+        calls = []
+        def fake(url):
+            calls.append(url)
+            if "melbourne.vic" in url:
+                raise OSError("Municipal feed unavailable")
+            return model_example(air="air-quality" in url)
+        monitor = Monitor(model_feeds=True)
+        with patch("observations.fetch", side_effect=fake):
+            first, second = monitor.read(), monitor.read()
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(first["regionalAir"]["pm25"], 0)
+        self.assertEqual(first["air"], {"state": "unavailable", "feedError": True})
+        self.assertEqual(second["air"], first["air"])
+        self.assertTrue(any("domains=cams_global" in u for u in calls))

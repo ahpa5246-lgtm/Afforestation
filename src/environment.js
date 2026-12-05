@@ -167,34 +167,42 @@ export function environmentalControls(onScene,canPresent) {
   clearTimeout(liveTimer)
   if(!observing)return
   const request=new AbortController();feedRequest=request
-  $('env-feed-tag').textContent='CHECKING'
-  const paint=(state, air, weather)=>{
+  $('env-feed-tag').textContent='CHECKING SENSOR'
+  const when=record=>dt.format(new Date(record.at))+' Melbourne time'
+  const status=record=>(record.state==='stale'?' · stale':'')+(record.feedError?' · last refresh failed':'')
+  const paint=(state, air, weather, regional)=>{
    const tag=$('env-feed-tag')
    tag.dataset.state=state
    const feedProblem=Boolean(air?.feedError)
    tag.dataset.feed=feedProblem?'unavailable':'connected'
-   tag.textContent=(feedProblem&&state==='recent')?'PM₂.₅ FEED DEGRADED':{recent:'RECENT SENSOR',stale:'PM₂.₅ STALE',unavailable:'NO CURRENT AIR DATA'}[state]
+   tag.textContent=(feedProblem&&state==='recent')?'PM₂.₅ FEED DEGRADED':{recent:'RECENT SENSOR',stale:'PM₂.₅ STALE',unavailable:'NO MUNICIPAL SENSOR DATA'}[state]
    $('env-air').textContent=air?.at?`${air.pm25} · ${air.feedError?'last verified':air.state==='recent'?'recent':'archived'} reading`:'No sensor value'
    let sensorOffset=''
    if(air?.coordinates&&dataset){
     const [lon,lat]=dataset.origin
     const [x,y]=air.coordinates
-    sensorOffset=' · ≈'+(Math.hypot((x-lon)*111.32*Math.cos(lat*Math.PI/180),(y-lat)*111)).toFixed(1)+' km away'
+    sensorOffset=' · ≈'+(Math.hypot((x-lon)*111.32*Math.cos(lat*Math.PI/180),(y-lat)*111)).toFixed(1)+' km from Argyle Square'
    }
-   $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${dt.format(new Date(air.at))} Melbourne time. Municipal PM₂.₅ field; averaging interval not confirmed.${air.feedError?' Last refresh failed.':''}`:'City of Melbourne municipal sensor feed'
+   $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${when(air)}. City of Melbourne (CC BY 4.0); source does not specify the PM₂.₅ unit or averaging period.${air.feedError?' Last refresh failed.':''}`:'City of Melbourne municipal sensor feed'
    $('env-bom').textContent=weather?.at?`${weather.temp}°C · ${weather.rh}% RH · ${weather.wind} km/h`:'Weather feed unavailable'
-   $('env-bom-meta').textContent=weather?.at?`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${dt.format(new Date(weather.at))} Melbourne time${weather.state==='recent'?'':' · stale'}${weather.feedError?' · last refresh failed':''}`:'External source: Melbourne (Olympic Park)'
+   $('env-weather-title').textContent=weather?.kind==='model'?'Weather model · Open-Meteo':regional?'Weather model · Open-Meteo':'Station weather'
+   $('env-bom-meta').textContent=weather?.at?(weather.kind==='model'
+     ?`Carlton area · ${when(weather)}${status(weather)} · model estimate, not a sensor`
+     :`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${when(weather)}${status(weather)}`)
+     :regional?'No verified weather estimate returned.':'External source: Melbourne (Olympic Park)'
+   $('env-regional').hidden=!regional
+   $('env-model-credit').hidden=!regional&&weather?.kind!=='model'
+   $('env-cams').textContent=regional?.at?`PM₂.₅ ${fmt(regional.pm25)} · PM₁₀ ${fmt(regional.pm10)} μg/m³`:'Regional model unavailable'
+   $('env-cams-meta').textContent=regional?.at
+     ?`Global CAMS · ≈${regional.gridKm} km grid · ${when(regional)}${status(regional)}. Modeled concentrations, not local readings or an official alert.`
+     :'No verified regional estimate returned.'
    $('env-alert').textContent=feedProblem?'The latest refresh failed. Any displayed air value is the last available from the station. Consult AirWatch for current official information.':state==='recent'?'Indicative sensor. Consult AirWatch for official categories and alerts.'
      :'Current air quality in Carlton is unverified. Follow official AirWatch; no alert inferred from missing or old data.'
   }
   api('environment',null,AbortSignal.any([request.signal,AbortSignal.timeout(20000)]))
    .then(d=>{
     if(feedRequest!==request)return
-    paint(d.air.state,d.air,d.weather)
-    if(d.hostedReview){
-     $('env-feed-tag').textContent='HOSTED REVIEW'
-     $('env-alert').textContent='Live station readings are not reproduced in this hosted review. Open AirWatch or the original weather station for current observations.'
-    }
+    paint(d.air.state,d.air,d.weather,d.regionalAir)
    })
    .catch(()=>{if(feedRequest===request)paint('unavailable',{feedError:true})})
    .finally(()=>{if(feedRequest===request){feedRequest=null;liveTimer=setTimeout(refreshFeeds,5*60*1000)}})

@@ -46,6 +46,7 @@ class HostedTests(unittest.TestCase):
             self.assertIn("noindex", response.headers["X-Robots-Tag"])
         self.assertEqual(self.get("/api/heat-preview").status_code, 401)
         self.assertEqual(self.get("/api/jobs/example").status_code, 401)
+        self.assertEqual(self.get("/api/environment").status_code, 401)
         signed = self.login()
         self.assertEqual(signed.status_code, 303)
         self.assertEqual(signed.headers["Location"], "/")
@@ -53,8 +54,11 @@ class HostedTests(unittest.TestCase):
         for flag in ("Secure", "HttpOnly", "SameSite=Lax"):
             self.assertIn(flag, cookie)
         self.assertEqual(self.get("/api/heat-preview").json["available"], True)
-        self.assertTrue(self.get("/api/environment").json["hostedReview"])
-        self.assertFalse(self.get("/api/capabilities").json["observations"])
+        with patch("hosted._monitor.read", return_value={"air": {"state": "unavailable"}}):
+            env = self.get("/api/environment")
+            self.assertEqual(env.json["air"]["state"], "unavailable")
+            self.assertEqual(env.headers["Cache-Control"], "no-store")
+        self.assertTrue(self.get("/api/capabilities").json["observations"])
         for path in ["/api/unknown", "/../eco/hosted.py", "/.git/config"]:
             self.assertEqual(self.get(path).status_code, 404)
 

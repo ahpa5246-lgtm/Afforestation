@@ -14,6 +14,7 @@ from flask import Flask, jsonify, redirect, render_template, request, send_from_
 from thermal import ROOT, answer
 from strategy import strategy, SITES
 from canopy_loss import experiment
+from observations import Monitor
 from heat_preview import experiment as sketch, model, MAX_TREES
 
 _password = environ.get("VERDANTIQ_REVIEW_PASSWORD", "").encode()
@@ -29,6 +30,7 @@ app.config.update(
     SESSION_REFRESH_EACH_REQUEST=False,
 )
 app.secret_key = digest(_password, b"VerdantIQ review session v1", sha256)
+_monitor = Monitor(model_feeds=True)
 _busy = Lock()
 _starts = deque()
 
@@ -118,7 +120,7 @@ def too_large(_error):
 
 @app.get("/api/capabilities")
 def capabilities():
-    return jsonify(solweig=_ready, observations=False)
+    return jsonify(solweig=_ready, observations=True, regionalAir=True)
 
 
 @app.get("/api/heat-preview")
@@ -231,10 +233,13 @@ def calculate(job):
         _busy.release()
 
 
+@app.get("/api/environment")
+def environment():
+    return jsonify(_monitor.read())
+
+
 @app.get("/api/<path:unknown>")
 def unavailable(unknown):
-    if unknown == "environment":
-        return jsonify(hostedReview=True, air={"state": "unavailable"}, weather=None)
     return jsonify(error="Unknown endpoint"), 404
 
 

@@ -123,3 +123,8 @@ html[data-heat="true"] #architecture-key{display:none}
 #sketch-sites button{border:1px solid #71929e;color:#eff8fe;background:#1c3746;border-radius:4px;min-height:28px;font-size:11px}
 #sketch-status{font:11px/1.4 ui-monospace,monospace;color:#96eadb}
 #heat-key[data-preview=true]{border:1px solid #e7b06c;color:#ffe3af}
+
+/* Source labels remain readable without turning the compact Observe drawer into a link list. */
+.env-readings dt a,#env-model-credit a{display:inline;margin:0}
+#env-model-credit{margin:6px 0 10px}
+#env-regional{border-left-color:#a88e51}
