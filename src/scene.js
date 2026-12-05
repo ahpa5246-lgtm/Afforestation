@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cell,plot} from './model.js'
 import {roofFor} from './roof.js'
+import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
@@ -275,7 +276,8 @@ export function createScene(el,data){
   cityLayer.visible=architecture&&state.buildings
   const holo=architecture&&holographic
   grid.visible=holo
-  if(street)street.group.visible=architecture&&!holo
+  if(street){street.group.visible=architecture;street.setSurvey(holo)}
+  el.dataset.roadSurvey=architecture&&street?(holo?'holographic':'mapped'):'off'
   if(refinedForest)refinedForest.visible=architecture&&state.trees&&!masked
   forest.visible=!(architecture&&refinedForest)&&state.trees&&!masked
   for(const node of [ground,m,...cityLayer.children]){
@@ -287,7 +289,7 @@ export function createScene(el,data){
   }
   m.material=holo?surveyPlaza:architecture&&architectGrass?architectGrass:saved.get(m)
   if(streets){
-   streets.visible=!architecture||holo||!street
+   streets.visible=!architecture||!street
    streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
   }
   el.dataset.holo=String(holo)
@@ -296,6 +298,7 @@ export function createScene(el,data){
   if(groupsByLayer.newShade)groupsByLayer.newShade.visible=!architecture
  }
  const treeGeom=new T.IcosahedronGeometry(1,1), trunkGeom=new T.CylinderGeometry(.65,1,1,6)
+ const sharedTreeGeometry=new Set([treeGeom,trunkGeom])
  const dummy=new T.Object3D()
  const foliage=['#578043','#72964a','#426d49','#85a257','#5b8e59']
  function trees(items,proposed){
@@ -320,7 +323,7 @@ export function createScene(el,data){
  let result=null, last=null, frames=0, thermalGroup=null, lostTrees=null
  function update(study,p,s,thermal=null){
   if(lostTrees){
-   world.remove(lostTrees);lostTrees.traverse(o=>{if(o.isMesh)o.material.dispose()});lostTrees=null
+   disposeTransientLayer(lostTrees,sharedTreeGeometry);lostTrees=null
   }
   masked=Boolean(thermal?.losses?.length)
   if(masked){
@@ -329,8 +332,8 @@ export function createScene(el,data){
    lostTrees.visible=state.trees;world.add(lostTrees)
   }
   groupsByLayer.trees=lostTrees||forest;forest.visible=!masked&&state.trees
-  if(thermalGroup){world.remove(thermalGroup);thermalGroup.geometry.dispose();thermalGroup.material.dispose();thermalGroup=null}
-  if(result){world.remove(result);result.traverse(o=>{if(o.isMesh){if(o.geometry!==treeGeom&&o.geometry!==trunkGeom)o.geometry.dispose();o.material.dispose()}})}
+  if(thermalGroup){disposeTransientLayer(thermalGroup,sharedTreeGeometry);thermalGroup=null}
+  if(result)disposeTransientLayer(result,sharedTreeGeometry)
   result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
   if(s.altitude>0){
    const a=Math.sin(s.altitude), h=Math.cos(s.altitude)

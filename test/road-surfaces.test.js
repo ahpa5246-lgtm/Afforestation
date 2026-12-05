@@ -18,7 +18,7 @@ test('render-only road surfaces retain the bounded source inventory and all anal
  assert.equal(data.counts.kerb,219)
  assert.equal(Object.values(data.counts).reduce((a,b)=>a+b,0),data.records)
  assert.equal(analysis.trees.length,685)
- assert.equal(new Set(data.medianTrees).size,58)
+ assert.equal(new Set(data.medianTrees).size,57)
  assert.equal(new Set(data.carriagewayConflicts).size,8)
  for(const id of data.medianTrees) {
   assert(byId.has(id))

@@ -31,7 +31,7 @@ The capture has 804 source records and a 336 × 336 m local boundary. Surfaces
 are clipped, grouped, and lightly simplified for display. Beyond that boundary
 the older, less detailed road reserve is an explicit visual fallback.
 
-58 inventoried trunks line up with mapped median surfaces within the capture.
+57 inventoried trunks line up with mapped median surfaces within the capture.
 Eight inventory coordinates are more than a positional tolerance into a mapped
 carriageway and outside a mapped median or footway. Those eight trees are not
 drawn as trunks in the **City model**; their source records are retained
@@ -40,3 +40,10 @@ street tree was moved, whether a road changed, or which source is more recent.
 The renderer does not infer lane striping, carriageway widths outside the
 snapshot, or legal traffic directions. Rebuild this visual snapshot with the
 Shapely-enabled `scripts/fetch-road-surfaces.py`.
+
+The road-surface import uses the same local conversion as the original city,
+footpaths and GeoJSON output (111,000 m per latitude degree, with the same
+longitude scale). This removes the previous north/south alignment offset in
+road render geometry; it does not change measured accuracy or the analytics
+projection. The holographic style now retains the same physical road and
+median silhouettes with a different color palette.

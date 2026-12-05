@@ -1,5 +1,6 @@
 import cases from '../eco/cases.json'
 import {plantingReport} from './report-data.js'
+import {followPlanJob} from './plan-jobs.js'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id)
@@ -16,19 +17,20 @@ function delay(ms,signal){
   signal?.addEventListener('abort',cancel,{once:true})
  })
 }
-async function api(path, body, signal, onJob) {
+async function requestJson(path,body,signal){
  const url=new URL('api/'+path,new URL(import.meta.env.BASE_URL,location.href))
  const r=await fetch(url,{cache:'no-store',signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
- if(!r.headers.get('content-type')?.includes('application/json'))throw Error(r.status>=500?'The review service is starting or temporarily unavailable. Try again shortly.':'Thermal analysis requires the environmental review service.')
+ const fail=message=>Object.assign(new Error(message),{status:r.status})
+ if(!r.headers.get('content-type')?.includes('application/json'))throw fail(r.status>=500?'The review service is starting or temporarily unavailable. Try again shortly.':'Thermal analysis requires the environmental review service.')
  const data=await r.json()
- if(!r.ok)throw Error(data.error||'Environmental service unavailable.')
- if(r.status===202){
-  if(typeof data.jobId!=='string'||!/^[A-Za-z0-9_-]{24}$/.test(data.jobId))throw Error('The server returned an invalid calculation reference.')
-  onJob?.()
-  await delay(2200,signal)
-  return api('jobs/'+data.jobId,null,signal)
- }
- return data
+ if(!r.ok)throw fail(data.error||'Environmental service unavailable.')
+ return {status:r.status,data}
+}
+async function api(path,body,signal,onJob,onRetry){
+ const {status,data}=await requestJson(path,body,signal)
+ if(status!==202)return data
+ onJob?.()
+ return followPlanJob(data?.jobId,{request:requestJson,wait:delay,signal,onRetry})
 }
 
 export function environmentalControls(onScene,canPresent) {
@@ -130,6 +132,8 @@ export function environmentalControls(onScene,canPresent) {
    }
    const model=await api('strategy',{...caps,profile,focus,proposals},signal,()=>{
     if(pending===controller)setStatus('The server is checking several layouts in both weather presets. This can take a few minutes on free hosting.')
+   },()=>{
+    if(pending===controller)setStatus('Connection interrupted. Reconnecting to the same calculation…')
    })
    if(pending!==controller||signal.aborted)return
    result={model,study,sun,opts:all}

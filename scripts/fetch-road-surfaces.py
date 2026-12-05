@@ -11,8 +11,8 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE='https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/road-segments-with-surface-type'
 ORIGIN=(144.965761,-37.803148)
 HALF=168
-DEG=111320
-DX=DEG*math.cos(math.radians(ORIGIN[1]))
+LAT_M=111000
+DX=111320*math.cos(math.radians(ORIGIN[1]))
 def get(endpoint,params=None):
  url=BASE+endpoint+('?' + urllib.parse.urlencode(params) if params else '')
  for retry in range(3):
@@ -23,7 +23,7 @@ def get(endpoint,params=None):
 def collect():
  lon,lat=ORIGIN
  w,e=lon-HALF/DX,lon+HALF/DX
- s,n=lat-HALF/DEG,lat+HALF/DEG
+ s,n=lat-HALF/LAT_M,lat+HALF/LAT_M
  region=f"geom'POLYGON(({w} {s}, {e} {s}, {e} {n}, {w} {n}, {w} {s}))'"
  params={'where':f'intersects(json_geometry,{region})','select':'assetid,type,surfacematerial,json_geometry',
          'order_by':'assetid','limit':100}
@@ -35,7 +35,7 @@ def collect():
  assert len(set(ids))==len(rows)==first['total_count']
  return rows
 def local(x,z,*_):
- return (x-ORIGIN[0])*DX,(ORIGIN[1]-z)*DEG
+ return (x-ORIGIN[0])*DX,(ORIGIN[1]-z)*LAT_M
 
 def polygons(g):
  if g.is_empty:return

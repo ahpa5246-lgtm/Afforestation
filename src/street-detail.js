@@ -119,6 +119,12 @@ function instances(root,geom,items,mat,shadow=false){
 }
 export function streetscape(){
  const group=new T.Group();group.name='Municipal footpaths and illustrative piazza'
+ const surveyColors={carriageway:'#112934',gutter:'#477981',medianGravel:'#376554',medianPaved:'#547268',
+  footway:'#285164',kerb:'#7cabb7',outer:'#1b3447',park:'#376171',plaza:'#416777'}
+ const mapped=[]
+ const register=(node,key)=>{
+  if(node)mapped.push([node,node.material,new T.MeshBasicMaterial({color:surveyColors[key]})])
+ }
  const parkPaths=[],small=[],pieces=[],band=[]
  for(const rings of paths.polygons){
   const [a,b,c,d]=ringBounds(rings[0]), mid=[(a+b)/2,(c+d)/2]
@@ -138,10 +144,10 @@ export function streetscape(){
  for(const key of Object.keys(y)){
   const colors={carriageway:'#545452',gutter:'#818077',medianGravel:'#9e845f',medianPaved:'#a59d8f',footway:'#b5ada1',kerb:'#b6b1a2'}
   const maps={carriageway:asphalt,medianGravel:asphalt,footway:pave}
-  stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
-   standard(colors[key],maps[key]?{map:maps[key]}:{}))
+  register(stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
+   standard(colors[key],maps[key]?{map:maps[key]}:{})),key)
  }
- stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),standard('#6a6860',{map:asphalt}))
+ register(stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),standard('#6a6860',{map:asphalt})),'outer')
  // Actual mapped kerb polygons get depth instead of placing kerbs along every pavement seam.
  const borders=roads.surfaces.kerb.map(rings=>{
   const draw=(p,r)=>{r.forEach(([x,z],i)=>i?p.lineTo(x,-z):p.moveTo(x,-z));p.closePath();return p}
@@ -149,11 +155,11 @@ export function streetscape(){
   const g=new T.ExtrudeGeometry(shape,{depth:.056,bevelEnabled:false,steps:1,curveSegments:1})
   g.rotateX(-Math.PI/2);g.translate(0,.245,0);return g
  })
- stitch(group,borders,standard('#b6b1a2'))
- stitch(group,parkPaths,standard('#beab91',{map:pave}))
+ register(stitch(group,borders,standard('#b6b1a2')),'kerb')
+ register(stitch(group,parkPaths,standard('#beab91',{map:pave})),'park')
  if(plazaPath){
   const [a,b,c,d]=ringBounds(plazaPath[0]),x=(a+b)/2,z=(c+d)/2
-  stitch(group,[makePolygon(plazaPath,.392)],standard('#a65e49',{map:pave}))
+  register(stitch(group,[makePolygon(plazaPath,.392)],standard('#a65e49',{map:pave})),'plaza')
   // Inlaid sundial is an interpretive recreation of the documented motif, not a survey.
   const r=Math.min(b-a,d-c)*.40
   for(const [ri,ro] of [[r*.76,r*.79],[r*.96,r]]){
@@ -172,7 +178,16 @@ export function streetscape(){
  stitch(group,band,standard('#dab286'))
  instances(group,box,pieces,standard('#e2b28a'))
  instances(group,box,small,standard('#ffffff'),true)
- return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath)}
+ let surveyed=false
+ const details=group.children.filter(node=>!mapped.some(([surface])=>surface===node))
+ return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath),
+  setSurvey(on){
+   if(surveyed===on)return
+   surveyed=on
+   for(const [node,original,style] of mapped)node.material=on?style:original
+   for(const node of details)node.visible=!on
+  }}
+
 }
 function style(name){
  const s=(name||'').toLowerCase()

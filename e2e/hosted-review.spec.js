@@ -22,11 +22,19 @@ test('normal sign-in form and actual budgeted plan work without holding one long
  await page.locator('[data-task="planting"]').click()
  await page.locator('#heat-budget').fill('2')
  await page.locator('#heat-water').fill('0')
+ let polls=0, submissions=0
+ await page.route('**/api/jobs/*',async route=>{
+  if(++polls===1){await route.fulfill({status:503,contentType:'text/plain',body:'Connection temporarily unavailable'});return}
+  await route.continue()
+ })
+ page.on('request',req=>{if(req.method()==='POST'&&req.url().endsWith('/api/strategy'))submissions++})
  const queued=page.waitForResponse(r=>r.url().endsWith('/api/strategy')&&r.status()===202)
  await page.locator('#heat-run').click()
  const info=await (await queued).json()
  expect(info.state).toBe('running')
  await expect(page.locator('#heat-recommend')).toHaveText('Existing district',{timeout:180000})
  await expect(page.locator('#heat-export')).toBeDisabled()
+ expect(polls).toBeGreaterThan(1)
+ expect(submissions).toBe(1)
  await expect(page.locator('#heat-status')).toContainText('Zero trees')
 })
