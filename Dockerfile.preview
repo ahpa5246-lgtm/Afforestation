@@ -14,8 +14,10 @@ WORKDIR /app
 COPY eco/requirements*.txt eco/
 RUN pip install --no-cache-dir -r eco/requirements-hosted.txt
 COPY eco/ eco/
+COPY data/ data/
 COPY --from=frontend /app/dist dist/
 RUN useradd --system --no-create-home preview
 USER preview
-RUN python -c 'import rasterio, solweig'
-CMD ["sh", "-c", "exec gunicorn --chdir eco --bind 0.0.0.0:${PORT:-10000} --no-control-socket --workers 1 --threads 4 --timeout 60 --limit-request-line 2048 hosted:app"]
+RUN VERDANTIQ_REVIEW_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')" \
+    PYTHONPATH=/app/eco python -c 'import rasterio, hosted; assert hosted.app.test_client().get("/healthz").status_code == 200'
+CMD ["sh", "-c", "exec gunicorn --chdir eco --bind 0.0.0.0:${PORT:-10000} --no-control-socket --preload --workers 1 --threads 4 --timeout 60 --limit-request-line 2048 hosted:app"]
