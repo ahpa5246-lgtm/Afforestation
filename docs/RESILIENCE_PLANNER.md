@@ -32,3 +32,5 @@ ECO_URL=http://127.0.0.1:4174 npm run test:e2e
 | 12-unit neural network (experimental) | 0.0005199 | 98.46% |
 
 The linear model also led on the separate admission split. It is the default because it reduces held-out magnitude error by about 29% versus the neural network, with marginally better ranking. The neural model and its weights remain reproducible, but are not used by the normal planner. None of these percentages measures field accuracy.
+
+An [additional 64-layout shortlist check](FEATURE_VERIFICATION.md#additional-shortlist-audit-64-disjoint-layouts) compares both learned rankers against fully simulated test pools, separate from all training and prior test layouts.

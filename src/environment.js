@@ -150,23 +150,25 @@ export function environmentalControls(onScene,canPresent) {
   const paint=(state, air, weather)=>{
    const tag=$('env-feed-tag')
    tag.dataset.state=state
-   tag.textContent={recent:'RECENT SENSOR',stale:'PM₂.₅ STALE',unavailable:'NO CURRENT AIR DATA'}[state]
-   $('env-air').textContent=air?.at?`${air.pm25} · ${air.state==='recent'?'recent':'archived'} reading`:'No sensor value'
+   const feedProblem=Boolean(air?.feedError)
+   tag.dataset.feed=feedProblem?'unavailable':'connected'
+   tag.textContent=(feedProblem&&state==='recent')?'PM₂.₅ FEED DEGRADED':{recent:'RECENT SENSOR',stale:'PM₂.₅ STALE',unavailable:'NO CURRENT AIR DATA'}[state]
+   $('env-air').textContent=air?.at?`${air.pm25} · ${air.feedError?'last verified':air.state==='recent'?'recent':'archived'} reading`:'No sensor value'
    let sensorOffset=''
    if(air?.coordinates&&dataset){
     const [lon,lat]=dataset.origin
     const [x,y]=air.coordinates
     sensorOffset=' · ≈'+(Math.hypot((x-lon)*111.32*Math.cos(lat*Math.PI/180),(y-lat)*111)).toFixed(1)+' km away'
    }
-   $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${dt.format(new Date(air.at))} Melbourne time. Municipal PM₂.₅ field; averaging interval not confirmed.`:'City of Melbourne municipal sensor feed'
+   $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${dt.format(new Date(air.at))} Melbourne time. Municipal PM₂.₅ field; averaging interval not confirmed.${air.feedError?' Last refresh failed.':''}`:'City of Melbourne municipal sensor feed'
    $('env-bom').textContent=weather?.at?`${weather.temp}°C · ${weather.rh}% RH · ${weather.wind} km/h`:'Weather feed unavailable'
-   $('env-bom-meta').textContent=weather?.at?`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${dt.format(new Date(weather.at))} Melbourne time${weather.state==='recent'?'':' · stale'}`:'External source: Melbourne (Olympic Park)'
-   $('env-alert').textContent=state==='recent'?'Indicative sensor. Consult AirWatch for official categories and alerts.'
+   $('env-bom-meta').textContent=weather?.at?`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${dt.format(new Date(weather.at))} Melbourne time${weather.state==='recent'?'':' · stale'}${weather.feedError?' · last refresh failed':''}`:'External source: Melbourne (Olympic Park)'
+   $('env-alert').textContent=feedProblem?'The latest refresh failed. Any displayed air value is the last available from the station. Consult AirWatch for current official information.':state==='recent'?'Indicative sensor. Consult AirWatch for official categories and alerts.'
      :'Current air quality in Carlton is unverified. Follow official AirWatch; no alert inferred from missing or old data.'
   }
   api('environment',null,AbortSignal.any([request.signal,AbortSignal.timeout(20000)]))
    .then(d=>{if(feedRequest===request)paint(d.air.state,d.air,d.weather)})
-   .catch(()=>{if(feedRequest===request)paint('unavailable')})
+   .catch(()=>{if(feedRequest===request)paint('unavailable',{feedError:true})})
    .finally(()=>{if(feedRequest===request){feedRequest=null;liveTimer=setTimeout(refreshFeeds,5*60*1000)}})
  }
  return {

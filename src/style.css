@@ -107,3 +107,4 @@ html[data-heat="true"] #architecture-key{display:none}
 .studio-rail button[aria-expanded=true]{color:#b7fff9;background:#17364a;border-color:#3f7989}
 #env-feed-tag{margin-left:5px;font:10px ui-monospace,monospace;color:#8ae1d0}
 #env-feed-tag[data-state="stale"],#env-feed-tag[data-state="unavailable"]{color:#ffc780}
+#env-feed-tag[data-feed="unavailable"]{color:#ffc780}

@@ -1,0 +1,217 @@
+{
+  "siteSignature": "f468467597a326da15c106d6ef3bf1b451c0df5294f9b0eaee098878728d296c",
+  "fitChanged": false,
+  "ship": "linear",
+  "seed": 883106,
+  "distinctTestLayouts": 64,
+  "excludedPreviousLayouts": 200,
+  "weatherPresets": [
+    "hot",
+    "warm"
+  ],
+  "groups": [
+    {
+      "budgetAud": 1600,
+      "waterLWeek": 220,
+      "profile": "mixed",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.00319565,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 2700,
+      "waterLWeek": 330,
+      "profile": "0",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.00505375,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 3200,
+      "waterLWeek": 455,
+      "profile": "mixed",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.00678775,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 5200,
+      "waterLWeek": 550,
+      "profile": "1",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.00985929,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 6500,
+      "waterLWeek": 850,
+      "profile": "2",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.01266555,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 8000,
+      "waterLWeek": 900,
+      "profile": "mixed",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.0147554,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 11500,
+      "waterLWeek": 1500,
+      "profile": "mixed",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.02207839,
+      "regret": {
+        "geometry": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "linear": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 0,
+          "regretTop2": 0
+        }
+      }
+    },
+    {
+      "budgetAud": 15000,
+      "waterLWeek": 2000,
+      "profile": "mixed",
+      "layouts": 8,
+      "eligibleUnderNonWorsening": 8,
+      "poolBestScore": 0.02604282,
+      "regret": {
+        "geometry": {
+          "regretTop1": 2.589e-05,
+          "regretTop2": 2.589e-05
+        },
+        "linear": {
+          "regretTop1": 2.589e-05,
+          "regretTop2": 0
+        },
+        "neural": {
+          "regretTop1": 2.589e-05,
+          "regretTop2": 0
+        }
+      }
+    }
+  ],
+  "screeners": {
+    "geometry": {
+      "withinPoolPairAgreement": 0.91403,
+      "orderedPairs": 221,
+      "top1PoolsMatchingBest": 7,
+      "top2PoolsMatchingBest": 7,
+      "top1MeanRegret": 3.24e-06,
+      "top2MeanRegret": 3.24e-06
+    },
+    "linear": {
+      "withinPoolPairAgreement": 0.9457,
+      "orderedPairs": 221,
+      "top1PoolsMatchingBest": 7,
+      "top2PoolsMatchingBest": 8,
+      "top1MeanRegret": 3.24e-06,
+      "top2MeanRegret": 0.0
+    },
+    "neural": {
+      "withinPoolPairAgreement": 0.9457,
+      "orderedPairs": 221,
+      "top1PoolsMatchingBest": 7,
+      "top2PoolsMatchingBest": 8,
+      "top1MeanRegret": 3.24e-06,
+      "top2MeanRegret": 0.0
+    }
+  },
+  "scope": "Simulator-only comparison on the same Carlton pilot and two weather presets. Best means best inside an eight-layout audit pool, never a citywide optimum."
+}

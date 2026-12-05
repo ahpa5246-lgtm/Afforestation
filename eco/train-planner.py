@@ -87,6 +87,8 @@ def run(rows):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--cache',type=Path)
+    p.add_argument('--out',type=Path,default=ROOT/'eco/planner-model.json',
+                   help='Write to a scratch path to replay training without replacing the shipped weights.')
     args=p.parse_args()
     if args.cache:
         if not args.cache.exists(): generate(args.cache)
@@ -101,7 +103,7 @@ def main():
             rows=json.loads(path.read_text())['rows']
     assert len(rows)==N and len({json.dumps(r['layout']) for r in rows})==N
     out=run(rows)
-    (ROOT/'eco/planner-model.json').write_text(json.dumps(out,separators=(',',':'))+'\n')
+    args.out.write_text(json.dumps(out,separators=(',',':'))+'\n')
 
 if __name__=='__main__':
     main()

@@ -32,24 +32,53 @@ def stamp(value):
         raise ValueError("Unzoned time")
     return d.astimezone(timezone.utc).isoformat()
 
-def air_record(payload):
-    for row in payload["results"]:
-        pm = number(row.get("pm25"), 0, 5000)
-        if row["device_id"] != STATION or pm is None:
-            continue
-        return {"at": stamp(row["received_at"]), "pm25": pm, "name": row["sensorlocation"],
-                "coordinates": [row["latlong"]["lon"], row["latlong"]["lat"]]}
-    raise ValueError("No valid particulate reading")
+def _eligible_time(at, now):
+    return now is None or (datetime.fromisoformat(at) - now).total_seconds() <= 300
 
-def weather_record(payload):
+def air_record(payload, now=None):
+    candidates = []
+    for row in payload["results"]:
+        if not isinstance(row, dict) or row.get("device_id") != STATION:
+            continue
+        pm = number(row.get("pm25"), 0, 5000)
+        ll = row.get("latlong")
+        name = row.get("sensorlocation")
+        if pm is None or not isinstance(ll, dict) or not isinstance(name, str) or not name.strip():
+            continue
+        lon, lat = number(ll.get("lon"), -180, 180), number(ll.get("lat"), -90, 90)
+        if None in (lon, lat):
+            continue
+        try:
+            at = stamp(row.get("received_at"))
+            if _eligible_time(at, now):
+                candidates.append({"at": at, "pm25": pm, "name": name.strip(),
+                                   "coordinates": [lon, lat]})
+        except (TypeError, ValueError, OverflowError):
+            continue
+    if not candidates:
+        raise ValueError("No valid particulate reading")
+    return max(candidates, key=lambda row: datetime.fromisoformat(row["at"]))
+
+def weather_record(payload, now=None):
+    candidates = []
     for row in payload["observations"]["data"]:
+        if not isinstance(row, dict) or row.get("wmo") != 95936:
+            continue
         temp, rh, wind = (number(row.get(k), lo, hi) for k, lo, hi in (
             ("air_temp", -40, 65), ("rel_hum", 0, 100), ("wind_spd_kmh", 0, 350)))
-        if row.get("wmo") != 95936 or None in (temp, rh, wind):
+        if None in (temp, rh, wind):
             continue
-        t = datetime.strptime(row["aifstime_utc"], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
-        return {"at": t.isoformat(), "name": "Melbourne (Olympic Park)", "temp": temp, "rh": rh, "wind": wind}
-    raise ValueError("No valid observation")
+        try:
+            t = datetime.strptime(row["aifstime_utc"], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+            at = t.isoformat()
+            if _eligible_time(at, now):
+                candidates.append({"at": at, "name": "Melbourne (Olympic Park)",
+                                   "temp": temp, "rh": rh, "wind": wind})
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+    if not candidates:
+        raise ValueError("No valid observation")
+    return max(candidates, key=lambda row: datetime.fromisoformat(row["at"]))
 
 def current(record, now, fresh):
     if record is None:
@@ -72,14 +101,20 @@ class Monitor:
             if time.monotonic() - self.last_attempt < self.interval:
                 return
             self.last_attempt = time.monotonic()
+            started_at = datetime.now(timezone.utc)
             air_url = AIR_API + "?" + urlencode({"where": f"device_id='{STATION}' AND pm25 is not null",
                                                    "order_by": "received_at desc", "limit": 8})
             with ThreadPoolExecutor(max_workers=2) as pool:
-                pending = {key: pool.submit(lambda u=url, p=parser: p(fetch(u))) for key, url, parser in (
+                pending = {key: pool.submit(lambda u=url, p=parser: p(fetch(u), started_at)) for key, url, parser in (
                     ("air", air_url, air_record), ("weather", BOM_API, weather_record))}
                 for key, task in pending.items():
                     try:
-                        self.cache[key] = task.result()
+                        latest = task.result()
+                        cached = self.cache.get(key)
+                        if cached and datetime.fromisoformat(latest["at"]) < datetime.fromisoformat(cached["at"]):
+                            self.failed.add(key)
+                            continue
+                        self.cache[key] = latest
                         self.failed.discard(key)
                     except (ValueError, TypeError, AttributeError, OSError, KeyError):
                         self.failed.add(key)
