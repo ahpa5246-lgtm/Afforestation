@@ -9,6 +9,8 @@ from observations import Monitor
 from thermal import ROOT, answer
 from strategy import strategy
 from canopy_loss import experiment
+from heat_preview import experiment as sketch, model as preview_model, MAX_TREES
+from strategy import SITES
 
 MONITOR = Monitor()
 MODEL = BoundedSemaphore(1)
@@ -34,6 +36,9 @@ class Service(SimpleHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == "/api/capabilities":
             self.reply(200, {"solweig": True, "observations": True})
+        elif route == "/api/heat-preview":
+            self.reply(200, {"available": preview_model() is not None,
+                             "sites": SITES, "maxTrees": MAX_TREES})
         elif route == "/api/environment":
             self.reply(200, MONITOR.read())
         elif route.startswith("/api/"):
@@ -43,7 +48,7 @@ class Service(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
-        if route not in ("/api/thermal", "/api/strategy", "/api/canopy-loss"):
+        if route not in ("/api/thermal", "/api/strategy", "/api/canopy-loss", "/api/heat-preview", "/api/heat-sketch-physics"):
             return self.reply(404, {"error": "Unknown endpoint"})
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "Expected application/json"})
@@ -64,6 +69,9 @@ class Service(SimpleHTTPRequestHandler):
                 r = answer(body["case"], body.get("budget"), body.get("water"), body.get("proposals"))
             elif route == "/api/canopy-loss":
                 r = experiment(body.get("case"), body.get("percent"), body.get("pattern"))
+            elif route in ("/api/heat-preview", "/api/heat-sketch-physics"):
+                r = sketch(body.get("case"), body.get("picks"), body.get("budget"), body.get("water"),
+                           verified=route == "/api/heat-sketch-physics")
             else:
                 r = strategy(body.get("budget"), body.get("water"), body.get("profile"),
                              body.get("focus"), body.get("proposals"))

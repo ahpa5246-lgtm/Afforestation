@@ -6,3 +6,4 @@
 /eco/cases.json text eol=lf
 /eco/requirements.txt text eol=lf
 /data/carlton.json.gz binary
+/eco/heat_preview.py text eol=lf

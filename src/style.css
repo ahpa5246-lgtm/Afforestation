@@ -108,3 +108,15 @@ html[data-heat="true"] #architecture-key{display:none}
 #env-feed-tag{margin-left:5px;font:10px ui-monospace,monospace;color:#8ae1d0}
 #env-feed-tag[data-state="stale"],#env-feed-tag[data-state="unavailable"]{color:#ffc780}
 #env-feed-tag[data-feed="unavailable"]{color:#ffc780}
+
+/* Manual sketch is an experiment inside the existing Analyze workspace. */
+.task-picker:has([aria-pressed=true]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.sketch-task .sketch-fields{display:grid;gap:6px}.sketch-task label{display:grid;gap:4px;color:#c2deea;font-size:11px;font-weight:600;min-width:0}
+.sketch-task select,.sketch-task input{min-width:0;width:100%;height:33px;padding:4px;border:1px solid #537c8e;background:#102638;color:#ecfaff;border-radius:4px}
+.sketch-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sketch-actions{display:flex;gap:6px;flex-wrap:wrap}.sketch-actions .button{padding:4px 8px;min-height:31px;font-size:11px}
+#sketch-sites{list-style:none;margin:5px 0;padding:0;display:grid;gap:4px}
+#sketch-sites li{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:4px 7px;background:#142939;border-radius:4px;font-size:11px}
+#sketch-sites button{border:1px solid #71929e;color:#eff8fe;background:#1c3746;border-radius:4px;min-height:28px;font-size:11px}
+#sketch-status{font:11px/1.4 ui-monospace,monospace;color:#96eadb}
+#heat-key[data-preview=true]{border:1px solid #e7b06c;color:#ffe3af}

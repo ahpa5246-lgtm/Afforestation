@@ -58,6 +58,7 @@
     <p id="workspace-map-context" class="map-context"><b>On map</b> <span id="inspector-map-name">Existing district</span></p>
     <div id="tool-picker" class="task-picker" aria-label="Choose an analysis">
      <button type="button" data-task="planting" aria-pressed="false"><span data-icon="leaf"></span><strong>Plan planting</strong><small>Budget, water and heat relief</small></button>
+     <button type="button" data-task="sketch" aria-pressed="false"><span data-icon="layers-intersect"></span><strong>Sketch planting</strong><small>Neural preview for a manual layout</small></button>
      <button type="button" data-task="loss" aria-pressed="false"><span data-icon="sun"></span><strong>Canopy loss</strong><small>What changes if trees are lost?</small></button>
      <button type="button" data-task="shade" aria-pressed="false"><span data-icon="map-2"></span><strong>Compare shade</strong><small>Daylight and candidate layouts</small></button>
     </div>
@@ -98,6 +99,29 @@
       </div>
       <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Profiles are generic canopies. Irrigation is a resource constraint, not a cooling equation. Results are not field measurements or forecasts.</p></details>
      </section>
+    </section>
+    <section id="task-sketch" class="task-panel sketch-task" data-task-panel="sketch" hidden aria-labelledby="sketch-title">
+     <h3 id="sketch-title" class="task-title">Planting sketch</h3>
+     <p class="hint">Try up to six trees on the study grid. Preview the pattern of daytime heat-stress change, then verify the same layout with physics.</p>
+     <p id="sketch-capability" class="hint">Loading candidate sites…</p>
+     <div class="sketch-fields">
+      <label>Weather preset<select id="sketch-case"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select></label>
+      <div class="sketch-pair"><label>Budget (AUD)<input type="number" id="sketch-budget" value="8000" min="0" max="30000" step="1"></label><label>Water cap (L/week)<input type="number" id="sketch-water" value="900" min="0" max="3500" step="1"></label></div>
+      <div class="sketch-pair"><label>Candidate site<select id="sketch-site"></select></label><label>Crown profile<select id="sketch-profile"></select></label></div>
+      <div class="sketch-actions"><button type="button" id="sketch-add" class="button outline" disabled>Add site</button><button type="button" id="sketch-locate" class="button outline" disabled>Locate on map</button></div>
+     </div>
+     <ul id="sketch-sites" aria-label="Sites in your sketch"></ul>
+     <p id="sketch-usage" class="hint"></p>
+     <div class="sketch-actions"><button type="button" id="sketch-preview" class="button green" disabled>Neural preview</button><button type="button" id="sketch-verify" class="button outline" disabled>Run SOLWEIG</button></div>
+     <p id="sketch-status" class="hint" role="status"></p>
+     <section id="sketch-output" hidden>
+      <div class="sketch-actions">
+       <button type="button" id="sketch-show-nn" class="button outline" disabled>Show neural</button>
+       <button type="button" id="sketch-show-physics" class="button outline" disabled>Show physics</button>
+      </div>
+      <p id="sketch-skill" class="hint"></p><p id="sketch-compare" class="hint" hidden></p>
+     </section>
+     <p class="hint">A controlled simulation, not a reading or forecast. Neural outputs are not exported or used for recommendations.</p>
     </section>
      <section class="task-panel loss-task" id="dock-loss" data-task-panel="loss" aria-label="Canopy loss lab" hidden>
       <h3 class="task-title">Canopy loss</h3>

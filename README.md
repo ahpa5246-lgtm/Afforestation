@@ -71,3 +71,5 @@ For the current navigation, map reset, and static-mode behavior, see the [worksp
 A visible analysis can be shared as a [decision report](docs/DECISION_REPORTS.md) with comparable maps, printable results, caveats and an optional candidate-site CSV.
 
 The [feature-verification ledger](docs/FEATURE_VERIFICATION.md) records actual test paths and what they do not establish, including a new neural-vs-linear screening holdout.
+
+The [neural planting sketch](docs/NEURAL_HEAT_SKETCH.md) provides an explicitly labeled interactive preview for a manual layout, with a separate same-layout SOLWEIG check.
