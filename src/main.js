@@ -32,7 +32,7 @@ $('camera-tour').addEventListener('click',()=>{
 $('photo-scene').addEventListener('tourend',()=>tourButton(false))
 $('photo-scene').addEventListener('tourview',({detail})=>{
  cameraMode=detail
- for(const id of ['orbit','top','park','street','skyline'])$(id).setAttribute('aria-pressed',String(id===detail))
+ for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id===detail))
 })
 $('cinema-grade').addEventListener('change',()=>photo?.setGrade($('cinema-grade').value))
 $('photo-quality').value=matchMedia('(max-width: 700px)').matches?'balanced':'detail'
@@ -223,9 +223,9 @@ function showMode(){
  $('visual-mode').setAttribute('aria-pressed',String(usePhoto));$('analysis-mode').setAttribute('aria-pressed',String(visualMode==='analysis'))
  $('analysis-layers').hidden=usePhoto||useCity;$('photo-quality-row').hidden=!usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
  $('mapkey').hidden=!usePhoto;$('photo-tools').hidden=!usePhoto
- $('street').hidden=!useCity
- if((!usePhoto&&cameraMode==='skyline')||(!useCity&&cameraMode==='street'))cameraMode='orbit'
- for(const id of ['orbit','top','park','street','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
+ $('street').hidden=$('lygon').hidden=!useCity
+ if((!usePhoto&&cameraMode==='skyline')||(!useCity&&['street','lygon'].includes(cameraMode)))cameraMode='orbit'
+ for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
  if(usePhoto){
   scene?.setActive(false);photo?.setActive(true)
   syncStatus()
@@ -350,7 +350,7 @@ $('reset-analysis').addEventListener('click',()=>{
 for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins'],['crowns-layer','crowns']]){
  $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on;if(k==='crowns')$('crowns-legend').hidden=!on})
 }
-for(const id of ['orbit','top','park','street','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;tourButton(false);if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','street','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
+for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;tourButton(false);if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','street','lygon','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
 function toggleLayer(key,on){
  for(const node of document.querySelectorAll('[data-layer="'+key+'"],[data-dock-layer="'+key+'"]'))node.checked=on
  scene?.setLayer(key,on)
