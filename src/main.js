@@ -1,4 +1,6 @@
 import './style.css'
+import {setupReport} from './report.js'
+import {shadeReport} from './report-data.js'
 import {studioControls} from './studio.js'
 import {environmentalControls} from './environment.js'
 import {assertSnapshot} from './snapshot.js'
@@ -114,6 +116,7 @@ for(const node of document.querySelectorAll('[data-open-task]'))node.addEventLis
 })
 $('inspector-close').addEventListener('click',()=>setInspector(false))
 document.addEventListener('keydown',e=>{
+ if($('decision-report').open)return
  if(e.key==='Escape'&&page==='twin'){if(studio.escape())e.preventDefault();else if(!$('decision-inspector').hidden){e.preventDefault();setInspector(false)}}
 })
 let proofWorker,proofTimer,runDirty=false
@@ -255,6 +258,7 @@ function renderScene(){
  const hasResult=Boolean(heat)||!baseline
  $('inspector-map-name').textContent=title
  $('reset-analysis').hidden=!hasResult
+ $('report-open').hidden=!hasResult||(!heat&&(runDirty||study.noSun))
  $('short-results').hidden=!hasResult||removedMode(heat)
  $('heat-key').hidden=!heat||visualMode==='photo'
  const difference=heat?.thermal.kind==='delta'
@@ -379,5 +383,16 @@ const env=environmentalControls(on=>{
  if(on&&visualMode==='photo'){visualMode='architecture';showMode()}
  else requestRender()
 },()=>presenting('planting'))
+function reportForVisibleMap(){
+ if(page!=='twin'||!current||!dataset)return null
+ const loss=studio.reporting()
+ if(loss)return loss
+ const planting=env.reporting()
+ if(planting)return planting
+ const mode=$('twin-mode').value
+ if(runDirty||mode==='existing'||!current.plans[mode])return null
+ return shadeReport({current,mode,name:names[mode],dataset})
+}
+setupReport(reportForVisibleMap,()=>dataset)
 switchPage()
 load()

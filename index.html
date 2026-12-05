@@ -139,7 +139,7 @@
     </section>
    </aside>
    <div class="workspace-status" aria-label="Current scenario">
-    <span id="short-mode">Existing district</span><span id="short-results" hidden><strong id="short-area">—</strong><span id="short-metric"></span></span><span id="short-sites">Municipal snapshots</span><button class="workspace-reset" id="reset-analysis" type="button" hidden>Clear map result ×</button>
+    <span id="short-mode">Existing district</span><span id="short-results" hidden><strong id="short-area">—</strong><span id="short-metric"></span></span><span id="short-sites">Municipal snapshots</span><button class="workspace-reset" id="report-open" type="button" aria-haspopup="dialog" hidden><span data-icon="file-download"></span> Decision report</button><button class="workspace-reset" id="reset-analysis" type="button" hidden>Clear map result ×</button>
    </div>
   </div>
 
@@ -171,4 +171,8 @@
  </section>
 </main>
 <footer><span>VERDANTIQ / A GEOSPATIAL FIELD LAB</span><span>City of Melbourne open data · Modeling is not field validation</span></footer>
+<dialog id="decision-report" aria-labelledby="report-name">
+ <div class="decision-toolbar"><strong id="report-name">Decision report</strong><button id="report-print" type="button">Print / Save PDF</button><button id="report-sites" type="button">Download sites CSV</button><button id="report-close" type="button" aria-label="Close decision report">Close</button></div>
+ <article id="decision-report-content"></article>
+</dialog>
 <script type="module" src="/src/main.js"></script></body></html>

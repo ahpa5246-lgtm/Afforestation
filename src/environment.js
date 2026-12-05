@@ -1,4 +1,5 @@
 import cases from '../eco/cases.json'
+import {plantingReport} from './report-data.js'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id)
@@ -177,6 +178,12 @@ export function environmentalControls(onScene,canPresent) {
   },
   init(snapshot){dataset=snapshot;$('heat-run').disabled=false;setStatus('Compare the existing park with planting layouts under the chosen limits.')},
   clear,
+  reporting(){
+   if(!selected||!result)return null
+   const layout=$('heat-view').value
+   return plantingReport({model:result.model,layout,name:labels[layout],weather:$('heat-weather').value,
+    layer:$('heat-layer').value,cases,dataset,picks:result.model.result[layout].picks.map(([x,z,k])=>({p:[x,z],profile:profiles[k]}))})
+  },
   scene(){
    if(!selected||!result)return null
    const id=$('heat-view').value, r=result.model.result[id], w=$('heat-weather').value, kind=$('heat-layer').value

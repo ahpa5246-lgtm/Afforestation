@@ -67,3 +67,5 @@ The [resilience planner](docs/RESILIENCE_PLANNER.md) also compares plans across 
 The [canopy loss studio](docs/CANOPY_STUDIO.md) adds the scene tool rail, optional holographic city rendering, and controlled exposure comparisons under loss of historic canopy.
 
 For the current navigation, map reset, and static-mode behavior, see the [workspace audit](docs/WORKSPACE_AUDIT.md).
+
+A visible analysis can be shared as a [decision report](docs/DECISION_REPORTS.md) with comparable maps, printable results, caveats and an optional candidate-site CSV.

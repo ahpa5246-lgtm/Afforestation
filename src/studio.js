@@ -1,4 +1,5 @@
 import {sunAt} from './model.js'
+import {lossReport} from './report-data.js'
 const $=id=>document.getElementById(id)
 const fmt=new Intl.NumberFormat('en-AU')
 const signed=n=>(Math.abs(n)<.005?'0.00':(n>0?'+':'')+n.toFixed(2))
@@ -106,6 +107,9 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
    $('dock-holo').disabled=mode!=='architecture'
    $('dock-photo').hidden=mode!=='photo'
    $('dock-layer-note').textContent=mode==='photo'?'Use the Photomesh tools for this source.':'Holographic survey changes styling, not the analysis.'
+  },
+  reporting(){
+   return shown&&result?lossReport({result,view:$('loss-view').value,dataset:snapshot}):null
   },
   scene(){
    if(!shown||!result)return null
