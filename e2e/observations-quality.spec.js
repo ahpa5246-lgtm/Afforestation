@@ -41,7 +41,7 @@ test('regional model, measured station and modeled weather retain independent la
  await page.route('**/api/capabilities',r=>r.fulfill({json:{solweig:true,observations:true,regionalAir:true}}))
  await page.route('**/api/environment',r=>r.fulfill({json:{
   air:{state:'stale',pm25:7,at,name:'Swanston Street',coordinates:[144.9678,-37.8184]},
-  weather:{kind:'model',state:'recent',at,temp:20.5,rh:51,wind:0},
+  weather:{kind:'model',source:failed?'met-no':'open-meteo',state:'recent',at,temp:20.5,rh:51,wind:0},
   regionalAir:failed?{state:'unavailable',feedError:true}:{kind:'model',state:'recent',at,pm25:0,pm10:14.9,gridKm:45}
  }}))
  await page.goto('/')
@@ -57,5 +57,7 @@ test('regional model, measured station and modeled weather retain independent la
  await page.locator('#inspector-close').click()
  await page.locator('#dock-observe').click()
  await expect(page.locator('#env-cams')).toHaveText('Regional model unavailable')
+ await expect(page.locator('#env-weather-title')).toHaveText('Weather forecast · MET Norway')
+ await expect(page.locator('#env-met-credit')).toBeVisible()
  await expect(page.locator('#env-air')).toHaveText('7 · archived reading')
 })

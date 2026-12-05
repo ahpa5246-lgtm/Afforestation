@@ -5,6 +5,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -18,6 +20,7 @@ BOM_API = "https://www.bom.gov.au/fwo/IDV60901/IDV60901.95936.json"
 STATION = "ICTMicroclimate-08"
 # Open-Meteo free access is only used in the private noncommercial preview.
 PILOT_LAT, PILOT_LON = -37.803148, 144.965761
+MET_API = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-37.8031&lon=144.9658"
 WEATHER_API = "https://api.open-meteo.com/v1/forecast"
 CAMS_API = "https://air-quality-api.open-meteo.com/v1/air-quality"
 MODEL_PARAMS = dict(latitude=PILOT_LAT, longitude=PILOT_LON, timezone="GMT",
@@ -116,6 +119,48 @@ def model_record(payload, now, *, air=False):
             **({"gridKm": 45} if air else {})}
 
 
+def met_record(payload, now):
+    lon, lat, *_ = payload["geometry"]["coordinates"]
+    if number(lon, PILOT_LON - .01, PILOT_LON + .01) is None or number(lat, PILOT_LAT - .01, PILOT_LAT + .01) is None:
+        raise ValueError("Wrong forecast location")
+    properties = payload["properties"]
+    issued = stamp(properties["meta"]["updated_at"])
+    if not _eligible_time(issued, now):
+        raise ValueError("Forecast issue time is in the future")
+    fields = {"air_temperature": ("celsius", -40, 65), "relative_humidity": ("%", 0, 100),
+              "wind_speed": ("m/s", 0, 97)}
+    if any(properties["meta"]["units"].get(k) != spec[0] for k, spec in fields.items()):
+        raise ValueError("MET weather forecast unit mismatch")
+    candidates = []
+    for row in properties["timeseries"]:
+        at = stamp(row["time"])
+        if datetime.fromisoformat(at) > now:
+            continue
+        details = row["data"]["instant"]["details"]
+        values = [number(details.get(k), lo, hi) for k, (_, lo, hi) in fields.items()]
+        if None not in values:
+            candidates.append((at, *values))
+    if not candidates:
+        raise ValueError("No valid forecast hour at or before now")
+    at, temp, rh, wind = max(candidates)
+    return {"at": at, "issued": issued, "temp": temp, "rh": rh, "wind": round(wind*3.6, 1),
+            "kind": "model", "source": "met-no", "coordinates": [lon, lat]}
+
+
+def fetch_met(modified=None):
+    headers = {"User-Agent": "VerdantIQ/0.1 github.com/ahpa5246-lgtm/Afforestation",
+               "Accept": "application/json"}
+    if modified:
+        headers["If-Modified-Since"] = modified
+    try:
+        with urlopen(Request(MET_API, headers=headers), timeout=7) as response:
+            return json.loads(response.read(350000)), response.headers
+    except HTTPError as error:
+        if error.code == 304:
+            return None, error.headers
+        raise
+
+
 def _model_url(base, keys, **settings):
     return base + "?" + urlencode({**MODEL_PARAMS, "current": ",".join(keys), **settings})
 
@@ -136,6 +181,35 @@ class Monitor:
         self.interval = refresh_seconds
         self.lock = threading.Lock()
         self.last_attempt = -float("inf")
+        self.met_document = None
+        self.met_due = -float("inf")
+        self.met_modified = None
+
+    def model_weather(self, now):
+        # MET updates global forecasts every 6h and asks callers to wait ≥3h.
+        if now.timestamp() >= self.met_due:
+            self.met_due = now.timestamp() + 3 * 3600
+            try:
+                payload, headers = fetch_met(self.met_modified)
+                if payload is not None:
+                    self.met_document = payload
+                self.met_modified = headers.get("Last-Modified") or self.met_modified
+                if headers.get("Expires"):
+                    try:
+                        self.met_due = max(self.met_due, parsedate_to_datetime(headers["Expires"]).timestamp())
+                    except (ValueError, OverflowError, TypeError):
+                        pass
+            except (OSError, ValueError, TypeError):
+                pass
+        if self.met_document is not None:
+            try:
+                estimate = met_record(self.met_document, now)
+                issued = datetime.fromisoformat(estimate["issued"])
+                if (now-issued).total_seconds() <= 12*3600 and current(estimate, now, 5400)["state"] == "recent":
+                    return estimate
+            except (ValueError, TypeError, AttributeError, OSError, KeyError, IndexError, OverflowError):
+                pass
+        return model_record(fetch(_model_url(WEATHER_API, MODEL_WEATHER)), now)
 
     def refresh(self):
         with self.lock:
@@ -147,14 +221,15 @@ class Monitor:
                                                    "order_by": "received_at desc", "limit": 8})
             feeds = [("air", air_url, air_record)]
             if self.model_feeds:
-                feeds += [("weather", _model_url(WEATHER_API, MODEL_WEATHER), model_record),
-                          ("regionalAir", _model_url(CAMS_API, MODEL_AIR, domains="cams_global"),
+                feeds += [("regionalAir", _model_url(CAMS_API, MODEL_AIR, domains="cams_global"),
                            lambda payload, now: model_record(payload, now, air=True))]
             else:
                 feeds.append(("weather", BOM_API, weather_record))
-            with ThreadPoolExecutor(max_workers=len(feeds)) as pool:
+            with ThreadPoolExecutor(max_workers=3) as pool:
                 pending = {key: pool.submit(lambda u=url, p=parser: p(fetch(u), started_at))
                            for key, url, parser in feeds}
+                if self.model_feeds:
+                    pending["weather"] = pool.submit(self.model_weather, started_at)
                 for key, task in pending.items():
                     try:
                         latest = task.result()

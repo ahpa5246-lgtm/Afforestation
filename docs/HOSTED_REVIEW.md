@@ -13,8 +13,9 @@ The map, modeled planting alternatives, the neural sketch and its independent
 SOLWEIG run use the same code and data as the local review. The historical
 municipal basemap retains its attribution. In **Observe**, the hosted preview
 shows the City of Melbourne CC BY 4.0 sensor feed for Swanston Street, and
-separately shows modeled weather and regional CAMS global PM₂.₅/PM₁₀ via
-Open-Meteo. The CAMS grid is approximately 45 km, not a map of Carlton streets.
+separately shows weather forecasts from MET Norway (Open-Meteo fallback)
+and regional CAMS global PM₂.₅/PM₁₀ via Open-Meteo. MET wind is converted
+from m/s to km/h. The compact global forecast is cached for at least three hours. The CAMS grid is approximately 45 km, not a map of Carlton streets.
 Each row has its own validity time and stale/unavailable state; observations
 are not replaced by model estimates. The server shares a 15-minute fetch
 cache and never sends a signed-in visitor's location to either provider.

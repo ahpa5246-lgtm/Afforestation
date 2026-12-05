@@ -1,9 +1,9 @@
 """Replay source failures without treating them as field measurements."""
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from observations import STATION, Monitor, air_record, current, model_record, weather_record
+from observations import STATION, Monitor, air_record, current, met_record, model_record, weather_record
 
 UTC = timezone.utc
 NOW = datetime(2026,12,5,10,0,tzinfo=UTC)
@@ -91,10 +91,29 @@ class HostedSourceQuality(unittest.TestCase):
                 raise OSError("Municipal feed unavailable")
             return model_example(air="air-quality" in url)
         monitor = Monitor(model_feeds=True)
-        with patch("observations.fetch", side_effect=fake):
+        with patch("observations.fetch", side_effect=fake), patch("observations.fetch_met", side_effect=OSError) as met:
             first, second = monitor.read(), monitor.read()
+        self.assertEqual(met.call_count, 1)
+        self.assertEqual(first["weather"]["source"], "open-meteo")
         self.assertEqual(len(calls), 3)
         self.assertEqual(first["regionalAir"]["pm25"], 0)
         self.assertEqual(first["air"], {"state": "unavailable", "feedError": True})
         self.assertEqual(second["air"], first["air"])
         self.assertTrue(any("domains=cams_global" in u for u in calls))
+
+    def test_met_hour_selection_conversion_and_three_hour_cache(self):
+        def frame(h, wind):
+            return {"time": f"2026-12-05T{h:02}:00:00+00:00", "data": {
+                "instant": {"details": {"air_temperature": 20, "relative_humidity": 45, "wind_speed": wind}}}}
+        payload = {"geometry": {"coordinates": [144.9658, -37.8031, 50]}, "properties": {
+            "meta": {"updated_at": "2026-12-05T03:30:00Z",
+                     "units": {"air_temperature": "celsius", "relative_humidity": "%", "wind_speed": "m/s"}},
+            "timeseries": [frame(11, 5), frame(10, 2), frame(9, 1), frame(13, 2)]}}
+        self.assertEqual(met_record(payload, NOW)["wind"], 7.2)
+        monitor = Monitor(model_feeds=True)
+        with patch("observations.fetch_met", return_value=(payload, {"Last-Modified": "test-date"})) as met:
+            self.assertEqual(monitor.model_weather(NOW)["source"], "met-no")
+            self.assertEqual(monitor.model_weather(NOW+timedelta(hours=1))["wind"], 18.0)
+            self.assertEqual(met.call_count, 1)
+            self.assertEqual(monitor.model_weather(NOW+timedelta(hours=3))["source"], "met-no")
+            self.assertEqual(met.call_args.args, ("test-date",))

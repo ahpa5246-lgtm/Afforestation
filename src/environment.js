@@ -185,9 +185,11 @@ export function environmentalControls(onScene,canPresent) {
    }
    $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${when(air)}. City of Melbourne (CC BY 4.0); source does not specify the PM₂.₅ unit or averaging period.${air.feedError?' Last refresh failed.':''}`:'City of Melbourne municipal sensor feed'
    $('env-bom').textContent=weather?.at?`${weather.temp}°C · ${weather.rh}% RH · ${weather.wind} km/h`:'Weather feed unavailable'
-   $('env-weather-title').textContent=weather?.kind==='model'?'Weather model · Open-Meteo':regional?'Weather model · Open-Meteo':'Station weather'
+   const met=weather?.source==='met-no'
+   $('env-weather-title').textContent=weather?.kind==='model'?(met?'Weather forecast · MET Norway':'Weather model · Open-Meteo'):regional?'Weather estimate':'Station weather'
+   $('env-met-credit').hidden=!met
    $('env-bom-meta').textContent=weather?.at?(weather.kind==='model'
-     ?`Carlton area · ${when(weather)}${status(weather)} · model estimate, not a sensor`
+     ?`Carlton area · valid ${when(weather)}${status(weather)} · model estimate, not a sensor${met?' · wind converted to km/h':''}`
      :`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${when(weather)}${status(weather)}`)
      :regional?'No verified weather estimate returned.':'External source: Melbourne (Olympic Park)'
    $('env-regional').hidden=!regional
