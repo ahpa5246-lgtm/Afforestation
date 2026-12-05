@@ -167,7 +167,14 @@ export function environmentalControls(onScene,canPresent) {
      :'Current air quality in Carlton is unverified. Follow official AirWatch; no alert inferred from missing or old data.'
   }
   api('environment',null,AbortSignal.any([request.signal,AbortSignal.timeout(20000)]))
-   .then(d=>{if(feedRequest===request)paint(d.air.state,d.air,d.weather)})
+   .then(d=>{
+    if(feedRequest!==request)return
+    paint(d.air.state,d.air,d.weather)
+    if(d.hostedReview){
+     $('env-feed-tag').textContent='HOSTED REVIEW'
+     $('env-alert').textContent='Live station readings are not reproduced in this hosted review. Open AirWatch or the original weather station for current observations.'
+    }
+   })
    .catch(()=>{if(feedRequest===request)paint('unavailable',{feedError:true})})
    .finally(()=>{if(feedRequest===request){feedRequest=null;liveTimer=setTimeout(refreshFeeds,5*60*1000)}})
  }
