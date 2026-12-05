@@ -7,7 +7,7 @@ import numpy as np
 import solweig
 
 from thermal import (CASES, CELL, CDSM, COLS, DEM, DSM, LIMIT, POINTS, ROWS,
-                     SEVERE, SITE, XX, ZZ, metrics, solve)
+                     SEVERE, SITE, XX, ZZ, solve, thermal_field)
 
 PATTERNS = {'square': (0, -23), 'east': (70, -24)}
 CELL_AREA = CELL**2
@@ -58,7 +58,7 @@ def impact(points, before, after):
         high = int(np.argmax(d))
         return {'area':len(d)*CELL_AREA,'entered32':newly[0],'entered38':newly[1],
                 'left32':rescued[0],'left38':rescued[1],'warmer1':int(np.count_nonzero(d>=1))*CELL_AREA,
-                'deltaMean':round(float(d.mean()),3),'peak':round(float(d[high]),3),
+                'deltaMean':float(d.mean()),'peak':float(d[high]),
                 'point':points[local[high]] if d[high] >= 0.1 else None}
     inner = [(-42<=x<=42 and -72<=z<=26) for x,z in points]
     return {'total':segment([True]*len(points)), 'square':segment(inner),
@@ -71,12 +71,11 @@ def experiment(case, percent, pattern):
     base = solve(case,())
     changed = changed_grid(case,percent,pattern)
     points = [[int(x),int(z)] for x,z in zip(XX[affected],ZZ[affected])]
-    before,after = metrics(base),metrics(changed)
     return {'case':case,'forcing':CASES[case],'percent':percent,'pattern':pattern,
             'engine':'SOLWEIG '+solweig.__version__,'points':POINTS,
-            'before':{**before,'grid':[round(x,2) for x in base]},
-            'after':{**after,'grid':[round(x,2) for x in changed]},
-            'change':[round(b-a,2) for a,b in zip(base,changed)],
+            'before':thermal_field(base),
+            'after':thermal_field(changed),
+            'change':[b-a for a,b in zip(base,changed)],
             'impact':impact(POINTS,base,changed),
             'canopy':{'snapshot':2021,'before':int(np.count_nonzero(CDSM))*CELL_AREA,
                       'removed':len(points)*CELL_AREA,'cells':points}}

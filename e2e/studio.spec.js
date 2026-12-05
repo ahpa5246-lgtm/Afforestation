@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
 const server=process.env.ECO_URL
 test.skip(!server,'Set ECO_URL to the environmental review service')
 test.setTimeout(120000)
@@ -16,6 +17,7 @@ test('left tool rail runs the climate model, overlays removed canopy and exports
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="loss"]').click()
  await expect(page.locator('#dock-layers')).toBeHidden()
+ await page.locator('#loss-weather').selectOption('warm')
  const reply=page.waitForResponse(r=>r.url().endsWith('/api/canopy-loss')&&r.ok())
  await page.getByRole('button',{name:'Simulate loss'}).click()
  const simulated=await (await reply).json()
@@ -23,11 +25,26 @@ test('left tool rail runs the climate model, overlays removed canopy and exports
  expect(simulated.canopy.removed).toBeGreaterThan(0)
  expect(simulated.impact.total.warmer1).toBeGreaterThan(0)
  await expect(page.locator('#heat-key')).toContainText('UTCI CHANGE')
+ await page.locator('#loss-view').selectOption('after')
+ await expect(page.locator('#heat-bands')).toBeVisible()
+ await expect(page.locator('#heat-bands span')).toHaveText(['<26°C','26–<32°C','32–<38°C','≥38°C'])
+ const count=simulated.after.grid.filter(n=>n>=32).length
+ expect(count*4).toBe(simulated.after.above)
+ await page.locator('#report-open').click()
+ await expect(page.locator('.decision-table tbody')).toContainText(simulated.after.above.toLocaleString('en-AU')+' m²')
+ await page.locator('#report-close').click()
  await page.locator('#loss-view').selectOption('removed')
  await expect(page.locator('#heat-key')).toContainText('2021 CANOPY MASK')
+ await expect(page.locator('#scene')).toHaveAttribute('data-canopy-experiment','raster-only')
  const downloaded=page.waitForEvent('download')
  await page.locator('#loss-export').click()
- expect((await downloaded).suggestedFilename()).toBe('carlton-canopy-loss.geojson')
+ const file=await downloaded
+ expect(file.suggestedFilename()).toBe('carlton-canopy-loss.geojson')
+ const exportData=JSON.parse(await readFile(await file.path(),'utf8'))
+ expect(exportData.features.length).toBe(simulated.points.length)
+ const samples=exportData.features.map(f=>f.properties)
+ expect(samples.filter(f=>f.after_utci_c>=32).length).toBe(count)
+ expect(samples.every(f=>Math.abs(f.delta_utci_c-(f.after_utci_c-f.baseline_utci_c))<1e-12)).toBe(true)
  await page.locator('#loss-percent').focus()
  await page.keyboard.press('Home')
  await expect(page.locator('#loss-results')).toBeHidden()

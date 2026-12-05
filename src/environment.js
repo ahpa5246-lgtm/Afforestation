@@ -1,5 +1,5 @@
 import cases from '../eco/cases.json'
-import {plantingReport} from './report-data.js'
+import {meanChange,plantingReport} from './report-data.js'
 import {followPlanJob} from './plan-jobs.js'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
 
@@ -69,11 +69,11 @@ export function environmentalControls(onScene,canPresent) {
    const div=document.createElement('div'), b=document.createElement('b'), s=document.createElement('small')
    b.textContent=value;s.textContent=name;div.append(b,s);return div
   }))
-  const gap=base.above-active.above, mean=base.mean-active.mean
+  const gap=base.above-active.above, mean=meanChange(base.grid,active.grid)
   const change=gap===0?'Strong-heat area unchanged.':`${fmt(Math.abs(gap))} m² ${gap>0?'less':'more'} at or above 32°C.`
   const severe=base.severe-active.severe
   const severeLabel=severe===0?'Very-strong heat area unchanged.':`${fmt(Math.abs(severe))} m² ${severe>0?'less':'more'} at or above 38°C.`
-  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${signed(-mean)}°C UTCI.`
+  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${signed(mean)}°C UTCI.`
   $('heat-export').disabled=!count
   for(const b of $('heat-compare').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.layout===layout))
   $('heat-resources').replaceChildren(...[['AUD',active.cost,result.model.budget],['L/wk',active.water,result.model.water]].map(([unit,used,cap])=>{
@@ -101,7 +101,7 @@ export function environmentalControls(onScene,canPresent) {
    lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]},
    properties:{profile:profiles[k].name,cost_aud:profiles[k].cost,irrigation_l_week:profiles[k].water,site_verified:false}}))
   const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
-  const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,objective:result.model.focus,
+  const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.model.focus,
    cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
    passed_nonworsening_screen:r.nonworsening,canopy_m2:r.canopy,weather:comparisons,not_field_validated:true},features}
   const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/geo+json'}))
@@ -152,7 +152,7 @@ export function environmentalControls(onScene,canPresent) {
    $('heat-why').textContent=model.why
    const modelType={neural:'Neural model',linear:'Regularized linear model',geometry:'Geometry', 'not-needed':'No screening necessary'}[model.method]
    const verified=model.validation?.testMetrics[model.method]
-   $('heat-trace').textContent=`${modelType}${model.screened?' screened '+model.screened+' candidate layouts':''}. SOLWEIG recalculated ${Object.keys(model.result).length} layouts in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
+   $('heat-trace').textContent=`${modelType}${model.screened?' screened '+model.screened+' candidate layouts':''}. ${model.engine||'SOLWEIG'} evaluated ${Object.keys(model.result).length} layouts on ${fmt(model.points.length*(model.cellArea||4))} m² in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
    setStatus(model.best==='existing'?(Object.keys(model.result).length===1?model.why:'No tested layout provided combined relief without worsening a metric in either preset.'):
     'SOLWEIG verified the comparison in both weather presets.')
    draw(canPresent())

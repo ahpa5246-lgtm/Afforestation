@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from unittest.mock import patch
 
 from observations import STATION, Monitor, air_record, current, weather_record
-from thermal import ELIGIBLE, POINTS, answer, metrics, validate_plan
+from thermal import ELIGIBLE, POINTS, answer, metrics, thermal_field, validate_plan
 
 class Observations(unittest.TestCase):
     def test_station_and_valid_data_only(self):
@@ -39,6 +39,13 @@ class Thermal(unittest.TestCase):
     def test_thresholds(self):
         self.assertEqual(metrics([30,32,38,42])["above"], 12)
         self.assertEqual(metrics([30,32,38,42])["severe"], 8)
+
+    def test_wire_grid_does_not_round_samples_over_a_threshold(self):
+        grid = (31.999, 32.0, 37.999, 38.0)
+        r = thermal_field(grid)
+        self.assertEqual(r["grid"], grid)
+        self.assertEqual(r["above"], 12)
+        self.assertEqual(r["severe"], 4)
 
     def test_no_budget_retains_real_baseline_and_affordable_tree_changes_field(self):
         x, z = map(int, sorted(ELIGIBLE)[0].split(","))

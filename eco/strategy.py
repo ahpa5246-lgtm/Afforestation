@@ -6,8 +6,9 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import solweig
 
-from thermal import CELL, CDSM, COLS, ELIGIBLE, POINTS, PROFILES, ROOT, ROWS, metrics, solve, validate_plan
+from thermal import CELL, CDSM, COLS, ELIGIBLE, POINTS, PROFILES, ROOT, ROWS, metrics, solve, thermal_field, validate_plan
 
 WEATHERS = ('hot', 'warm')
 FIELDS = ('above', 'severe', 'mean')
@@ -163,8 +164,7 @@ def strategy(budget, water, profile, focus, proposals):
     for name,(p,c,l) in specs.items():
         cases={}
         for weather in WEATHERS:
-            g=solve(weather,p)
-            cases[weather]={**metrics(g),'grid':[round(x,2) for x in g]}
+            cases[weather]=thermal_field(solve(weather,p))
         safe=all(cases[w][f]<=before[w][f] for w in WEATHERS for f in FIELDS)
         outcome[name]={'picks':p,'cost':c,'water':l,'cases':cases,
                        'score':round(relief(before,cases),8),'nonworsening':safe,'canopy':canopy(p)}
@@ -184,5 +184,6 @@ def strategy(budget, water, profile, focus, proposals):
     elif len(outcome)==1:
         reason='Zero trees fit these limits. Heat stress is unchanged.'
     return {'budget':budget,'water':water,'profile':profile,'focus':focus,'points':POINTS,
+            'engine':'SOLWEIG '+solweig.__version__,'cellArea':CELL**2,
             'result':outcome,'best':best,'screened':len(pool),'method':mode,'why':reason,
             'validation':doc['report'] if doc and mode in ('neural','linear') else None}

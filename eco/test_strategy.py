@@ -75,6 +75,9 @@ class Strategy(unittest.TestCase):
             self.assertEqual(set(d['cases']),{'hot','warm'})
             self.assertEqual(len(d['cases']['hot']['grid']),len(engine.POINTS))
             self.assertNotEqual(d['cases']['hot']['grid'],d['cases']['warm']['grid'])
+            for s in d['cases'].values():
+                for t,k in ((32,'above'),(38,'severe')):
+                    self.assertEqual(s[k], sum(x>=t for x in s['grid'])*r['cellArea'])
 
 if __name__ == '__main__':
     unittest.main()

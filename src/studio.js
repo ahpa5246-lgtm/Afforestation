@@ -43,7 +43,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
    a.textContent=v;b.textContent=name;box.append(a,b);return box
   }))
   const p=d.impact.paths,s=d.impact.square
-  $('loss-impact').textContent=`Mean UTCI change: ${signed(s.deltaMean)}°C inside the square and ${signed(p.deltaMean)}°C on the surrounding measured footpaths. Areas are not people counts.`
+  $('loss-impact').textContent=`Mean UTCI change: ${signed(s.deltaMean)}°C inside the square and ${signed(p.deltaMean)}°C on the nearby modeled footpath cells. Areas are not people counts.`
   $('loss-hotspots').replaceChildren(...[[s,'Peek at the square'],[p,'Peek at the footpaths']].filter(([seg])=>seg.point).map(([seg,where])=>{
    const button=document.createElement('button')
    button.type='button';button.textContent=`${where} · peak ${signed(seg.peak)}°C ↗`
@@ -95,7 +95,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
   const d=result,[lon,lat]=snapshot.origin
   const features=d.points.map(([x,z],i)=>({type:'Feature',geometry:{type:'Point',coordinates:[lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]},
    properties:{baseline_utci_c:d.before.grid[i],after_utci_c:d.after.grid[i],delta_utci_c:d.change[i],sample_cell_m2:4}}))
-  const url=URL.createObjectURL(new Blob([JSON.stringify({type:'FeatureCollection',scenario:{...d.forcing,canopy_removed_percent:d.percent,pattern:d.pattern,canopy_vintage:d.canopy.snapshot,engine:d.engine,not_health_prediction:true},features})],{type:'application/geo+json'}))
+  const url=URL.createObjectURL(new Blob([JSON.stringify({type:'FeatureCollection',scenario:{...d.forcing,canopy_removed_percent:d.percent,pattern:d.pattern,canopy_vintage:d.canopy.snapshot,engine:d.engine,snapshot_retrieved:snapshot.accessed,not_health_prediction:true},features})],{type:'application/geo+json'}))
   const link=document.createElement('a');link.href=url;link.download='carlton-canopy-loss.geojson';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  })
  return {

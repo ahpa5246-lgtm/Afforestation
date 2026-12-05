@@ -27,6 +27,17 @@ class CanopyLoss(unittest.TestCase):
         self.assertEqual(r['total']['left38'],4)
         self.assertEqual(r['paths']['entered38'],0)
 
+    def test_exported_warm_loss_grid_recreates_reported_areas_and_deltas(self):
+        r = experiment('warm',30,'square')
+        b,a = (r[k]['grid'] for k in ('before','after'))
+        for threshold,key in ((32,'above'),(38,'severe')):
+            self.assertEqual(r['after'][key], sum(v>=threshold for v in a)*CELL**2)
+            self.assertEqual(r['before'][key], sum(v>=threshold for v in b)*CELL**2)
+            self.assertEqual(r['impact']['total']['entered'+str(threshold)],
+                             sum(x<threshold<=y for x,y in zip(b,a))*CELL**2)
+        self.assertEqual(r['change'], [y-x for x,y in zip(b,a)])
+        self.assertEqual(r['impact']['total']['warmer1'],sum(n>=1 for n in r['change'])*CELL**2)
+
     def test_actual_grid_baseline_and_loss(self):
         z=experiment('hot',0,'square')
         a=experiment('hot',30,'square')

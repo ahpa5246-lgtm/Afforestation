@@ -1,6 +1,6 @@
 import './style.css'
 import {setupReport} from './report.js'
-import {shadeReport} from './report-data.js'
+import {heatKey,shadeReport} from './report-data.js'
 import {studioControls} from './studio.js'
 import {heatSketch} from './heat-sketch.js'
 import {environmentalControls} from './environment.js'
@@ -259,6 +259,10 @@ function syncStatus(){
 $('architecture-mode').addEventListener('click',()=>{visualMode='architecture';if(dataset)showMode()})
 $('visual-mode').addEventListener('click',()=>{env.clear();studio.clear();sketch.clear();visualMode='photo';if(dataset)showMode()})
 $('analysis-mode').addEventListener('click',()=>{visualMode='analysis';if(dataset)showMode()})
+$('heat-bands').replaceChildren(...heatKey.map(([color,label])=>{
+ const item=el('span',label), line=el('i')
+ line.style.backgroundColor=color;item.prepend(line);return item
+}))
 const removedMode=heat=>heat?.thermal.kind==='removed'
 function renderScene(){
  if(!current||page!=='twin')return
@@ -277,6 +281,9 @@ function renderScene(){
  $('heat-key').dataset.preview=String(Boolean(heat?.neural))
  $('heat-key').dataset.layer=removed?'removed':difference?'delta':'absolute'
  $('heat-map-title').textContent=heat?(heat.neural?'NEURAL PREVIEW · UTCI CHANGE':(removed?'2021 CANOPY MASK · ':difference?'UTCI CHANGE · ':'MODELED UTCI · ')+heat.name.toUpperCase()):'MODELED UTCI'
+ const bands=$('heat-bands'), absolute=Boolean(heat&&!difference&&!removed)
+ bands.hidden=!absolute
+ for(const id of ['heat-key-low','heat-key-mid','heat-key-high'])$(id).hidden=absolute
  $('heat-key-low').textContent=removed?'':difference?'≤−4°C':'<26°C'
  $('heat-key-mid').textContent=removed?'Cells removed':difference?'0°C':'32°C'
  $('heat-key-high').textContent=removed?'':difference?'≥+4°C':'38°C+'

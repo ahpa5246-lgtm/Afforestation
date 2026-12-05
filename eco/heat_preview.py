@@ -90,6 +90,6 @@ def experiment(case,picks,budget,water,verified=False):
     else:
         delta=infer(doc,grid_features(case,ordered))
         result={'evaluation':{'testLayouts':doc['testLayouts'],**doc['metrics']['test']['network']}}
-    return {**result,'case':case,'points':POINTS,'delta':np.round(delta,2).tolist(),'picks':ordered,
+    return {**result,'case':case,'points':POINTS,'delta':delta.tolist(),'picks':ordered,
             'cost':spent,'water':used,'kind':'physics' if verified else 'neural-preview',
             'source':'SOLWEIG simulation' if verified else 'Neural approximation trained on SOLWEIG'}

@@ -115,6 +115,10 @@ def metrics(result):
             "above": sum(x >= LIMIT for x in result) * CELL**2,
             "severe": sum(x >= SEVERE for x in result) * CELL**2}
 
+def thermal_field(grid):
+    # Classify and export the same unrounded samples. Format only in the UI.
+    return {**metrics(grid), "grid": grid}
+
 def answer(case, budget, water, proposals):
     if case not in CASES or type(budget) is not int or type(water) is not int or not 0 <= budget <= 30000 or not 0 <= water <= 3500:
         raise ValueError("Invalid pilot case or resource cap")
@@ -125,8 +129,7 @@ def answer(case, budget, water, proposals):
     results = {}
     for name, (picks, spend, demand) in specs.items():
         grid = solve(case, picks)
-        results[name] = {"picks": picks, "cost": spend, "water": demand, **metrics(grid),
-                         "grid": [round(x, 2) for x in grid]}
+        results[name] = {"picks": picks, "cost": spend, "water": demand, **thermal_field(grid)}
     best = min(results, key=lambda n: (results[n]["above"], results[n]["severe"], results[n]["mean"], results[n]["cost"], n != "existing"))
     return {"engine": "SOLWEIG " + solweig.__version__, "case": case, "budget": budget, "water": water,
             "threshold": LIMIT, "points": POINTS, "result": results, "best": best}

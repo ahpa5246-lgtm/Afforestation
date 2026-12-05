@@ -2,6 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cell,plot} from './model.js'
+import {heatBin,heatKey} from './report-data.js'
 import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
@@ -278,8 +279,8 @@ export function createScene(el,data){
   grid.visible=holo
   if(street){street.group.visible=architecture;street.setSurvey(holo)}
   el.dataset.roadSurvey=architecture&&street?(holo?'holographic':'mapped'):'off'
-  if(refinedForest)refinedForest.visible=architecture&&state.trees&&!masked
-  forest.visible=!(architecture&&refinedForest)&&state.trees&&!masked
+  if(refinedForest)refinedForest.visible=architecture&&state.trees
+  forest.visible=!(architecture&&refinedForest)&&state.trees
   for(const node of [ground,m,...cityLayer.children]){
    if(!node.material)continue
    if(!saved.has(node))saved.set(node,node.material)
@@ -320,18 +321,12 @@ export function createScene(el,data){
   crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns);return group
  }
  const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
- let result=null, last=null, frames=0, thermalGroup=null, lostTrees=null
+ let result=null, last=null, frames=0, thermalGroup=null
  function update(study,p,s,thermal=null){
-  if(lostTrees){
-   disposeTransientLayer(lostTrees,sharedTreeGeometry);lostTrees=null
-  }
+  // The 2021 raster has no mapping to individual inventory tree IDs.
+  // Never pretend those trees were removed just because a cell changed.
   masked=Boolean(thermal?.losses?.length)
-  if(masked){
-   const removed=new Set(thermal.losses.map(a=>a.join(',')))
-   lostTrees=trees(data.trees.filter(t=>!removed.has(t.p.map(x=>Math.round(x/2)*2).join(','))),false)
-   lostTrees.visible=state.trees;world.add(lostTrees)
-  }
-  groupsByLayer.trees=lostTrees||forest;forest.visible=!masked&&state.trees
+  el.dataset.canopyExperiment=masked?'raster-only':'off'
   if(thermalGroup){disposeTransientLayer(thermalGroup,sharedTreeGeometry);thermalGroup=null}
   if(result)disposeTransientLayer(result,sharedTreeGeometry)
   result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
@@ -340,13 +335,13 @@ export function createScene(el,data){
    sun.position.set(-s.dx*h*550,a*550,-s.dz*h*550);sun.intensity=1.65+1.1*a
   }else sun.intensity=.04
   if(thermal?.points.length){
-   const [cold,mild,hot,severe]=['#438bdb','#e4ce68','#ff9c45','#e85f78'].map(c=>new T.Color(c))
+   const bands=heatKey.map(([color])=>new T.Color(color))
    const [less,neutral,more]=['#54d7ee','#344b58','#f48b66'].map(c=>new T.Color(c))
    const geometry=new T.PlaneGeometry(1.94,1.94);geometry.rotateX(-Math.PI/2)
    thermalGroup=new T.InstancedMesh(geometry,flat('#ffffff',{transparent:true,opacity:.83,depthWrite:false}),thermal.points.length)
    thermal.points.forEach(([x,z],i)=>{
     const v=thermal.grid[i], bounded=(v,a,b)=>T.MathUtils.clamp((v-a)/(b-a),0,1)
-    const c=thermal.kind==='removed'?new T.Color('#f6b852'):thermal.kind==='delta'?neutral.clone().lerp(v<0?less:more,bounded(Math.abs(v),0,4)):v<26?cold.clone().lerp(mild,bounded(v,20,26)):v<32?mild.clone().lerp(hot,bounded(v,26,32)):hot.clone().lerp(severe,bounded(v,32,38))
+    const c=thermal.kind==='removed'?new T.Color('#f6b852'):thermal.kind==='delta'?neutral.clone().lerp(v<0?less:more,bounded(Math.abs(v),0,4)):bands[heatBin(v)]
     dummy.position.set(x,.58,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();thermalGroup.setMatrixAt(i,dummy.matrix);thermalGroup.setColorAt(i,c)
    })
    thermalGroup.renderOrder=3;world.add(thermalGroup)

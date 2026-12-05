@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import cases from '../eco/cases.json' with {type:'json'}
-import {heatBin,plantingReport,lossReport,shadeReport,siteRows,sitesCSV} from '../src/report-data.js'
+import {heatBin,heatKey,meanChange,plantingReport,lossReport,shadeReport,siteRows,sitesCSV} from '../src/report-data.js'
 
 const dataset={origin:[144.965761,-37.803148],accessed:'2026-12-04'}
 const p={p:[-2,16],profile:{name:'Broad',height:9,radius:6,cost:1100,water:155}}
@@ -62,4 +62,10 @@ test('CSV coordinates and economics are the same as the selected plan',()=>{
  assert.ok(Math.abs(+x-rows[0].lon)<1e-7&&Math.abs(+y-rows[0].lat)<1e-7)
  assert.ok(+x<dataset.origin[0]&&+y<dataset.origin[1])
  assert.equal(+h,9);assert.equal(+r,6)
+})
+
+test('threshold bins stay below a boundary until the full-precision sample crosses it',()=>{
+ assert.deepEqual([25.999,26,31.999,32,37.999,38].map(heatBin),[0,1,1,2,2,3])
+ assert.equal(heatKey.length,4)
+ assert.equal(meanChange([30,31.999],[30,30.999]),-.5)
 })

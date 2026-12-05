@@ -46,7 +46,10 @@ html[data-workspace=twin] .mission-stage{height:calc(100dvh - 135px);min-height:
 .heat-results{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
 .heat-results div{padding:5px 6px;background:#172c3b;border-radius:4px}.heat-results b,.heat-results small{display:block}.heat-results b{font-size:14px}.heat-results small{font-size:10px;color:#c7dbe2}
 .heat-key{position:absolute;left:12px;bottom:12px;padding:7px 9px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;min-width:155px;z-index:3;font-size:10px}
-.heat-key strong,.heat-scale{grid-column:1/-1}.heat-scale{height:6px;border-radius:5px;background:linear-gradient(90deg,#438bdb,#e4ce68,#ff9c45,#e85f78)}.heat-key span:nth-last-child(2){text-align:center}.heat-key span:last-child{text-align:right}
+.heat-key strong,.heat-scale{grid-column:1/-1}.heat-scale{height:6px;border-radius:5px;background:linear-gradient(90deg,#438bdb,#e4ce68,#ff9c45,#e85f78)}#heat-bands{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-variant-numeric:tabular-nums}
+#heat-bands i{display:block;height:5px;border-radius:3px;margin-bottom:3px}
+.heat-key[data-layer="absolute"] .heat-scale{display:none}
+.heat-key>span:nth-last-child(2){text-align:center}.heat-key>span:last-child{text-align:right}
 html[data-heat="true"] #architecture-key{display:none}
 
 /* The city is still the workspace; the decision studio floats above it. */

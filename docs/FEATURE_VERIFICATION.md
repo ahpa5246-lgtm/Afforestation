@@ -51,3 +51,24 @@ One live review-service check on 5 December 2026 at 12:45 UTC returned the selec
 The independent replay regenerated the 200 layouts, made 400 preset evaluations plus references, and reproduced the original activation decision and all reported validation/test metrics. See [the replay result](../verification/training-replay.json) and [the full new holdout manifest](../verification/ranker-holdout.json). Review weights were not overwritten.
 
 The [manual neural sketch](NEURAL_HEAT_SKETCH.md) is a separate feature trained for local UTCI-change maps, with independent full-layout holdout tests. The regularized linear estimator described above still handles recommendation screening; the neural sketch does not change that decision path.
+
+### Heat data integrity
+The decision table, GIS export, and absolute heat map use the same full-precision
+SOLWEIG samples; only text intended for display is rounded. Each modeled cell is
+4 m² and bin boundaries are inclusive on the lower end (26, 32 and 38°C UTCI).
+The map and printable report share their heat bands. GIS files are scenario
+outputs, not station measurements or planting permits. The hosted preview
+links out to official observations and does not model pollution.
+
+On the warm preset with 30% square-first canopy loss, the old serialized
+samples visually classified 2,500 m² at or above 32°C UTCI while the solver
+counted 2,460 m². Both now report the same solver-backed area. This is a
+controlled Carlton case, not an extrapolation to observed conditions.
+
+For this correction the 200-layout ranker and the 86-layout neural sketch
+were trained again on their existing, disjoint-by-layout splits. The reported
+holdout metrics did not change. The neural sketch reproduced its published
+weights and 0.2342°C affected-cell MAE against SOLWEIG; it is not a comparison
+with real temperature measurements. A fresh publisher audit reconciled all
+2,448 archived city records to the four bounded source exports, and the
+independent geometry audit reproduced 250,040 matching classifications.

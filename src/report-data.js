@@ -2,15 +2,17 @@ export const area=n=>n.toLocaleString('en-AU')+' m²'
 const money=n=>'AUD '+n.toLocaleString('en-AU')
 const litres=n=>n.toLocaleString('en-AU')+' L/week'
 const signed=n=>(Math.abs(n)<.005?'0.00':(n>0?'+':'')+n.toFixed(2))
-export const heatKey=[['#3781b1','Below 26'],['#e6d48b','26 to <32'],['#ee9053','32 to <38'],['#b64864','38 and above']]
+export const heatKey=[['#438bdb','<26°C'],['#e4ce68','26–<32°C'],['#ff9c45','32–<38°C'],['#e85f78','≥38°C']]
 export const shadeKey=[['#eee9d8','Unshaded'],['#476e96','Existing shade'],['#50a582','New shade']]
 export const heatBin=n=>n<26?0:n<32?1:n<38?2:3
+export const meanChange=(before,after)=>after.reduce((sum,n,i)=>sum+(n-before[i]),0)/after.length
 export const scoreLabel={heat:'Best modeled heat relief',water:'Save irrigation; retain ≥80% of best tested relief',canopy:'Expand canopy subject to the heat check'}
 const district='Argyle Square & nearby footpaths · Carlton, Melbourne'
 const sources={
  buildings:['City of Melbourne building footprints','https://data.melbourne.vic.gov.au/explore/dataset/2020-building-footprints/'],
  trees:['City of Melbourne tree inventory','https://data.melbourne.vic.gov.au/explore/dataset/trees-with-species-and-dimensions-urban-forest/'],
  canopy:['City of Melbourne historic canopy (2021)','https://data.melbourne.vic.gov.au/explore/dataset/tree-canopies-2021-urban-forest/'],
+ scale:['Copernicus UTCI categories','https://climate.copernicus.eu/about-data-and-methods'],
  foot:['City of Melbourne footpaths','https://data.melbourne.vic.gov.au/explore/dataset/footpaths/'],
  solweig:['SOLWEIG thermal comfort method','https://umep-dev.github.io/solweig/guide/thermal-comfort/'],
  shade:['Solar and shade validation','https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/VALIDATION_EXPANDED.md']
@@ -35,7 +37,7 @@ function exceed(metric,b,a){
  return `${metric}: ${area(b)} → ${area(a)}.`
 }
 function heatRow(label,b,a){
- return [label,signed(a.mean-b.mean)+'°C',area(b.above)+' → '+area(a.above),area(b.severe)+' → '+area(a.severe)]
+ return [label,signed(meanChange(b.grid,a.grid))+'°C',area(b.above)+' → '+area(a.above),area(b.severe)+' → '+area(a.severe)]
 }
 const heatColumns=['Weather preset','Mean UTCI change','Area ≥32°C UTCI','Area ≥38°C UTCI']
 const costTable=(actual,caps)=>[money(actual.cost)+' / '+money(caps.budget), litres(actual.water)+' / '+litres(caps.water)]
@@ -47,7 +49,7 @@ function walkingNote(points,b,a){
   delta[group]+=a[i]-b[i];count[group]++
  }
  const display=group=>count[group]?signed(delta[group]/count[group])+'°C UTCI':'no sampled cells'
- return 'Selected preset: '+display(0)+' across square cells; '+display(1)+' on surrounding sampled footpaths. This is exposure by place, not a walking-route or population estimate.'
+ return 'Selected preset: '+display(0)+' across square cells; '+display(1)+' on nearby modeled footpath cells. This is exposure by place, not a walking-route or population estimate.'
 }
 
 export function plantingReport({model,layout,name,weather,cases,picks,dataset,layer}){
@@ -63,7 +65,7 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
   type:'planting',layout,headline:'Planting decision',label:name,disposition,district,focus:scoreLabel[model.focus],
   scope:weatherText(cases[weather]), snapshot:dataset.accessed, layer:layer==='delta'?'Change from existing':'Absolute heat stress',
   summary, detail:walkingNote(model.points,b.grid,a.grid),
-  method:`${Object.keys(model.result).length} layouts recalculated with SOLWEIG in both presets. ${model.screened||0} additional candidates screened; recommendation limited to tested layouts.`,
+  method:`${model.engine||'SOLWEIG'} · ${area(model.points.length*(model.cellArea||4))} sampled. ${Object.keys(model.result).length} layouts evaluated in both presets; ${model.screened||0} candidate layouts screened before selection.`,
   reason:layout===model.best?model.why:`Recommended among tested layouts: ${model.best==='existing'?'existing district':model.best==='heat'?'heat-prioritized layout':model.best==='uniform'?'uniform layout':model.best==='shade'?'shade-led layout':model.best==='efficient'?'lower-water candidate':model.best==='canopy'?'canopy candidate':model.best==='learned'?'learned shortlist':'geometry shortlist'}. `+(chosen.nonworsening?'Selected layout passed the two-weather heat check.':'Selected layout worsens a modeled heat metric in at least one preset.'),
   cards:[['Planting used / cap',cost],['Irrigation used / cap',water],['Additional canopy',area(chosen.canopy.added)],['Proposed sites',String(picks.length)]],
   columns:heatColumns,rows:Object.entries(cases).map(([w,c])=>heatRow(c.label,existing.cases[w],chosen.cases[w])),
@@ -71,7 +73,7 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
   actions:!picks.length?['If seeking a planting option, revise the caps or profile and rerun. Do not budget for benefits that this run did not find.']:
     ['Use the numbered sites as candidates to verify on the ground. Compare the remaining high-stress areas under both presets before choosing a layout.', ...notes],
   limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs.',
-  sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig]
+  sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig,sources.scale]
  }
 }
 export function lossReport({result:d,view,dataset}){
@@ -90,7 +92,7 @@ export function lossReport({result:d,view,dataset}){
   actions:d.percent===0?['Try another loss percentage or pattern to compare exposure.']:
    ['Check the highest-change square and footpath locations before prioritizing canopy protection or collecting pedestrian observations.'],
   limits:'Historical canopy (2021) is not current canopy. No individual trees, population, health outcomes, indoor conditions or future events are predicted.',
-  sources:[sources.buildings,sources.canopy,sources.foot,sources.solweig]
+  sources:[sources.buildings,sources.canopy,sources.foot,sources.solweig,sources.scale]
  }
 }
 export function shadeReport({current,mode,name,dataset}){
