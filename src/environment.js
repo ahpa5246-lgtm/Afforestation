@@ -129,6 +129,8 @@ export function environmentalControls(onScene,canPresent) {
      shade:pick(plan(all,caps)),heat:pick(plan(all,{...caps,weights}))}
    }
    const model=await api('strategy',{...caps,profile,focus,proposals},signal,()=>{
+    if(pending===controller)setStatus('The server is checking several layouts in both weather presets. This can take a few minutes on free hosting.')
+   })
    if(pending!==controller||signal.aborted)return
    result={model,study,sun,opts:all}
    $('heat-view').replaceChildren(...Object.keys(model.result).sort((a,b)=>Object.keys(labels).indexOf(a)-Object.keys(labels).indexOf(b)).map(name=>{
