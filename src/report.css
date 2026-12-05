@@ -47,3 +47,7 @@
 #report-open svg{width:12px;height:12px}
 #decision-report .decision-table tbody th{color:#273f46}
 .decision-detail{margin:5px 0 0;color:#294d57;font-size:11px}
+@media print{
+ html:has(#decision-report[open]),body:has(#decision-report[open]){background:#fff!important;color-scheme:light}
+ #decision-report[open]{border-radius:0;min-height:0}
+}
