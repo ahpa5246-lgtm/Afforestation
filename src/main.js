@@ -1,4 +1,5 @@
 import './style.css'
+import {studioControls} from './studio.js'
 import {environmentalControls} from './environment.js'
 import {assertSnapshot} from './snapshot.js'
 import {buildStudy, makeOptions, plan, sunAt} from './model.js'
@@ -33,6 +34,7 @@ $('photo-quality').value=matchMedia('(max-width: 700px)').matches?'balanced':'de
 $('photo-quality').addEventListener('change',()=>photo?.setQuality($('photo-quality').value))
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
 function setInspector(open,restoreFocus=true){
+ if(open)studio.close()
  $('decision-inspector').hidden=!open
  $('inspector-toggle').setAttribute('aria-expanded',String(open))
  if(restoreFocus)(open?$('inspector-close'):$('inspector-toggle')).focus()
@@ -40,7 +42,7 @@ function setInspector(open,restoreFocus=true){
 $('inspector-toggle').addEventListener('click',()=>setInspector($('decision-inspector').hidden))
 $('inspector-close').addEventListener('click',()=>setInspector(false))
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&page==='twin'&&!$('decision-inspector').hidden){e.preventDefault();setInspector(false)}
+ if(e.key==='Escape'&&page==='twin'){if(studio.escape())e.preventDefault();else if(!$('decision-inspector').hidden){e.preventDefault();setInspector(false)}}
 })
 let proofWorker,proofTimer,runDirty=false
 function stopProof(){
@@ -100,6 +102,8 @@ async function startScene(){
   try{
    const {createScene}=await import('./scene.js')
    scene=createScene($('scene'),dataset)
+   for(const toggle of document.querySelectorAll('[data-layer]'))scene.setLayer(toggle.dataset.layer,toggle.checked)
+   scene.setHolo($('dock-holo').getAttribute('aria-pressed')==='true')
    if(cityData)scene.installArchitecture(cityData)
    scene.setActive(page==='twin'&&visualMode!=='photo');if(page==='twin')showMode()
   }catch(error){console.warn(error);sceneError=true;if(page==='twin'&&visualMode!=='photo')showMode()}
@@ -146,6 +150,7 @@ function showMode(){
   $('loader').hidden=Boolean(scene)&&(!useCity||Boolean(cityData))
   if(!scene)startScene();else {scene.setArchitecture(useCity);scene.view(cameraMode)}
  }
+ studio.sync(visualMode)
  renderScene()
 }
 function syncStatus(){
@@ -158,19 +163,20 @@ function syncStatus(){
  $('loader').textContent=status==='unavailable'?'The municipal stream did not load. Shade analysis is still available.':'Loading real municipal mesh tiles and textures…'
 }
 $('architecture-mode').addEventListener('click',()=>{visualMode='architecture';if(dataset)showMode()})
-$('visual-mode').addEventListener('click',()=>{env.clear();visualMode='photo';if(dataset)showMode()})
+$('visual-mode').addEventListener('click',()=>{env.clear();studio.clear();visualMode='photo';if(dataset)showMode()})
 $('analysis-mode').addEventListener('click',()=>{visualMode='analysis';if(dataset)showMode()})
 function renderScene(){
  if(!current||page!=='twin')return
- const heat=env.scene()
+ const heat=studio.scene()||env.scene()
  const {study,sun}=heat||current,p=heat?.plan??current.plans[$('twin-mode').value]
  $('heat-key').hidden=!heat||visualMode==='photo'
  const difference=heat?.thermal.kind==='delta'
- $('heat-key').dataset.layer=difference?'delta':'absolute'
- $('heat-map-title').textContent=heat?(difference?'UTCI CHANGE · ':'MODELED UTCI · ')+heat.name.toUpperCase():'MODELED UTCI'
- $('heat-key-low').textContent=difference?'≤−4°C':'<26°C'
- $('heat-key-mid').textContent=difference?'0°C':'32°C'
- $('heat-key-high').textContent=difference?'≥+4°C':'38°C+'
+ const removed=heat?.thermal.kind==='removed'
+ $('heat-key').dataset.layer=removed?'removed':difference?'delta':'absolute'
+ $('heat-map-title').textContent=heat?(removed?'2021 CANOPY MASK · ':difference?'UTCI CHANGE · ':'MODELED UTCI · ')+heat.name.toUpperCase():'MODELED UTCI'
+ $('heat-key-low').textContent=removed?'':difference?'≤−4°C':'<26°C'
+ $('heat-key-mid').textContent=removed?'Cells removed':difference?'0°C':'32°C'
+ $('heat-key-high').textContent=removed?'':difference?'≥+4°C':'38°C+'
  document.documentElement.dataset.heat=String(Boolean(heat))
  $('twin-mode').disabled=Boolean(heat)
  $('short-metric').textContent=heat?' modeled mean UTCI':' estimated added shade'
@@ -178,12 +184,12 @@ function renderScene(){
  $('twin-area').textContent=heat?'See thermal results':study.noSun?'Not available':fmt(p.area)+' m²'
  $('short-mode').textContent=heat?heat.name:names[$('twin-mode').value]
  $('short-area').textContent=heat?p.mean.toFixed(1)+'°C':study.noSun?'—':fmt(p.area)+' m²'
- $('short-sites').textContent=fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
+ $('short-sites').textContent=heat?.loss?'Controlled experiment':fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
  $('twin-time').textContent=heat?'Thermal overlay uses controlled weather, not current station conditions.':current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  if(visualMode!=='photo')scene?.update(study,p,sun,heat?.thermal)
  else photo?.setPlan(p,study)
  const candidates=$('candidate-list');candidates.replaceChildren()
- if(!p.picks.length)candidates.append(el('li','No proposals in this plan.','hint'))
+ if(!p.picks.length)candidates.append(el('li',heat?.loss?'Canopy removal is a controlled experiment, not a planting plan.':'No proposals in this plan.','hint'))
  const seen=new Set()
  for(const [i,item] of p.picks.entries()){
   const fresh=item.covers.filter(n=>!seen.has(n));item.covers.forEach(n=>seen.add(n))
@@ -238,7 +244,11 @@ for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-l
  $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on;if(k==='crowns')$('crowns-legend').hidden=!on})
 }
 for(const id of ['orbit','top','park','street','skyline'])$(id).addEventListener('click',()=>{cameraMode=id;tourButton(false);if(visualMode==='photo')photo?.view(id);else scene?.view(id);for(const other of ['orbit','top','park','street','skyline'])$(other).setAttribute('aria-pressed',String(other===id))})
-for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>scene?.setLayer(checkbox.dataset.layer,checkbox.checked))
+function toggleLayer(key,on){
+ for(const node of document.querySelectorAll('[data-layer="'+key+'"],[data-dock-layer="'+key+'"]'))node.checked=on
+ scene?.setLayer(key,on)
+}
+for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>toggleLayer(checkbox.dataset.layer,checkbox.checked))
 $('export').addEventListener('click',()=>{
  if(!current||runDirty||current.study.noSun)return
  const mode=$('export-mode').value,{sun,params,plans}=current,p=plans[mode], [lon,lat]=dataset.origin
@@ -262,14 +272,20 @@ async function load(){
    row.append(name,el('td',fmt(s.sourceRows)),el('td',s.license));$('sources').append(row)
   }
   $('snapshot-date').textContent='Snapshot retrieved '+dataset.accessed+'. Counts are source records, not distinct buildings or active planting sites.'
-  env.init(dataset);$('run').disabled=false;run();if(page==='twin')showMode()
+  env.init(dataset);studio.init(dataset);$('run').disabled=false;run();if(page==='twin')showMode()
  }catch(error){
   console.error(error);$('loader').textContent='Could not load the city snapshot. Reload to retry.'
   $('summary').textContent='City snapshot unavailable. Reload to retry.'
   $('snapshot-date').textContent='City snapshot unavailable.'
  }
 }
+const studio=studioControls({
+ showInspector:setInspector,setStyle:on=>scene?.setHolo(on),setLayer:toggleLayer,
+ showLoss(){env.clear();if(visualMode==='photo'){visualMode='architecture';showMode()}else renderScene()},
+ focus:point=>scene?.focus(point),redraw:renderScene,
+})
 const env=environmentalControls(on=>{
+ if(on)studio.clear()
  if(on&&visualMode==='photo'){visualMode='architecture';showMode()}
  else renderScene()
 })

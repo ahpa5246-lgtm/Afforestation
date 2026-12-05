@@ -33,6 +33,49 @@
     <div class="hud mapkey" id="architecture-key" hidden><a href="https://data.melbourne.vic.gov.au/explore/dataset/2023-building-footprints/">City of Melbourne · 2023 dataset</a><span>Measured footprints and heights · inferred roofs and façades</span></div>
     <div id="photo-tools" class="hud photo-tools" aria-label="Photomesh tools"><button id="photo-shade" disabled aria-pressed="false">Shade overlay</button><button id="mesh-lines" disabled aria-pressed="false">Mesh edges</button><button id="pins-layer" disabled aria-pressed="true">Site pins</button><button id="crowns-layer" disabled aria-pressed="false">Canopy preview</button><button id="camera-tour" disabled aria-pressed="false">Flythrough</button></div>
     <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><span id="overlay-legend" hidden>Blue: modeled baseline shade · lime: new shade</span><span id="crowns-legend" hidden>Translucent crowns: modeled proposals, not observed trees</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
+    <div class="studio-dock" id="studio-dock" aria-label="City studio tools">
+     <nav class="studio-rail" aria-label="Studio tools">
+      <button type="button" data-dock-tab="layers" aria-label="Scene layers" aria-expanded="false" aria-controls="dock-layers" title="Scene layers"><span data-icon="layers-intersect"></span><small>Layers</small></button>
+      <button type="button" data-dock-tab="loss" aria-label="Canopy loss lab" aria-expanded="false" aria-controls="dock-loss" title="Canopy loss lab"><span data-icon="leaf"></span><small>Loss</small></button>
+      <button type="button" id="dock-plan" title="Open planting planner"><span data-icon="chart-bar"></span><small>Plan</small></button>
+      <button type="button" id="dock-observe" title="Open observed conditions"><span data-icon="compass"></span><small>Observe</small></button>
+     </nav>
+     <section class="studio-panel" id="dock-layers" aria-label="Scene layers" hidden>
+      <div class="studio-heading"><span>01 / SCENE</span><button class="tray-close" type="button" data-dock-close aria-label="Close layers">×</button><h2>Layers</h2></div>
+      <p>Choose the base scene and turn map layers on or off.</p>
+      <div class="studio-group"><b>BASE VIEW</b>
+       <button type="button" data-dock-view="architecture-mode" aria-pressed="true"><span data-icon="map-2"></span>City geometry</button>
+       <button type="button" data-dock-view="visual-mode" aria-pressed="false"><span data-icon="map-pin"></span>Photographic mesh</button>
+       <button type="button" data-dock-view="analysis-mode" aria-pressed="false"><span data-icon="sun"></span>Shade grid</button>
+      </div>
+      <div class="studio-group"><b>VISIBILITY &amp; STYLE</b>
+       <label><input type="checkbox" data-dock-layer="buildings" checked> Buildings</label>
+       <label><input type="checkbox" data-dock-layer="trees" checked> Tree inventory</label>
+       <label><input type="checkbox" data-dock-layer="canopy" checked> 2021 canopy in shade grid</label>
+       <button id="dock-holo" type="button" aria-pressed="false"><span data-icon="compass"></span>Holographic survey</button>
+       <small id="dock-layer-note">Survey colors are styling, not temperatures.</small>
+      </div>
+     </section>
+     <section class="studio-panel studio-lab" id="dock-loss" aria-label="Canopy loss lab" hidden>
+      <div class="studio-heading"><span>02 / COUNTERFACTUAL</span><button class="tray-close" type="button" data-dock-close aria-label="Close canopy lab">×</button><h2>Canopy loss lab</h2></div>
+      <p>Remove part of the 2021 mapped canopy and rerun the same weather over Carlton.</p>
+      <form id="loss-form">
+       <label for="loss-percent">Canopy removed <output id="loss-percent-label" for="loss-percent">30%</output></label><input id="loss-percent" type="range" min="0" max="100" step="5" value="30">
+       <label for="loss-pattern">Where to remove it</label><select id="loss-pattern"><option value="square">Near Argyle Square first</option><option value="east">Eastern edge first</option></select>
+       <label for="loss-weather">Fixed weather</label><select id="loss-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
+       <button id="loss-run" type="submit" class="button green" disabled>Simulate loss <span data-icon="arrow-up-right"></span></button>
+      </form>
+      <p id="loss-status" class="studio-status" role="status">Waiting for city data.</p>
+      <div id="loss-results" hidden>
+       <label for="loss-view">Map layer</label><select id="loss-view"><option value="delta">Change in heat stress</option><option value="before">2021 canopy baseline</option><option value="after">After canopy loss</option><option value="removed">Canopy removed</option></select>
+       <div class="loss-metrics" id="loss-metrics"></div>
+       <section class="loss-impact"><h3>Exposure on foot</h3><p id="loss-impact"></p><div id="loss-hotspots"></div></section>
+       <details class="loss-people"><summary>Who could be more affected?</summary><p>Older adults, young children, people with chronic conditions, and outdoor workers can be more vulnerable to extreme heat. The map identifies where walking exposure could change, not where these groups live.</p><p>No people, health cases, time spent outdoors, or indoor conditions are modeled. This is not a health prediction.</p><a href="https://www.health.vic.gov.au/environmental-health/extreme-heat-information-for-clinicians">Victoria Department of Health guidance</a></details>
+       <button id="loss-export" type="button" class="button outline">Export exposure grid</button>
+       <button id="loss-clear" type="button" class="button outline">Hide overlay</button>
+      </div>
+     </section>
+    </div>
     <div id="heat-key" class="hud heat-key" hidden><strong id="heat-map-title">MODELED UTCI</strong><div class="heat-scale"></div><span id="heat-key-low">&lt;26°C</span><span id="heat-key-mid">32°C</span><span id="heat-key-high">38°C+</span></div>
    </div>
    <aside id="decision-inspector" class="inspector" aria-labelledby="inspector-heading" hidden>

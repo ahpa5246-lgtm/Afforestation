@@ -66,3 +66,27 @@ html[data-heat="true"] #architecture-key{display:none}
 .plan-resource{display:grid;gap:5px;margin-bottom:6px}.plan-resource div{font-size:10px;color:#c1dce5}.plan-resource progress{width:100%;height:6px;display:block;accent-color:#76dec6}
 .heat-key[data-layer="delta"] .heat-scale{background:linear-gradient(90deg,#54d7ee,#344b58 50%,#f48b66)}
 .heat-key[data-layer="delta"]{min-width:178px}
+
+/* Narrow canvas tool rail with a Figma-style layer tree and contextual workbench. */
+.studio-dock{position:absolute;z-index:5;left:12px;top:58px;bottom:70px;display:flex;gap:8px;align-items:flex-start;max-width:calc(100% - 24px);pointer-events:none}
+.studio-rail,.studio-panel{pointer-events:auto;border:1px solid #31566b;background:#0a1726f5;border-radius:9px;box-shadow:0 14px 35px #03070ba0}
+.studio-rail{display:grid;gap:4px;padding:5px;flex:none}
+.studio-rail button{border:1px solid transparent;background:none;border-radius:5px;color:#b3cbd8;min-width:48px;min-height:47px;display:grid;place-items:center;padding:4px;gap:2px}
+.studio-rail button span{display:grid;place-items:center}.studio-rail button svg{width:17px;height:17px}
+.studio-rail button small{font:600 9px ui-monospace,monospace}.studio-rail button:hover,.studio-rail button[aria-expanded=true]{color:#b7fff9;background:#17364a;border-color:#3f7989}
+.studio-panel{width:228px;max-width:calc(100vw - 102px);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:12px;border-top:2px solid #59d8e2}
+.studio-lab{width:310px}.studio-heading{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 6px;border-bottom:1px solid #294656;padding-bottom:8px}
+.studio-heading>span{font:600 10px ui-monospace,monospace;letter-spacing:.1em;color:#76e0e8}.studio-heading h2{grid-column:1/-1;font-size:19px;margin:0}.studio-heading .tray-close{min-width:28px;min-height:27px;font-size:17px}
+.studio-panel p,.studio-panel small{font-size:11px;color:#bad1dd;line-height:1.45}.studio-panel p{margin:8px 0}
+.studio-group{display:grid;gap:4px;border-top:1px solid #26485a;padding:8px 0 4px}.studio-group b{font:11px ui-monospace,monospace;color:#8fb1c8}
+.studio-group button,.studio-group label,#loss-hotspots button{display:flex;align-items:center;gap:7px;text-align:start;border:1px solid #2c4d60;background:#102232;border-radius:4px;padding:6px;color:#e2f3fa;font-size:11px}
+.studio-group button[aria-pressed=true]{background:#1b4352;border-color:#6be0eb}.studio-group button:disabled,.studio-group label:has(input:disabled){opacity:.55}
+.studio-panel select{width:100%;min-width:0;background:#102638;border:1px solid #456f84;border-radius:4px;padding:5px;color:#e2f3fa}
+#loss-form{display:grid;gap:5px}#loss-form label,#loss-results>label{font-size:11px;font-weight:bold;color:#c0e0ee}#loss-percent-label{float:right;color:#84e9ef}#loss-percent{width:100%;accent-color:#6fe3e5;padding:0;margin:2px 0}
+#loss-form button{min-height:34px;justify-content:center;margin:4px 0}#loss-status{font:11px/1.45 ui-monospace,monospace;color:#96e7e1;border-left:2px solid #478894;padding-left:6px}
+.loss-metrics{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}.loss-metrics div{padding:6px;background:#162b3d;border-radius:4px}.loss-metrics strong,.loss-metrics small{display:block}.loss-metrics strong{font:700 15px ui-monospace,monospace}
+.loss-impact h3{font-size:13px;margin:8px 0 0}.loss-impact p{margin:5px 0}.loss-people{border-top:1px solid #334f64;font-size:12px;padding:6px 0}.loss-people summary{cursor:pointer;color:#c8edf1}.loss-people a{display:block;font-size:10px;color:#92ebee;margin-bottom:5px}
+#loss-hotspots{display:grid;gap:5px;padding-bottom:6px}#loss-hotspots button{justify-content:space-between}
+#loss-results>.button{min-height:29px;padding:4px 6px;margin-top:3px;font-size:10px}#heat-key[data-layer="removed"] .heat-scale{background:linear-gradient(90deg,#18312f,#f7b24f 60%,#f4b455)}
+#scene[data-holo=true]{background:radial-gradient(ellipse at 52% 36%,#142f40,#050a14 77%)}
+@media(max-width:700px){.studio-dock{top:82px;left:7px;bottom:77px;gap:5px}.studio-rail{padding:3px}.studio-rail button{min-height:41px;min-width:43px}.studio-panel{max-width:calc(100vw - 85px)}.studio-lab{width:280px}}

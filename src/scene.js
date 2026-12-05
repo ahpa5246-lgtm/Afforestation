@@ -113,7 +113,13 @@ export function createScene(el,data){
  })
  const detail=new T.BufferGeometry();detail.setAttribute('position',new T.Float32BufferAttribute(facade,3));buildingLayer.add(new T.LineSegments(detail,new T.LineBasicMaterial({color:'#344944',transparent:true,opacity:.65})))
  const cityLayer=new T.Group();cityLayer.visible=false;world.add(cityLayer)
- let architecture=false
+ const grid=new T.GridHelper(576,48,'#366f86','#244b61')
+ grid.position.y=.13;grid.material.transparent=true;grid.material.opacity=.58;grid.visible=false;world.add(grid)
+ const saved=new WeakMap()
+ const surveyShell=['#183348','#22475c','#285970','#32667c'].map(color=>flat(color,{side:T.DoubleSide}))
+ const surveyEdge=new T.LineBasicMaterial({color:'#6de5f8',transparent:true,opacity:.62})
+ const surveyGround=flat('#0c1d30'),surveyPlaza=flat('#163946'),surveyRoad=flat('#1b3247')
+ let architecture=false,holographic=false,masked=false
  function installArchitecture(city){
   const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[]
   const materials=['#bc9a79','#a0a8a6','#d6c5aa','#a77965','#c2b9a7']
@@ -202,12 +208,23 @@ export function createScene(el,data){
   }
   el.dataset.architectureFeatures=city.buildings.length
   el.dataset.slopedRoofs=sloped
+  syncLayers()
  }
  function syncLayers(){
   buildingLayer.visible=!architecture&&state.buildings
   cityLayer.visible=architecture&&state.buildings
-  if(streets)streets.material=architecture?asphalt:baseRoad
-  oldCanopy.visible=!architecture&&state.canopy
+  const holo=architecture&&holographic
+  grid.visible=holo
+  for(const node of [ground,m,...cityLayer.children]){
+   if(!node.material)continue
+   if(!saved.has(node))saved.set(node,node.material)
+   if(!holo){node.material=saved.get(node);continue}
+   node.material=node===ground?surveyGround:node===m?surveyPlaza:
+    node.isLineSegments?surveyEdge:surveyShell[(node.id%surveyShell.length)]
+  }
+  if(streets)streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
+  el.dataset.holo=String(holo)
+  oldCanopy.visible=!architecture&&state.canopy&&!masked
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed
   if(groupsByLayer.newShade)groupsByLayer.newShade.visible=!architecture
  }
@@ -233,8 +250,18 @@ export function createScene(el,data){
   crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns);return group
  }
  const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
- let result=null, last=null, frames=0, thermalGroup=null
+ let result=null, last=null, frames=0, thermalGroup=null, lostTrees=null
  function update(study,p,s,thermal=null){
+  if(lostTrees){
+   world.remove(lostTrees);lostTrees.traverse(o=>{if(o.isMesh)o.material.dispose()});lostTrees=null
+  }
+  masked=Boolean(thermal?.losses?.length)
+  if(masked){
+   const removed=new Set(thermal.losses.map(a=>a.join(',')))
+   lostTrees=trees(data.trees.filter(t=>!removed.has(t.p.map(x=>Math.round(x/2)*2).join(','))),false)
+   lostTrees.visible=state.trees;world.add(lostTrees)
+  }
+  groupsByLayer.trees=lostTrees||forest;forest.visible=!masked&&state.trees
   if(thermalGroup){world.remove(thermalGroup);thermalGroup.geometry.dispose();thermalGroup.material.dispose();thermalGroup=null}
   if(result){world.remove(result);result.traverse(o=>{if(o.isMesh){if(o.geometry!==treeGeom&&o.geometry!==trunkGeom)o.geometry.dispose();o.material.dispose()}})}
   result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
@@ -249,7 +276,7 @@ export function createScene(el,data){
    thermalGroup=new T.InstancedMesh(geometry,flat('#ffffff',{transparent:true,opacity:.83,depthWrite:false}),thermal.points.length)
    thermal.points.forEach(([x,z],i)=>{
     const v=thermal.grid[i], bounded=(v,a,b)=>T.MathUtils.clamp((v-a)/(b-a),0,1)
-    const c=thermal.kind==='delta'?neutral.clone().lerp(v<0?less:more,bounded(Math.abs(v),0,4)):v<26?cold.clone().lerp(mild,bounded(v,20,26)):v<32?mild.clone().lerp(hot,bounded(v,26,32)):hot.clone().lerp(severe,bounded(v,32,38))
+    const c=thermal.kind==='removed'?new T.Color('#f6b852'):thermal.kind==='delta'?neutral.clone().lerp(v<0?less:more,bounded(Math.abs(v),0,4)):v<26?cold.clone().lerp(mild,bounded(v,20,26)):v<32?mild.clone().lerp(hot,bounded(v,26,32)):hot.clone().lerp(severe,bounded(v,32,38))
     dummy.position.set(x,.58,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();thermalGroup.setMatrixAt(i,dummy.matrix);thermalGroup.setColorAt(i,c)
    })
    thermalGroup.renderOrder=3;world.add(thermalGroup)
@@ -301,5 +328,5 @@ export function createScene(el,data){
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
- return {update,view,focus,installArchitecture,setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
+ return {update,view,focus,installArchitecture,setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
 }

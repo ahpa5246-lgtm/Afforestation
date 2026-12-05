@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from observations import Monitor
 from thermal import ROOT, answer
 from strategy import strategy
+from canopy_loss import experiment
 
 MONITOR = Monitor()
 MODEL = BoundedSemaphore(1)
@@ -40,7 +41,7 @@ class Service(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
-        if route not in ("/api/thermal", "/api/strategy"):
+        if route not in ("/api/thermal", "/api/strategy", "/api/canopy-loss"):
             return self.reply(404, {"error": "Unknown endpoint"})
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "Expected application/json"})
@@ -59,6 +60,8 @@ class Service(SimpleHTTPRequestHandler):
         try:
             if route == "/api/thermal":
                 r = answer(body["case"], body.get("budget"), body.get("water"), body.get("proposals"))
+            elif route == "/api/canopy-loss":
+                r = experiment(body.get("case"), body.get("percent"), body.get("pattern"))
             else:
                 r = strategy(body.get("budget"), body.get("water"), body.get("profile"),
                              body.get("focus"), body.get("proposals"))
