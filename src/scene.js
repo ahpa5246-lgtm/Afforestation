@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cell,plot} from './model.js'
 import {roofFor} from './roof.js'
-import {streetscape,detailedForest,grassDetail} from './street-detail.js'
+import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
 const solid=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.88,...extra})
@@ -84,12 +84,17 @@ export function createScene(el,data){
  function installStreet(){
   if(street)return
   street=streetscape();street.group.visible=false;world.add(street.group)
-  refinedForest=detailedForest(data.trees);refinedForest.visible=false;world.add(refinedForest)
+  const unmatched=new Set(roadInventory.carriagewayConflicts)
+  refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)))
+  refinedForest.visible=false;world.add(refinedForest)
   architectGrass=solid('#76965b',{map:grassDetail()})
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
   el.dataset.streetTrees=data.trees.length
+  el.dataset.roadRecords=roadInventory.records
+  el.dataset.medianTrees=roadInventory.medianTrees.length
+  el.dataset.unmatchedRoadTrees=roadInventory.carriagewayConflicts.length
  }
  const oldCanopy=new T.Group();world.add(oldCanopy);groupsByLayer.canopy=oldCanopy
  layer(oldCanopy,data.canopy.map(b=>polygon(b.rings,.39)),solid('#73935e',{transparent:true,opacity:.57,depthWrite:false}))
@@ -281,7 +286,10 @@ export function createScene(el,data){
     node.isLineSegments?surveyEdge:surveyShell[(node.id%surveyShell.length)]
   }
   m.material=holo?surveyPlaza:architecture&&architectGrass?architectGrass:saved.get(m)
-  if(streets)streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
+  if(streets){
+   streets.visible=!architecture||holo||!street
+   streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
+  }
   el.dataset.holo=String(holo)
   oldCanopy.visible=!architecture&&state.canopy&&!masked
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed

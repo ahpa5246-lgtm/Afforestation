@@ -19,3 +19,24 @@ canopy hydraulics. Distant trees use simpler instanced geometry. Cameras
 No visual detail enters SOLWEIG, the canopy-change experiment, the neural
 preview, the shade solver or exported geometry. Photomesh still shows the
 separate municipal photographic survey and is not replaced by these estimates.
+
+## Road/median correction
+
+The previous architecture view painted the entire road reserve as asphalt.
+That made the genuine tree-lined median of Lygon Street look like traffic lanes
+containing trees. The City model now distinguishes carriageway, actual kerb
+polygons, gutters, footways, and gravel and paved medians using the City of
+Melbourne's [road-surface records](https://data.melbourne.vic.gov.au/explore/dataset/road-segments-with-surface-type/information/).
+The capture has 804 source records and a 336 × 336 m local boundary. Surfaces
+are clipped, grouped, and lightly simplified for display. Beyond that boundary
+the older, less detailed road reserve is an explicit visual fallback.
+
+58 inventoried trunks line up with mapped median surfaces within the capture.
+Eight inventory coordinates are more than a positional tolerance into a mapped
+carriageway and outside a mapped median or footway. Those eight trees are not
+drawn as trunks in the **City model**; their source records are retained
+unchanged, along with all analytical tree inputs. This does not infer whether a
+street tree was moved, whether a road changed, or which source is more recent.
+The renderer does not infer lane striping, carriageway widths outside the
+snapshot, or legal traffic directions. Rebuild this visual snapshot with the
+Shapely-enabled `scripts/fetch-road-surfaces.py`.

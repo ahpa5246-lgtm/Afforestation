@@ -1,6 +1,9 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import paths from '../eco/footpaths.json'
+import roads from '../data/carlton-road-surfaces.json'
+
+export const roadInventory=roads
 
 // This layer is deliberately display-only. The path outlines are municipal;
 // furniture, kerb profiles, surface treatments and crown form are illustrative.
@@ -116,26 +119,38 @@ function instances(root,geom,items,mat,shadow=false){
 }
 export function streetscape(){
  const group=new T.Group();group.name='Municipal footpaths and illustrative piazza'
- const sidewalk=[],parkPaths=[],kerbs=[],small=[],pieces=[],band=[]
+ const parkPaths=[],small=[],pieces=[],band=[]
  for(const rings of paths.polygons){
   const [a,b,c,d]=ringBounds(rings[0]), mid=[(a+b)/2,(c+d)/2]
   const isPlaza=rings===plazaPath
   const inPark=mid[0]>-44&&mid[0]<44&&mid[1]>-73&&mid[1]<27
-  if(isPlaza)continue
-  const y=inPark?.386:.291
-  ;(inPark?parkPaths:sidewalk).push(makePolygon(rings,y))
-  if(inPark)continue
-  const ring=rings[0]
-  for(let i=1;i<ring.length;i++){
-   const [x,z]=ring[i-1], [u,v]=ring[i], len=Math.hypot(u-x,v-z)
-   if(len<1.4||Math.hypot((x+u)/2,(z+v)/2)>155)continue
-   kerbs.push({p:[(x+u)/2,.265,(z+v)/2],s:[len+.018,.078,.12],q:[0,-Math.atan2(v-z,u-x),0]})
-  }
+  if(inPark&&!isPlaza)parkPaths.push(makePolygon(rings,.386))
  }
  const pave=paving()
- stitch(group,sidewalk,standard('#b5ada1',{map:pave}))
+ const asphalt=displayTexture((ctx,s)=>{
+  ctx.fillStyle='#b9b6ae';ctx.fillRect(0,0,s,s)
+  for(let i=0;i<7300;i++){
+   ctx.fillStyle=i%3?'rgba(45,39,34,.21)':'rgba(241,231,210,.19)'
+   ctx.fillRect(seedFloat(i*13)*s,seedFloat(i*29)*s,1,1)
+  }
+ });asphalt.repeat.set(.38,.38)
+ const y={carriageway:.231,gutter:.236,medianGravel:.273,medianPaved:.278,footway:.284}
+ for(const key of Object.keys(y)){
+  const colors={carriageway:'#545452',gutter:'#818077',medianGravel:'#9e845f',medianPaved:'#a59d8f',footway:'#b5ada1',kerb:'#b6b1a2'}
+  const maps={carriageway:asphalt,medianGravel:asphalt,footway:pave}
+  stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
+   standard(colors[key],maps[key]?{map:maps[key]}:{}))
+ }
+ stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),standard('#6a6860',{map:asphalt}))
+ // Actual mapped kerb polygons get depth instead of placing kerbs along every pavement seam.
+ const borders=roads.surfaces.kerb.map(rings=>{
+  const draw=(p,r)=>{r.forEach(([x,z],i)=>i?p.lineTo(x,-z):p.moveTo(x,-z));p.closePath();return p}
+  const shape=draw(new T.Shape(),rings[0]);shape.holes=rings.slice(1).map(r=>draw(new T.Path(),r))
+  const g=new T.ExtrudeGeometry(shape,{depth:.056,bevelEnabled:false,steps:1,curveSegments:1})
+  g.rotateX(-Math.PI/2);g.translate(0,.245,0);return g
+ })
+ stitch(group,borders,standard('#b6b1a2'))
  stitch(group,parkPaths,standard('#beab91',{map:pave}))
- instances(group,box,kerbs,standard('#958477'))
  if(plazaPath){
   const [a,b,c,d]=ringBounds(plazaPath[0]),x=(a+b)/2,z=(c+d)/2
   stitch(group,[makePolygon(plazaPath,.392)],standard('#a65e49',{map:pave}))
@@ -157,7 +172,7 @@ export function streetscape(){
  stitch(group,band,standard('#dab286'))
  instances(group,box,pieces,standard('#e2b28a'))
  instances(group,box,small,standard('#ffffff'),true)
- return {group,polygons:paths.polygons.length,kerbs:kerbs.length,plaza:Boolean(plazaPath)}
+ return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath)}
 }
 function style(name){
  const s=(name||'').toLowerCase()
