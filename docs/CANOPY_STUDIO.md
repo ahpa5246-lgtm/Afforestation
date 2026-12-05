@@ -1,6 +1,6 @@
 # Canopy loss studio
 
-Use the same [review service](ENVIRONMENTAL_PILOT.md). Open the three-dimensional Command deck. The left rail opens four real tools: **Layers**, **Loss**, **Plan** and **Observe**. Layers controls the canvas; Plan and Observe open their existing controls in the right Inspector. In the City geometry view, **Holographic survey** applies a dark grid and cyan building outlines to the existing geometry. It does not recolor heat values or change the simulator.
+Use the same [review service](ENVIRONMENTAL_PILOT.md). Open the three-dimensional Command deck. The left rail opens three tools: **Layers**, **Analyze** and **Observe**. Layers controls the canvas; Analyze opens the shared tray containing Canopy loss, and Observe opens station observations separately. In the City geometry view, **Holographic survey** applies a dark grid and cyan building outlines to the existing geometry. It does not recolor heat values or change the simulator.
 
 Design references: [Figma's left sidebar](https://help.figma.com/hc/en-us/articles/360039831974-Explore-the-navigation-bar-and-left-sidebar) for the tool rail and structured layer visibility; [ArcGIS Urban](https://doc.esri.com/en/arcgis-urban/latest/get-started/get-started-what-is-urban.html) for the 3D scenario and indicators; Japan's [PLATEAU VIEW](https://www.mlit.go.jp/plateau/en/) for thematic overlays directly on city models. Original app styles and code; no source images are bundled. Holographic survey is optional and distinct from photogrammetry.
 

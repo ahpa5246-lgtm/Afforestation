@@ -6,22 +6,21 @@
  <a class="brand" href="#overview"><span class="seal" data-icon="leaf"></span><span>Verdant<span class="brand-iq">IQ</span><small>MELBOURNE OPERATIONS</small></span></a>
  <nav aria-label="Main navigation">
  <a href="#overview" data-route="overview"><span data-icon="compass"></span>Briefing</a>
- <a href="#twin" data-route="twin"><span data-icon="map-2"></span>Command deck</a>
- <a href="#plans" data-route="plans"><span data-icon="chart-bar"></span>Scenario engine</a>
+ <a href="#twin" data-route="twin"><span data-icon="map-2"></span>City workspace</a>
  <a href="#evidence" data-route="evidence"><span data-icon="shield-check"></span>Evidence</a>
  </nav>
  <span class="location"><span data-icon="map-pin"></span> Carlton, Melbourne</span>
 </header>
 <main id="workspace" tabindex="-1">
  <section data-page="overview" aria-labelledby="overview-title">
-  <div class="page-head"><div><span class="kicker">MISSION BRIEF / CARLTON 01</span><h1 id="overview-title">Urban shade operations<span>.</span></h1><p>Compare interventions in a real district without confusing photographs, scenarios, or field observations.</p></div><a class="button green" href="#twin">Open command deck</a></div>
+  <div class="page-head"><div><span class="kicker">MISSION BRIEF / CARLTON 01</span><h1 id="overview-title">Carlton environmental planning<span>.</span></h1><p>Compare interventions in a real district without confusing photographs, scenarios, or field observations.</p></div><a class="button green" href="#twin">Open city workspace</a></div>
   <section class="overview-strip" aria-label="Verified data sources"><div><span class="kicker">THE PILOT</span><h2>Argyle Square</h2><p>One neighborhood in Carlton, Melbourne.</p></div><div><strong id="hero-trees">—</strong><span>Tree records</span></div><div><strong id="hero-buildings">—</strong><span>Building footprint records</span></div><div><strong id="hero-layers">—</strong><span>Municipal data layers</span></div></section>
-  <div class="start-grid"><a href="#twin"><span data-icon="map-2"></span><h3>Explore the district</h3><p>Find existing canopy and proposed trees in an interactive 3D reconstruction.</p></a><a href="#plans"><span data-icon="chart-bar"></span><h3>Compare planting plans</h3><p>Set the cost and water caps, then see which plan adds more modeled shade.</p></a><a href="#evidence"><span data-icon="shield-check"></span><h3>Check the evidence</h3><p>Inspect where the data came from and what would still need a field survey.</p></a></div>
+  <div class="start-grid"><a href="#twin"><span data-icon="map-2"></span><h3>Explore the district</h3><p>Find existing canopy and proposed trees in an interactive 3D reconstruction.</p></a><a href="#twin" data-open-task="planting"><span data-icon="chart-bar"></span><h3>Compare planting plans</h3><p>Test heat relief and irrigation trade-offs in two controlled weather scenarios.</p></a><a href="#evidence"><span data-icon="shield-check"></span><h3>Check the evidence</h3><p>Inspect where the data came from and what would still need a field survey.</p></a></div>
  </section>
  <section data-page="twin" aria-labelledby="twin-title" hidden>
   <div class="mission-head">
    <div class="workspace-title"><h1 id="twin-title">Carlton <span>·</span> Melbourne</h1><p>Argyle Square study area</p></div>
-   <div class="mission-meta"><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Shade analysis</button></div><button id="inspector-toggle" class="button outline" aria-expanded="false" aria-controls="decision-inspector"><span data-icon="layers-intersect"></span> Inspector</button></div>
+   <div class="mission-meta"><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Analysis grid</button></div></div>
   </div>
   <div class="twin-grid">
    <div class="mission-stage">
@@ -36,65 +35,48 @@
     <div class="studio-dock" id="studio-dock" aria-label="City studio tools">
      <nav class="studio-rail" aria-label="Studio tools">
       <button type="button" data-dock-tab="layers" aria-label="Scene layers" aria-expanded="false" aria-controls="dock-layers" title="Scene layers"><span data-icon="layers-intersect"></span><small>Layers</small></button>
-      <button type="button" data-dock-tab="loss" aria-label="Canopy loss lab" aria-expanded="false" aria-controls="dock-loss" title="Canopy loss lab"><span data-icon="leaf"></span><small>Loss</small></button>
-      <button type="button" id="dock-plan" title="Open planting planner"><span data-icon="chart-bar"></span><small>Plan</small></button>
-      <button type="button" id="dock-observe" title="Open observed conditions"><span data-icon="compass"></span><small>Observe</small></button>
+      <button type="button" id="inspector-toggle" aria-expanded="false" aria-controls="decision-inspector" title="Analyze"><span data-icon="chart-bar"></span><small>Analyze</small></button>
+      <button type="button" id="dock-observe" aria-expanded="false" aria-controls="decision-inspector" title="Observed conditions"><span data-icon="compass"></span><small>Observe</small></button>
      </nav>
      <section class="studio-panel" id="dock-layers" aria-label="Scene layers" hidden>
       <div class="studio-heading"><span>01 / SCENE</span><button class="tray-close" type="button" data-dock-close aria-label="Close layers">×</button><h2>Layers</h2></div>
-      <p>Choose the base scene and turn map layers on or off.</p>
-      <div class="studio-group"><b>BASE VIEW</b>
-       <button type="button" data-dock-view="architecture-mode" aria-pressed="true"><span data-icon="map-2"></span>City geometry</button>
-       <button type="button" data-dock-view="visual-mode" aria-pressed="false"><span data-icon="map-pin"></span>Photographic mesh</button>
-       <button type="button" data-dock-view="analysis-mode" aria-pressed="false"><span data-icon="sun"></span>Shade grid</button>
-      </div>
+      <p>Show or hide layers in the current view. Choose the base view above the map.</p>
       <div class="studio-group"><b>VISIBILITY &amp; STYLE</b>
-       <label><input type="checkbox" data-dock-layer="buildings" checked> Buildings</label>
-       <label><input type="checkbox" data-dock-layer="trees" checked> Tree inventory</label>
-       <label><input type="checkbox" data-dock-layer="canopy" checked> 2021 canopy in shade grid</label>
+       <label><input type="checkbox" data-layer="buildings" checked> Buildings</label>
+       <label><input type="checkbox" data-layer="trees" checked> Existing trees</label>
+       <label><input type="checkbox" data-layer="canopy" checked> 2021 canopy</label>
        <button id="dock-holo" type="button" aria-pressed="false"><span data-icon="compass"></span>Holographic survey</button>
+       <button id="dock-photo" type="button" hidden><span data-icon="map-pin"></span>Photomesh settings</button>
        <small id="dock-layer-note">Survey colors are styling, not temperatures.</small>
-      </div>
-     </section>
-     <section class="studio-panel studio-lab" id="dock-loss" aria-label="Canopy loss lab" hidden>
-      <div class="studio-heading"><span>02 / COUNTERFACTUAL</span><button class="tray-close" type="button" data-dock-close aria-label="Close canopy lab">×</button><h2>Canopy loss lab</h2></div>
-      <p>Remove part of the 2021 mapped canopy and rerun the same weather over Carlton.</p>
-      <form id="loss-form">
-       <label for="loss-percent">Canopy removed <output id="loss-percent-label" for="loss-percent">30%</output></label><input id="loss-percent" type="range" min="0" max="100" step="5" value="30">
-       <label for="loss-pattern">Where to remove it</label><select id="loss-pattern"><option value="square">Near Argyle Square first</option><option value="east">Eastern edge first</option></select>
-       <label for="loss-weather">Fixed weather</label><select id="loss-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
-       <button id="loss-run" type="submit" class="button green" disabled>Simulate loss <span data-icon="arrow-up-right"></span></button>
-      </form>
-      <p id="loss-status" class="studio-status" role="status">Waiting for city data.</p>
-      <div id="loss-results" hidden>
-       <label for="loss-view">Map layer</label><select id="loss-view"><option value="delta">Change in heat stress</option><option value="before">2021 canopy baseline</option><option value="after">After canopy loss</option><option value="removed">Canopy removed</option></select>
-       <div class="loss-metrics" id="loss-metrics"></div>
-       <section class="loss-impact"><h3>Exposure on foot</h3><p id="loss-impact"></p><div id="loss-hotspots"></div></section>
-       <details class="loss-people"><summary>Who could be more affected?</summary><p>Older adults, young children, people with chronic conditions, and outdoor workers can be more vulnerable to extreme heat. The map identifies where walking exposure could change, not where these groups live.</p><p>No people, health cases, time spent outdoors, or indoor conditions are modeled. This is not a health prediction.</p><a href="https://www.health.vic.gov.au/environmental-health/extreme-heat-information-for-clinicians">Victoria Department of Health guidance</a></details>
-       <button id="loss-export" type="button" class="button outline">Export exposure grid</button>
-       <button id="loss-clear" type="button" class="button outline">Hide overlay</button>
       </div>
      </section>
     </div>
     <div id="heat-key" class="hud heat-key" hidden><strong id="heat-map-title">MODELED UTCI</strong><div class="heat-scale"></div><span id="heat-key-low">&lt;26°C</span><span id="heat-key-mid">32°C</span><span id="heat-key-high">38°C+</span></div>
    </div>
    <aside id="decision-inspector" class="inspector" aria-labelledby="inspector-heading" hidden>
-    <div class="inspector-head"><h2 id="inspector-heading">Planting plan</h2><button id="inspector-close" class="tray-close" type="button" aria-label="Close inspector">×</button></div><p id="mesh-state" class="feed-status" role="status">Connecting to the municipal feed</p><div id="visual-guide" class="hint">Photogrammetry shows the city as captured. Switch to Shade analysis for the calculated grid and layer controls.</div>
+    <div class="inspector-head"><h2 id="inspector-heading">Analyze Carlton</h2><button id="inspector-close" class="tray-close" type="button" aria-label="Close inspector">×</button></div>
+    <p id="workspace-map-context" class="map-context"><b>On map</b> <span id="inspector-map-name">Existing district</span></p>
+    <div id="tool-picker" class="task-picker" aria-label="Choose an analysis">
+     <button type="button" data-task="planting" aria-pressed="false"><span data-icon="leaf"></span><strong>Plan planting</strong><small>Budget, water and heat relief</small></button>
+     <button type="button" data-task="loss" aria-pressed="false"><span data-icon="sun"></span><strong>Canopy loss</strong><small>What changes if trees are lost?</small></button>
+     <button type="button" data-task="shade" aria-pressed="false"><span data-icon="map-2"></span><strong>Compare shade</strong><small>Daylight and candidate layouts</small></button>
+    </div>
+    <p id="task-start" class="hint">Choose an analysis to configure it. Current observations are separate in Observe.</p>
+    <p id="task-service" class="service-note" role="status" hidden>This copy has no connection to the review service. The city and solar shade still work. <a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/ENVIRONMENTAL_PILOT.md">Start the review service</a> for thermal runs and observations.</p>
+    <section data-task-panel="photo" class="task-panel" hidden><p id="mesh-state" class="feed-status" role="status">Connecting to the municipal feed</p><div id="visual-guide" class="hint">Photogrammetry shows the city as captured. Switch to Analysis grid for the simplified geometry and shade layers.</div>
     <div id="photo-quality-row" class="quality-row"><label for="photo-quality">City detail</label><select id="photo-quality"><option value="balanced">Balanced</option><option value="detail">Fine detail</option><option value="ultra">Ultra (high bandwidth)</option></select><small>Fine and Ultra stream sharper source tiles when available.</small><label for="cinema-grade">Presentation</label><select id="cinema-grade"><option value="survey">Survey</option><option value="golden">Golden film</option><option value="blueprint">Cyan blueprint</option></select><small>Stylized view only. Grading pauses while the shade overlay is on.</small></div>
-    <fieldset class="toggles" id="analysis-layers" hidden><legend>Toggle analytical layers</legend>
-    <label><input type="checkbox" data-layer="buildings" checked> Buildings</label><label><input type="checkbox" data-layer="trees" checked> Existing trees</label><label><input type="checkbox" data-layer="canopy" checked> Historic canopy</label><label><input type="checkbox" data-layer="observed" checked> Modeled existing shade</label><label><input type="checkbox" data-layer="proposal" checked> New trees and shade</label>
-    </fieldset>
+    </section>
     <section class="env-console" aria-label="Environmental controls">
-     <details class="env-drawer" id="env-weather"><summary>Observed conditions <span id="env-feed-tag">OPEN TO CHECK</span></summary>
+     <section class="env-drawer task-panel" id="env-weather" data-task-panel="observe" hidden><h3 class="task-title">Station readings <span id="env-feed-tag">OPEN TO CHECK</span></h3>
       <dl class="env-readings"><div><dt>Municipal PM₂.₅</dt><dd id="env-air">—</dd><small id="env-air-meta"></small></div>
       <div><dt>Station weather</dt><dd id="env-bom">—</dd><small id="env-bom-meta"></small></div></dl>
       <p id="env-alert" class="hint" role="status"></p>
       <a href="https://www.epa.vic.gov.au/check-air-and-water-quality?type=air">EPA AirWatch and official alerts</a>
       <small>Station readings are not a street-level map. Not used as simulation forcing.</small>
-     </details>
-     <details class="env-drawer" id="env-thermal"><summary>Resilience planner <span>ARGYLE PILOT</span></summary>
+     </section>
+     <section class="env-drawer task-panel" id="env-thermal" data-task-panel="planting" hidden aria-label="Planting experiment">
       <form id="heat-form" class="heat-form">
-       <div class="plan-intro"><span>DECISION STUDIO / 01</span><strong>Plan for two weather presets</strong><p>Compare the same planting under two conditions. The map shows your selected scenario.</p></div>
+       <div class="plan-intro"><span>DECISION STUDIO / 01</span><strong>Plan for two weather presets</strong><p>Compare the same planting under two conditions. The selected weather changes the map, not the two-case recommendation.</p></div>
        <label for="heat-weather">Map weather</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
        <p id="heat-forcing" class="hint"></p>
        <div class="heat-caps"><label for="heat-budget">Planting / AUD <input type="number" id="heat-budget" min="0" max="30000" value="8000" required></label>
@@ -115,12 +97,36 @@
        <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
       </div>
       <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Profiles are generic canopies. Irrigation is a resource constraint, not a cooling equation. Results are not field measurements or forecasts.</p></details>
-     </details>
+     </section>
     </section>
-    <span class="mini-label">Visible plan</span><select id="twin-mode" aria-label="Visible plan"><option value="existing">Existing district</option><option value="baseline">Uniform placement</option><option value="optimized" selected>Shade-aware plan</option><option id="exact-map-option" value="exact" disabled>Verified solver plan</option></select>
+     <section class="task-panel loss-task" id="dock-loss" data-task-panel="loss" aria-label="Canopy loss lab" hidden>
+      <h3 class="task-title">Canopy loss</h3>
+      <p>Remove part of the 2021 mapped canopy and rerun the same weather over Carlton.</p>
+      <form id="loss-form">
+       <label for="loss-percent">Canopy removed <output id="loss-percent-label" for="loss-percent">30%</output></label><input id="loss-percent" type="range" min="0" max="100" step="5" value="30">
+       <label for="loss-pattern">Where to remove it</label><select id="loss-pattern"><option value="square">Near Argyle Square first</option><option value="east">Eastern edge first</option></select>
+       <label for="loss-weather">Fixed weather</label><select id="loss-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
+       <button id="loss-run" type="submit" class="button green" disabled>Simulate loss <span data-icon="arrow-up-right"></span></button>
+      </form>
+      <p id="loss-status" class="studio-status" role="status">Waiting for city data.</p>
+      <div id="loss-results" hidden>
+       <label for="loss-view">Map layer</label><select id="loss-view"><option value="delta">Change in heat stress</option><option value="before">2021 canopy baseline</option><option value="after">After canopy loss</option><option value="removed">Canopy removed</option></select>
+       <div class="loss-metrics" id="loss-metrics"></div>
+       <section class="loss-impact"><h3>Exposure on foot</h3><p id="loss-impact"></p><div id="loss-hotspots"></div></section>
+       <details class="loss-people"><summary>Who could be more affected?</summary><p>Older adults, young children, people with chronic conditions, and outdoor workers can be more vulnerable to extreme heat. The map identifies where walking exposure could change, not where these groups live.</p><p>No people, health cases, time spent outdoors, or indoor conditions are modeled. This is not a health prediction.</p><a href="https://www.health.vic.gov.au/environmental-health/extreme-heat-information-for-clinicians">Victoria Department of Health guidance</a></details>
+       <button id="loss-export" type="button" class="button outline">Export exposure grid</button>
+       <button id="loss-clear" type="button" class="button outline">Hide overlay</button>
+      </div>
+     </section>
+    <section id="task-shade" data-task-panel="shade" class="task-panel" hidden>
+    <h3 class="task-title">Solar shade</h3><p class="hint">A geometric daylight comparison, not a heat or health model.</p>
+    <fieldset class="toggles" id="analysis-layers" hidden><legend>Toggle analytical layers</legend>
+    <label><input type="checkbox" data-layer="observed" checked> Modeled existing shade</label><label><input type="checkbox" data-layer="proposal" checked> New trees and shade</label>
+    </fieldset>
+    <span class="mini-label">Visible plan</span><select id="twin-mode" aria-label="Visible plan"><option value="existing">Existing district</option><option value="baseline">Uniform placement</option><option value="optimized">Shade-aware plan</option><option id="exact-map-option" value="exact" disabled>Verified solver plan</option></select>
     <dl class="quick"><div><dt>Solar elevation</dt><dd id="solar">—</dd></div><div><dt>Added shade</dt><dd id="twin-area">—</dd></div></dl>
     <p id="twin-time" class="hint">Waiting for the scenario calculation.</p>
-    <a class="button outline lab-link" href="#plans">Edit budget · time · water <span data-icon="arrow-up-right"></span></a>
+    <a class="button outline lab-link" href="#plans">Open shade comparison <span data-icon="arrow-up-right"></span></a>
     <div class="candidate-block"><h3>Candidate sites</h3><p class="hint">Select a proposal to locate it in the active city view.</p><ul id="candidate-list"></ul></div>
     <details class="trace-drawer"><summary>Calculation trace</summary>
   <nav class="trace" aria-label="Calculation trace">
@@ -130,15 +136,16 @@
    <a href="#evidence"><span>04 / VERIFY</span><strong>Evidence &amp; limits</strong><small>Field verification pending</small></a>
   </nav>
     </details>
+    </section>
    </aside>
    <div class="workspace-status" aria-label="Current scenario">
-    <span id="short-mode">Shade-aware plan</span><span><strong id="short-area">—</strong><span id="short-metric"> estimated added shade</span></span><span id="short-sites">—</span>
+    <span id="short-mode">Existing district</span><span id="short-results" hidden><strong id="short-area">—</strong><span id="short-metric"></span></span><span id="short-sites">Municipal snapshots</span><button class="workspace-reset" id="reset-analysis" type="button" hidden>Clear map result ×</button>
    </div>
   </div>
 
  </section>
  <section data-page="plans" aria-labelledby="plans-title" hidden>
-  <div class="page-head"><div><span class="kicker">SCENARIO WORKBENCH / 02</span><h1 id="plans-title">Planting lab<span>.</span></h1><p>Compare plans at the same date, time, budget and irrigation cap.</p></div><a class="button outline" href="#twin">See placements in 3D <span data-icon="arrow-up-right"></span></a></div>
+  <div class="page-head"><div><span class="kicker">SCENARIO WORKBENCH / 02</span><h1 id="plans-title">Solar shade comparison<span>.</span></h1><p>Compare geometric shade at the same date, time, budget and irrigation cap. This does not estimate heat stress.</p></div><a class="button outline" href="#twin" data-open-task="shade">See layouts on the map <span data-icon="arrow-up-right"></span></a></div>
   <div class="lab-grid"><form class="inspector form" id="controls">
    <div class="kicker"><span data-icon="sun"></span> CONSTRAINTS</div><h2>Set the conditions</h2>
    <label for="date">Study date <small>AEST · UTC+10</small></label><input id="date" required type="date" value="2026-01-21" min="2000-01-01" max="2099-12-31">
@@ -157,10 +164,10 @@
  </section>
  <section data-page="evidence" aria-labelledby="evidence-title" hidden>
   <div class="page-head"><div><span class="kicker">SOURCE LEDGER / 03</span><h1 id="evidence-title">Evidence<span>.</span></h1><p>What the city measured, what the model assumes, and what still needs a site visit.</p></div><a class="button outline" href="https://github.com/ahpa5246-lgtm/Afforestation">Source repository <span data-icon="git-branch"></span></a></div>
-  <div class="evidence-strip"><div><b>Observed inputs</b><p>Footprints, road corridors, tree inventory and historic canopy come from the city.</p></div><div><b>Modeled outputs</b><p>Solar angles, projected shade and candidate plans are estimates.</p></div><div><b>Not field-verified</b><p>No planting approval, site visit or measured cooling outcome.</p></div></div>
+  <div class="evidence-strip"><div><b>Observed inputs</b><p>Footprints, road corridors, tree inventory and historic canopy come from the city.</p></div><div><b>Modeled outputs</b><p>Solar shade, pedestrian heat stress and canopy-loss scenarios are modeled, not observed.</p></div><div><b>Not field-verified</b><p>No planting approval, site visit or measured cooling outcome.</p></div></div>
   <section class="audit" aria-labelledby="audit-title"><div class="kicker">REPRODUCED CHECKS / DEFAULT SNAPSHOT</div><h2 id="audit-title">Independent verification</h2><div class="audit-grid"><div><b>0.218°</b><span>Maximum solar elevation difference vs. NREL SPA, 40 Carlton timestamps</span></div><div><b>2,448 / 2,448</b><span>Archived records matched the four bounded municipal exports</span></div><div><b>596 m²</b><span>Exact grid optimum for the default modeled case; heuristic: 572 m²</span></div><div><b>544 m²</b><span>Shade-aware plan with Medium trees only; uniform Medium plan: 456 m²</span></div></div><p class="hint">An independent geometry check matched 250,040 off-boundary shade classifications in 120 controlled cases. That is not field accuracy or planting feasibility. See the verification report for fixtures and limits.</p></section>
   <div class="evidence-body"><section><h2>Dataset ledger</h2><div class="table-wrap"><table><thead><tr><th scope="col">City of Melbourne layer</th><th scope="col">Records</th><th scope="col">License</th></tr></thead><tbody id="sources"></tbody></table></div><p id="snapshot-date" class="hint"></p></section>
-  <section><h2>How to validate it</h2><ol class="method-list"><li><b>Check geometry and solar position.</b> Compare angle and direction against a reference model; measure shadow length from an object of known height.</li><li><b>Check the plan.</b> Verify budget, irrigation, spacing and non-overlapping shade counts. Compare against alternatives using the same candidate options.</li><li><b>Check the actual site.</b> Record reference shade points and timestamps; verify soil, utility clearances, ownership and planting approval before committing funds.</li></ol><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/VALIDATION_EXPANDED.md">Read the reproducible validation report</a></section></div>
+  <section><h2>How to validate it</h2><ol class="method-list"><li><b>Check geometry and solar position.</b> Compare angle and direction against a reference model; measure shadow length from an object of known height.</li><li><b>Check the plan.</b> Verify budget, irrigation, spacing and non-overlapping shade counts. Compare against alternatives using the same candidate options.</li><li><b>Check the actual site.</b> Record reference shade points and timestamps; verify soil, utility clearances, ownership and planting approval before committing funds.</li></ol><div class="evidence-links"><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/VALIDATION_EXPANDED.md">Shade verification</a><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/RESILIENCE_PLANNER.md">Thermal planning method</a><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/CANOPY_STUDIO.md">Canopy loss and exposure limits</a></div></section></div>
  </section>
 </main>
 <footer><span>VERDANTIQ / A GEOSPATIAL FIELD LAB</span><span>City of Melbourne open data · Modeling is not field validation</span></footer>

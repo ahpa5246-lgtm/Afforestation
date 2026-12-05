@@ -33,13 +33,85 @@ $('cinema-grade').addEventListener('change',()=>photo?.setGrade($('cinema-grade'
 $('photo-quality').value=matchMedia('(max-width: 700px)').matches?'balanced':'detail'
 $('photo-quality').addEventListener('change',()=>photo?.setQuality($('photo-quality').value))
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
+let workTool='start', lastAnalysis='start', focusReturn=null, pendingTool=null
+let renderQueued=false, serviceState=null, serviceRequest=null
+const analysisTools=new Set(['start','planting','loss','shade'])
+const titles={start:'Analyze Carlton',planting:'Analyze Carlton',loss:'Analyze Carlton',shade:'Analyze Carlton',
+ observe:'Observed conditions',photo:'Photomesh settings'}
+function requestRender(){
+ if(renderQueued)return
+ renderQueued=true;queueMicrotask(()=>{renderQueued=false;renderScene()})
+}
+function presenting(tool){return page==='twin'&&workTool===tool&&!$('decision-inspector').hidden}
+function serviceNote(){
+ const note=$('task-service')
+ note.hidden=!['planting','loss','observe'].includes(workTool)||serviceState!=='offline'
+}
+async function checkService(){
+ if(serviceRequest||serviceState==='online')return
+ serviceRequest=(async()=>{
+  try{
+   const url=new URL('api/capabilities',new URL(import.meta.env.BASE_URL,location.href))
+   const res=await fetch(url,{signal:AbortSignal.timeout(4500),cache:'no-store'})
+   const available=res.ok&&res.headers.get('content-type')?.includes('application/json')&&(await res.json()).solweig===true
+   serviceState=available?'online':'offline'
+  }catch{serviceState='offline'}
+  finally{serviceRequest=null;serviceNote()}
+ })()
+}
+function syncInspector(){
+ const open=!$('decision-inspector').hidden
+ $('inspector-toggle').setAttribute('aria-expanded',String(open&&analysisTools.has(workTool)))
+ $('dock-observe').setAttribute('aria-expanded',String(open&&workTool==='observe'))
+ $('dock-photo').setAttribute('aria-expanded',String(open&&workTool==='photo'))
+ $('inspector-heading').textContent=titles[workTool]
+ $('tool-picker').hidden=!analysisTools.has(workTool)
+ $('task-start').hidden=workTool!=='start'
+ for(const button of document.querySelectorAll('[data-task]'))button.setAttribute('aria-pressed',String(button.dataset.task===workTool))
+ for(const panel of document.querySelectorAll('[data-task-panel]')){
+  panel.hidden=panel.dataset.taskPanel!==workTool
+ }
+ env.observe(open&&workTool==='observe')
+ serviceNote()
+ if(open&&['planting','loss','observe'].includes(workTool))checkService()
+}
 function setInspector(open,restoreFocus=true){
  if(open)studio.close()
  $('decision-inspector').hidden=!open
- $('inspector-toggle').setAttribute('aria-expanded',String(open))
- if(restoreFocus)(open?$('inspector-close'):$('inspector-toggle')).focus()
+ syncInspector()
+ if(restoreFocus){
+  const target=open?$('inspector-close'):focusReturn
+  if(target?.getClientRects().length)target.focus()
+  else $('inspector-toggle').focus()
+ }
 }
-$('inspector-toggle').addEventListener('click',()=>setInspector($('decision-inspector').hidden))
+function openTool(tool,source,focus=true){
+ if(!titles[tool])return
+ workTool=tool
+ if(analysisTools.has(tool))lastAnalysis=tool
+ focusReturn=source?.getClientRects().length?source:$('inspector-toggle')
+ $('decision-inspector').scrollTop=0
+ setInspector(true,focus)
+}
+$('inspector-toggle').addEventListener('click',()=>{
+ if(presenting(workTool)&&analysisTools.has(workTool))setInspector(false)
+ else openTool(lastAnalysis,$('inspector-toggle'))
+})
+$('dock-observe').addEventListener('click',()=>{
+ if(presenting('observe'))setInspector(false)
+ else openTool('observe',$('dock-observe'))
+})
+$('dock-photo').addEventListener('click',()=>openTool('photo',$('inspector-toggle')))
+for(const node of document.querySelectorAll('[data-task]'))node.addEventListener('click',()=>{
+ workTool=node.dataset.task;lastAnalysis=workTool
+ $('decision-inspector').scrollTop=0
+ syncInspector();requestRender()
+})
+for(const node of document.querySelectorAll('[data-open-task]'))node.addEventListener('click',event=>{
+ event.preventDefault()
+ if(page==='twin')openTool(node.dataset.openTask,node)
+ else {pendingTool=node.dataset.openTask;location.hash='twin'}
+})
 $('inspector-close').addEventListener('click',()=>setInspector(false))
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&page==='twin'){if(studio.escape())e.preventDefault();else if(!$('decision-inspector').hidden){e.preventDefault();setInspector(false)}}
@@ -91,11 +163,17 @@ function switchPage(focus=false){
  document.querySelectorAll('[data-page]').forEach(v=>v.hidden=v.dataset.page!==page)
  document.querySelectorAll('[data-route]').forEach(a=>{if(a.dataset.route===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(focus){window.scrollTo(0,0);$('workspace').focus({preventScroll:true})}
- if(page==='twin'){if(dataset)showMode()}
+ if(page==='twin'){
+  if(dataset)showMode()
+  if(pendingTool){
+   const next=pendingTool;pendingTool=null
+   if(next==='shade'&&current&&!runDirty&&!current.study.noSun){env.clear();studio.clear();$('twin-mode').value=$('export-mode').value}
+   openTool(next,$('inspector-toggle'));requestRender()
+  }
+ }
  else {scene?.setActive(false);photo?.setActive(false);tourButton(false)}
 }
 addEventListener('hashchange',()=>switchPage(true))
-switchPage()
 async function startScene(){
  if(sceneTask)return sceneTask
  sceneTask=(async()=>{
@@ -112,7 +190,7 @@ async function startScene(){
 }
 function showMode(){
  const usePhoto=visualMode==='photo', useCity=visualMode==='architecture'
- $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · municipal geometry':'Shade analysis · calculated grid'
+ $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · municipal geometry':'Analysis grid · survey geometry'
  $('architecture-mode').setAttribute('aria-pressed',String(useCity))
  $('architecture-key').hidden=!useCity||!cityData
  $('mesh-state').hidden=!usePhoto
@@ -146,11 +224,13 @@ function showMode(){
   })()
  }else{
   photo?.setActive(false);tourButton(false);scene?.setActive(true)
-  $('loader').textContent=sceneError?'The 3D view needs WebGL 2. The Scenario engine still works.':useCity?(cityError?'City model unavailable. Try Shade analysis or Photomesh.':'Loading the municipal building model…'):'Loading the analytical grid…'
+  $('loader').textContent=sceneError?'The 3D view needs WebGL 2. Analyses and exports are still available.':useCity?(cityError?'City model unavailable. Try Analysis grid or Photomesh.':'Loading the municipal building model…'):'Loading the analytical grid…'
   $('loader').hidden=Boolean(scene)&&(!useCity||Boolean(cityData))
   if(!scene)startScene();else {scene.setArchitecture(useCity);scene.view(cameraMode)}
  }
+ if(workTool==='photo'&&!usePhoto&&!$('decision-inspector').hidden)setInspector(false,false)
  studio.sync(visualMode)
+ syncInspector()
  renderScene()
 }
 function syncStatus(){
@@ -160,15 +240,22 @@ function syncStatus(){
  node.textContent=status==='streaming'?'MUNICIPAL PHOTOMESH ACTIVE':status==='unavailable'?'PHOTOMESH NOT AVAILABLE':'AWAITING MUNICIPAL TILES'
  if(visualMode!=='photo')return
  $('loader').hidden=status==='streaming'
- $('loader').textContent=status==='unavailable'?'The municipal stream did not load. Shade analysis is still available.':'Loading real municipal mesh tiles and textures…'
+ $('loader').textContent=status==='unavailable'?'The municipal stream did not load. Try City model or Analysis grid.':'Loading real municipal mesh tiles and textures…'
 }
 $('architecture-mode').addEventListener('click',()=>{visualMode='architecture';if(dataset)showMode()})
 $('visual-mode').addEventListener('click',()=>{env.clear();studio.clear();visualMode='photo';if(dataset)showMode()})
 $('analysis-mode').addEventListener('click',()=>{visualMode='analysis';if(dataset)showMode()})
+const removedMode=heat=>heat?.thermal.kind==='removed'
 function renderScene(){
  if(!current||page!=='twin')return
- const heat=studio.scene()||env.scene()
- const {study,sun}=heat||current,p=heat?.plan??current.plans[$('twin-mode').value]
+ const heat=studio.scene()||env.scene(), shadeMode=$('twin-mode').value
+ const baseline=!heat&&shadeMode==='existing'
+ const {study,sun}=heat||current,p=heat?.plan??current.plans[shadeMode]
+ const title=heat?(heat.loss?heat.name:'Planting · '+heat.name):names[shadeMode]
+ const hasResult=Boolean(heat)||!baseline
+ $('inspector-map-name').textContent=title
+ $('reset-analysis').hidden=!hasResult
+ $('short-results').hidden=!hasResult||removedMode(heat)
  $('heat-key').hidden=!heat||visualMode==='photo'
  const difference=heat?.thermal.kind==='delta'
  const removed=heat?.thermal.kind==='removed'
@@ -178,13 +265,13 @@ function renderScene(){
  $('heat-key-mid').textContent=removed?'Cells removed':difference?'0°C':'32°C'
  $('heat-key-high').textContent=removed?'':difference?'≥+4°C':'38°C+'
  document.documentElement.dataset.heat=String(Boolean(heat))
- $('twin-mode').disabled=Boolean(heat)
+ $('twin-mode').disabled=false
  $('short-metric').textContent=heat?' modeled mean UTCI':' estimated added shade'
  $('solar').textContent=(sun.altitude*180/Math.PI).toFixed(1)+'°'
  $('twin-area').textContent=heat?'See thermal results':study.noSun?'Not available':fmt(p.area)+' m²'
- $('short-mode').textContent=heat?heat.name:names[$('twin-mode').value]
+ $('short-mode').textContent=title
  $('short-area').textContent=heat?p.mean.toFixed(1)+'°C':study.noSun?'—':fmt(p.area)+' m²'
- $('short-sites').textContent=heat?.loss?'Controlled experiment':fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
+ $('short-sites').textContent=baseline?'Municipal snapshots':heat?.loss?'Controlled experiment':runDirty&&!heat?'Last applied shade scenario':fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
  $('twin-time').textContent=heat?'Thermal overlay uses controlled weather, not current station conditions.':current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  if(visualMode!=='photo')scene?.update(study,p,sun,heat?.thermal)
  else photo?.setPlan(p,study)
@@ -233,13 +320,16 @@ function run(){
  const hadProof=Boolean(current.plans.exact)
  delete current.plans.exact
  proofControls()
- if(hadProof)display()
+ if(hadProof)display();else requestRender()
  $('export').disabled=true
  $('summary').textContent='Inputs changed. Showing the last applied scenario. Run comparison to update the results.'
  $('proof-status').textContent='Run comparison before proving or exporting the updated layout.'
 }))
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
-$('twin-mode').addEventListener('change',renderScene)
+$('twin-mode').addEventListener('change',()=>{env.clear();studio.clear();requestRender()})
+$('reset-analysis').addEventListener('click',()=>{
+ env.clear();studio.clear();$('twin-mode').value='existing';requestRender();$('inspector-toggle').focus()
+})
 for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins'],['crowns-layer','crowns']]){
  $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on;if(k==='crowns')$('crowns-legend').hidden=!on})
 }
@@ -280,13 +370,14 @@ async function load(){
  }
 }
 const studio=studioControls({
- showInspector:setInspector,setStyle:on=>scene?.setHolo(on),setLayer:toggleLayer,
- showLoss(){env.clear();if(visualMode==='photo'){visualMode='architecture';showMode()}else renderScene()},
- focus:point=>scene?.focus(point),redraw:renderScene,
+ showInspector:setInspector,setStyle:on=>scene?.setHolo(on),canPresent:()=>presenting('loss'),
+ showLoss(){env.clear();$('twin-mode').value='existing';if(visualMode==='photo'){visualMode='architecture';showMode()}else requestRender()},
+ focus:point=>scene?.focus(point),redraw:requestRender,
 })
 const env=environmentalControls(on=>{
- if(on)studio.clear()
+ if(on){studio.clear();$('twin-mode').value='existing'}
  if(on&&visualMode==='photo'){visualMode='architecture';showMode()}
- else renderScene()
-})
+ else requestRender()
+},()=>presenting('planting'))
+switchPage()
 load()

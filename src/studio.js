@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id)
 const fmt=new Intl.NumberFormat('en-AU')
 const signed=n=>(Math.abs(n)<.005?'0.00':(n>0?'+':'')+n.toFixed(2))
 const tabs=[...document.querySelectorAll('[data-dock-tab]')]
-const items=[...document.querySelectorAll('[data-dock-layer]')]
-export function studioControls({showInspector,setStyle,setLayer,showLoss,focus,redraw}) {
+const items=[...document.querySelectorAll('#dock-layers [data-layer]')]
+export function studioControls({showInspector,setStyle,showLoss,focus,redraw,canPresent}) {
  let snapshot=null, result=null, shown=false, abort=null, active=null, holo=false
  const form=$('loss-form'), status=$('loss-status'), resultNode=$('loss-results')
  const setTab=(id,restore=false)=>{
@@ -20,11 +20,6 @@ export function studioControls({showInspector,setStyle,setLayer,showLoss,focus,r
   showInspector(false,false);setTab(b.dataset.dockTab)
  })
  for(const b of document.querySelectorAll('[data-dock-close]'))b.addEventListener('click',()=>setTab(null,true))
- for(const [id,panel] of [['dock-plan','env-thermal'],['dock-observe','env-weather']]){
-  $(id).addEventListener('click',()=>{setTab(null);showInspector(true);$(panel).open=true;$(panel).querySelector('summary').focus()})
- }
- for(const b of document.querySelectorAll('[data-dock-view]'))b.addEventListener('click',()=>$(b.dataset.dockView).click())
- for(const node of items)node.addEventListener('change',()=>setLayer(node.dataset.dockLayer,node.checked))
  $('dock-holo').addEventListener('click',()=>{holo=!holo;$('dock-holo').setAttribute('aria-pressed',String(holo));setStyle(holo)})
  const format=m=>fmt.format(m)+' m²'
  function clear(){
@@ -51,7 +46,7 @@ export function studioControls({showInspector,setStyle,setLayer,showLoss,focus,r
   $('loss-hotspots').replaceChildren(...[[s,'Peek at the square'],[p,'Peek at the footpaths']].filter(([seg])=>seg.point).map(([seg,where])=>{
    const button=document.createElement('button')
    button.type='button';button.textContent=`${where} · peak ${signed(seg.peak)}°C ↗`
-   button.addEventListener('click',()=>{activate();focus(seg.point);if(matchMedia('(max-width: 700px)').matches)setTab(null)})
+   button.addEventListener('click',()=>{activate();focus(seg.point);if(matchMedia('(max-width: 700px)').matches)showInspector(false,false)})
    return button
   }))
  }
@@ -85,8 +80,12 @@ export function studioControls({showInspector,setStyle,setLayer,showLoss,focus,r
    if(abort!==controller)return
    result=body;resultNode.hidden=false
    status.textContent=body.percent===0?'0% removed · baseline and experiment are identical.':`${body.engine} · ${body.percent}% canopy loss · not a forecast.`
-   paint();activate()
-   if(matchMedia('(min-width: 701px)').matches)resultNode.scrollIntoView({block:'nearest'})
+   paint()
+   if(canPresent()){
+    activate()
+    const tray=$('decision-inspector')
+    tray.scrollTop+=Math.max(0,resultNode.getBoundingClientRect().top-tray.getBoundingClientRect().top-210)
+   }else $('loss-clear').textContent='Show overlay'
   }catch(error){if(abort===controller)status.textContent=controller.signal.aborted?'Simulation timed out. Try again shortly.':error.message}
   finally{clearTimeout(timer);if(abort===controller){abort=null;$('loss-run').disabled=false}}
  })
@@ -103,9 +102,9 @@ export function studioControls({showInspector,setStyle,setLayer,showLoss,focus,r
   active(){return shown},
   init(data){snapshot=data;$('loss-run').disabled=false;status.textContent='Pick a loss pattern and weather preset.'},
   sync(mode){
-   for(const b of document.querySelectorAll('[data-dock-view]'))b.setAttribute('aria-pressed',$(b.dataset.dockView).getAttribute('aria-pressed'))
-   for(const node of items)node.disabled=mode==='photo'||node.dataset.dockLayer==='canopy'&&mode!=='analysis'
+   for(const node of items)node.disabled=mode==='photo'||node.dataset.layer==='canopy'&&mode!=='analysis'
    $('dock-holo').disabled=mode!=='architecture'
+   $('dock-photo').hidden=mode!=='photo'
    $('dock-layer-note').textContent=mode==='photo'?'Use the Photomesh tools for this source.':'Holographic survey changes styling, not the analysis.'
   },
   scene(){
@@ -113,7 +112,7 @@ export function studioControls({showInspector,setStyle,setLayer,showLoss,focus,r
    const d=result,v=$('loss-view').value, mode=v==='delta'?'delta':v==='removed'?'removed':'absolute'
    const stat=v==='before'?d.before:d.after
    return {study:{points:[],shaded:[],noSun:false},sun:sunAt(snapshot.origin,d.forcing.date,d.forcing.hour),
-    plan:{picks:[],covered:new Set(),mean:stat.mean},name:v==='before'?'Canopy baseline':v==='removed'?'Removed canopy':'Canopy loss',
+    plan:{picks:[],covered:new Set(),mean:stat.mean},name:v==='before'?'Canopy baseline':v==='removed'?'Removed canopy':d.percent+'% canopy loss',
     thermal:{points:mode==='removed'?d.canopy.cells:d.points,grid:mode==='delta'?d.change:stat.grid,kind:mode,
       losses:v==='before'?null:d.canopy.cells},loss:true}
   }

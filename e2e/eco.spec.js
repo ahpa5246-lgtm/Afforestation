@@ -5,11 +5,10 @@ test.skip(!server,'Point ECO_URL to the running Python review API to execute liv
 
 test('thermal inspector runs the actual backend, changes the map and refuses a $2 plan',async({page})=>{
  await page.goto(server)
- await page.getByRole('button',{name:'Inspector'}).click()
- await page.locator('#env-weather > summary').click()
+ await page.locator('#dock-observe').click()
  await expect(page.locator('#env-feed-tag')).toHaveAttribute('data-state',/recent|stale|unavailable/,{timeout:50000})
- await page.locator('#env-weather > summary').click()
- await page.locator('#env-thermal > summary').click()
+ await page.locator('#inspector-toggle').click()
+ await page.locator('[data-task="planting"]').click()
  await page.locator('#top').click()
  await page.locator('#heat-weather').selectOption('warm')
  await page.locator('#heat-run').click()

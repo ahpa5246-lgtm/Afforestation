@@ -15,8 +15,8 @@ async function api(path, body, signal) {
  return data
 }
 
-export function environmentalControls(onScene) {
- let dataset=null, result=null, selected=false, pending=null, liveTimer
+export function environmentalControls(onScene,canPresent) {
+ let dataset=null, result=null, selected=false, pending=null, liveTimer, observing=false, feedRequest=null
  const heatForm=$('heat-form'), inputs=['heat-budget','heat-water','heat-profile','heat-focus']
  const setStatus=s=>$('heat-status').textContent=s
  const loadCase=()=>{
@@ -29,13 +29,13 @@ export function environmentalControls(onScene) {
   $('heat-clear').textContent='Show heat overlay'
   onScene(false)
  }
- function draw(){
+ function draw(show=true){
   const layout=$('heat-view').value, proposal=result?.model.result[layout]
   if(!proposal)return
   const weather=$('heat-weather').value, active={...proposal,...proposal.cases[weather]}
-  selected=true
-  $('heat-clear').textContent='Hide heat overlay'
-  onScene(true)
+  selected=show!==false
+  $('heat-clear').textContent=selected?'Hide heat overlay':'Show heat overlay'
+  if(selected)onScene(true)
   const base=result.model.result.existing.cases[weather], count=active.picks.length
   const stats=[
    [active.mean.toFixed(1)+'°C','Mean UTCI'],
@@ -131,9 +131,9 @@ export function environmentalControls(onScene) {
    const modelType={neural:'Neural model',linear:'Regularized linear model',geometry:'Geometry', 'not-needed':'No screening necessary'}[model.method]
    const verified=model.validation?.testMetrics[model.method]
    $('heat-trace').textContent=`${modelType}${model.screened?' screened '+model.screened+' candidate layouts':''}. SOLWEIG recalculated ${Object.keys(model.result).length} layouts in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
-   setStatus(model.best==='existing'?(Object.keys(model.result).length===1?model.why:'No tested layout improved both presets without worsening a heat metric.'):
+   setStatus(model.best==='existing'?(Object.keys(model.result).length===1?model.why:'No tested layout provided combined relief without worsening a metric in either preset.'):
     'SOLWEIG verified the comparison in both weather presets.')
-   draw()
+   draw(canPresent())
   }catch(error){
    if(pending===controller)setStatus(signal.aborted?'The model took too long. Try again once the current run has finished.':error.message)
   }finally{
@@ -143,7 +143,8 @@ export function environmentalControls(onScene) {
  })
  function refreshFeeds() {
   clearTimeout(liveTimer)
-  if(!$('env-weather').open)return
+  if(!observing)return
+  const request=new AbortController();feedRequest=request
   $('env-feed-tag').textContent='CHECKING'
   const paint=(state, air, weather)=>{
    const tag=$('env-feed-tag')
@@ -156,17 +157,24 @@ export function environmentalControls(onScene) {
     const [x,y]=air.coordinates
     sensorOffset=' · ≈'+(Math.hypot((x-lon)*111.32*Math.cos(lat*Math.PI/180),(y-lat)*111)).toFixed(1)+' km away'
    }
-   $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${dt.format(new Date(air.at))}. Municipal PM₂.₅ field; averaging interval not confirmed.`:'City of Melbourne municipal sensor feed'
+   $('env-air-meta').textContent=air?.at?`${air.name}${sensorOffset} · ${dt.format(new Date(air.at))} Melbourne time. Municipal PM₂.₅ field; averaging interval not confirmed.`:'City of Melbourne municipal sensor feed'
    $('env-bom').textContent=weather?.at?`${weather.temp}°C · ${weather.rh}% RH · ${weather.wind} km/h`:'Weather feed unavailable'
-   $('env-bom-meta').textContent=weather?.at?`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${dt.format(new Date(weather.at))}${weather.state==='recent'?'':' · stale'}`:'External source: Melbourne (Olympic Park)'
+   $('env-bom-meta').textContent=weather?.at?`Bureau of Meteorology · © Commonwealth of Australia · ${weather.name} · ${dt.format(new Date(weather.at))} Melbourne time${weather.state==='recent'?'':' · stale'}`:'External source: Melbourne (Olympic Park)'
    $('env-alert').textContent=state==='recent'?'Indicative sensor. Consult AirWatch for official categories and alerts.'
      :'Current air quality in Carlton is unverified. Follow official AirWatch; no alert inferred from missing or old data.'
   }
-  api('environment',null,AbortSignal.timeout(20000)).then(d=>paint(d.air.state,d.air,d.weather)).catch(()=>paint('unavailable'))
-    .finally(()=>{liveTimer=setTimeout(refreshFeeds,5*60*1000)})
+  api('environment',null,AbortSignal.any([request.signal,AbortSignal.timeout(20000)]))
+   .then(d=>{if(feedRequest===request)paint(d.air.state,d.air,d.weather)})
+   .catch(()=>{if(feedRequest===request)paint('unavailable')})
+   .finally(()=>{if(feedRequest===request){feedRequest=null;liveTimer=setTimeout(refreshFeeds,5*60*1000)}})
  }
- $('env-weather').addEventListener('toggle',refreshFeeds)
  return {
+  observe(on){
+   if(on===observing)return
+   observing=on
+   if(on)refreshFeeds()
+   else {const previous=feedRequest;feedRequest=null;previous?.abort();clearTimeout(liveTimer)}
+  },
   init(snapshot){dataset=snapshot;$('heat-run').disabled=false;setStatus('Compare the existing park with planting layouts under the chosen limits.')},
   clear,
   scene(){

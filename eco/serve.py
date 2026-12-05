@@ -32,7 +32,9 @@ class Service(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlsplit(self.path).path
-        if route == "/api/environment":
+        if route == "/api/capabilities":
+            self.reply(200, {"solweig": True, "observations": True})
+        elif route == "/api/environment":
             self.reply(200, MONITOR.read())
         elif route.startswith("/api/"):
             self.reply(404, {"error": "Unknown endpoint"})

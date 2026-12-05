@@ -1,6 +1,6 @@
 # Carlton resilience planner
 
-Open **Inspector → Resilience planner** after starting the [Python review service](ENVIRONMENTAL_PILOT.md). The original shade workspace continues to work on static hosting. This is one bounded Carlton study, not a service that predicts the climate or pollution of arbitrary cities.
+Open **Analyze → Plan planting** after starting the [Python review service](ENVIRONMENTAL_PILOT.md). The original shade workspace continues to work on static hosting. This is one bounded Carlton study, not a service that predicts the climate or pollution of arbitrary cities.
 
 ## How the recommendation works
 

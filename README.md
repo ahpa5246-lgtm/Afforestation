@@ -60,8 +60,10 @@ For static deployment and the post-publish smoke test, see the [release checklis
 
 ### Environmental pilot
 
-Open **Inspector → Resilience planner** to compare constrained plantings with SOLWEIG, and **Observed conditions** to check independent station data. The Python review service is required for these controls; the original shade workbench still works on static hosting. See [setup, data licenses and limits](docs/ENVIRONMENTAL_PILOT.md).
+Open **Analyze → Plan planting** to compare constrained plantings with SOLWEIG, and **Observed conditions** to check independent station data. The Python review service is required for these controls; the original shade workbench still works on static hosting. See [setup, data licenses and limits](docs/ENVIRONMENTAL_PILOT.md).
 
 The [resilience planner](docs/RESILIENCE_PLANNER.md) also compares plans across two controlled weather presets, checks a small learned shortlist with the physics model, and exports the decision to GeoJSON.
 
 The [canopy loss studio](docs/CANOPY_STUDIO.md) adds the scene tool rail, optional holographic city rendering, and controlled exposure comparisons under loss of historic canopy.
+
+For the current navigation, map reset, and static-mode behavior, see the [workspace audit](docs/WORKSPACE_AUDIT.md).
