@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test'
 
-test('park geometry actually animates and the Layers switch freezes it',async({page})=>{
- test.setTimeout(150000)
- await page.setViewportSize({width:960,height:650})
+test('default Orbit geometry actually animates and the Layers switch freezes it',async({page})=>{
+ test.setTimeout(180000)
+ await page.setViewportSize({width:820,height:570})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',e=>{if(e.type()==='error'&&/shader|webgl|three|GL_INVALID/i.test(e.text()))errors.push(e.text())})
@@ -16,8 +16,10 @@ test('park geometry actually animates and the Layers switch freezes it',async({p
  await page.goto('/')
  const scene=page.locator('#scene')
  const capture=()=>scene.locator('canvas').evaluate(el=>el.toDataURL('image/png'))
- await page.getByRole('button',{name:'Street',exact:true}).click()
+ await expect(scene).toHaveAttribute('data-camera','orbit')
  await expect(scene).toHaveAttribute('data-scene-motion','animated')
+ await expect(scene).toHaveAttribute('data-scenic-embers','84')
+ await expect(scene).toHaveAttribute('data-loose-grass','120')
  await expect(scene).toHaveAttribute('data-scenic-birds','3')
  expect(Number(await scene.getAttribute('data-grass-blades'))).toBeGreaterThan(4000)
  const a=await capture()

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {birdPose, windAt, grassLayout, motionMode, pointInSurface} from '../src/scene-motion.js'
+import {birdPose, windAt, grassLayout, motionMode, pointInSurface, emberPose, windTracer} from '../src/scene-motion.js'
 import {readFileSync} from 'node:fs'
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)))
 test('wind gusts are smooth, bounded, spatially coherent and anchored by a separate blade profile',()=>{
@@ -34,4 +34,29 @@ test('motion respects the view, analytical overlay, active tab and explicit swit
  assert.equal(motionMode({...base,enabled:false}),'still')
  for(const flags of [{architecture:false},{active:false},{holographic:true},{analytical:true},{camera:'top'}])
   assert.equal(motionMode({...base,...flags}),'off')
+})
+
+test('default Orbit supports scenic effects but the engineering map stays static',()=>{
+ const base={architecture:true,active:true,holographic:false,analytical:false,camera:'orbit',enabled:true}
+ assert.equal(motionMode(base),'animated')
+ assert.equal(motionMode({...base,camera:'top'}),'off')
+ assert.equal(motionMode({...base,enabled:false}),'still')
+})
+test('showcase wings clear the trees and sparks drift and fade without leaving the study area',()=>{
+ for(let i=0;i<3;i++)for(let t=0;t<=20;t+=.075){
+  const p=birdPose(t,i,true)
+  assert.ok(Math.abs(p.x)<42&&p.z>-65&&p.z<25&&p.y>13&&p.y<25)
+  const fresh=emberPose(t,0,i,2,true),old=emberPose(t,1.05,i,2,true)
+  assert.ok(fresh.alpha>old.alpha)
+  assert.ok(old.y>8&&Math.abs(old.x)<60)
+ }
+})
+test('wind ribbons and loose blades move downwind continuously and fade at wrap',()=>{
+ for(let i=0;i<30;i++){
+  const p=windTracer(4,i,'ribbon'),q=windTracer(4.01,i,'ribbon')
+  if(p.alpha>.4&&q.alpha>.4){assert.ok(q.x>p.x);assert.ok(q.z<p.z)}
+  assert.ok(p.alpha>=0&&p.alpha<=1&&p.y>0)
+  const leaf=windTracer(4,i,'leaf')
+  assert.ok(leaf.y>=.4&&leaf.y<4.5)
+ }
 })

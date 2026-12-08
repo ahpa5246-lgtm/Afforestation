@@ -172,7 +172,12 @@ export function streetscape(){
   register(stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
    standard(colors[key],maps[key]?{map:maps[key]}:{})),key)
  }
- register(stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),standard('#6a6860',{map:asphalt})),'outer')
+ const extendsBeyondTerrain=[new T.Vector3(1,0,0),new T.Vector3(-1,0,0),
+  new T.Vector3(0,0,1),new T.Vector3(0,0,-1)].map(normal=>new T.Plane(normal,282.49))
+ const outskirts=stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),
+  standard('#6a6860',{map:asphalt,clippingPlanes:extendsBeyondTerrain}))
+ register(outskirts,'outer')
+ if(outskirts)mapped[mapped.length-1][2].clippingPlanes=extendsBeyondTerrain
  // Actual mapped kerb polygons get depth instead of placing kerbs along every pavement seam.
  const borders=roads.surfaces.kerb.map(rings=>{
   const draw=(p,r)=>{r.forEach(([x,z],i)=>i?p.lineTo(x,-z):p.moveTo(x,-z));p.closePath();return p}

@@ -35,18 +35,49 @@ export function grassLayout(exclusions){
  }
  return blades
 }
-export function birdPose(t,i){
- const a=t*(.215+i*.018)+[1.84,2.12,2.39][i]
- const x=12-i*1.8+(19+i*2.4)*Math.sin(a)
- const z=-8-i*3+(17+i*1.3)*Math.sin(a*2+.1*i)
- const phase=(t+i*.19)%(3.8+i*.22)
+export function birdPose(t,i,aerial=false){
+ const a=t*(.215+i*.018)+(aerial?[.91,2.90,4.78]:[1.84,2.12,2.39])[i]
+ const rx=(aerial?26:19)+i*2.4, rz=(aerial?21:17)+i*1.3
+ const x=(aerial?5:12)-i*1.8+rx*Math.sin(a)
+ const z=-8-i*3+rz*Math.sin(a*2+.1*i)
+ const phase=((t+i*.19)%(3.8+i*.22)+(3.8+i*.22))%(3.8+i*.22)
  const glide=1-Math.min(1,Math.max(0,(phase-1.6)*2),Math.max(0,(3.7-phase)*2))
- return {x,y:5.4+i*.85+.6*Math.sin(2*a+i)+.35*Math.sin(3*a),z,
-  yaw:Math.atan2((19+i*2.4)*Math.cos(a),(34+i*2.6)*Math.cos(a*2+.1*i)),
-  bank:.26*Math.sin(a*2+.25),flap:Math.sin(tau*(3.3+i*.19)*t+i)*.72*glide,
-  fold:Math.cos(tau*(3.3+i*.19)*t+i)*.21*glide}
+ return {x,y:(aerial?15.8:5.4)+i*(aerial?2.1:.85)+(aerial?1.45:.6)*Math.sin(2*a+i)+.35*Math.sin(3*a),z,
+  yaw:Math.atan2(rx*Math.cos(a),2*rz*Math.cos(a*2+.1*i)),
+  bank:.26*Math.sin(a*2+.25),flap:Math.sin(tau*((aerial?1.45:3.3)+i*.19)*t+i)*.72*glide,
+  fold:Math.cos(tau*((aerial?1.45:3.3)+i*.19)*t+i)*.21*glide}
 }
 export function motionMode({architecture,holographic,active,camera,analytical,enabled}){
- if(!architecture||holographic||!active||analytical||!['park','street','lygon'].includes(camera))return 'off'
+ if(!architecture||holographic||!active||analytical||!['orbit','park','street','lygon'].includes(camera))return 'off'
  return enabled?'animated':'still'
+}
+
+const wrap=(n,count)=>((n%count)+count)%count
+export function emberPose(time,age,flier,k,aerial){
+ const p=birdPose(time-age,flier,aerial), n=flier*179+k*37
+ const gust=windAt(time-age,p.x,p.z)
+ const decay=Math.exp(-1.8*age), gain=(1-decay)/1.8
+ const right=(rnd(n+8)-.5)*(aerial?4:1.05)
+ const speed=(aerial?3:1.1)+gust*1.5
+ const back=(aerial?1.5:.22)+gain*(aerial?2.8:1.45)
+ return {
+  x:p.x-Math.sin(p.yaw)*back+Math.cos(p.yaw)*right*gain+speed*.86*age,
+  y:p.y+.15+gain*(rnd(n+10)-.35)*(aerial?2.05:1.45)-.5*(aerial?1.7:2.65)*age*age,
+  z:p.z-Math.cos(p.yaw)*back-Math.sin(p.yaw)*right*gain-speed*.51*age,
+  alpha:Math.max(0,1-age/(aerial?1.5:1.2))**1.8*(.55+.45*rnd(n+5)),
+  size:.64+.72*rnd(n+6)
+ }
+}
+export function windTracer(time,i,kind){
+ const n=i*79, leaf=kind==='leaf'
+ const x=-40+rnd(n+1)*70,z=-54+rnd(n+2)*73
+ const period=(leaf?2.4:5.6)+rnd(n+3)*(leaf?3:3.4)
+ const life=wrap(time+rnd(n+4)*period,period)/period
+ const age=life*period
+ const phase=age*1.45-n*.17
+ // Integral of a smooth background breeze plus an oscillating gust.
+ const dist=(leaf?1.8:3.3)*age+.78*(Math.cos(-n*.17)-Math.cos(phase))/1.45
+ const lift=(leaf?.64:2.2)*Math.sin(Math.PI*life)
+ return {x:x+.86*dist,y:(leaf?.44:.65)+lift+Math.sin(age*2.7+n)*lift*.27,z:z-.51*dist,
+  alpha:Math.sin(Math.PI*life)**2,life,phase:age*5.5+n}
 }

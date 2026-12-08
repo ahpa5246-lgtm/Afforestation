@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import paths from '../eco/footpaths.json'
 import {roadInventory} from './street-detail.js'
 import {birdPose,breezeExpression,grassLayout} from './scene-motion.js'
+import {atmosphere} from './scene-atmosphere.js'
 
 // Instanced vegetation moves in a common world wind while roots remain fixed.
 // The shadow cache and all analytical outputs deliberately remain static.
@@ -30,6 +31,22 @@ export function withWind(material,clock,kind){
   `)
  }
  material.customProgramCacheKey=()=>kind+'-carlton-wind-v1'
+ return material
+}
+export function grassGustMaterial(material,clock){
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.sceneGustTime=clock.time;shader.uniforms.sceneGustStrength=clock.strength
+  shader.vertexShader='varying vec2 scenePatch;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n scenePatch=position.xz;')
+  shader.fragmentShader='varying vec2 scenePatch; uniform float sceneGustTime; uniform float sceneGustStrength;\n'+
+   shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    float t=sceneGustTime,x=scenePatch.x,z=scenePatch.y;
+    float gust=${breezeExpression};
+    float gustMask=smoothstep(.44,.92,gust)*sceneGustStrength;
+    diffuseColor.rgb *= 1.0 + vec3(0.13,0.16,0.11)*gustMask;`)
+ }
+ material.customProgramCacheKey=()=> 'scene-gust-ground-v1'
  return material
 }
 function bladeGeometry(){
@@ -66,7 +83,8 @@ function parkGrass(clock){
  mesh.computeBoundingSphere();mesh.boundingSphere.radius+=.35;mesh.receiveShadow=true
  return mesh
 }
-const plumage=['#bc7837','#795138','#e8ba60','#dbce9e','#292d2b'].map(color=>new T.MeshStandardMaterial({color,roughness:.82}))
+const plumage=['#f69b29','#d06914','#ffda6a','#ffe49e','#ffae2b'].map((color,i)=>
+ new T.MeshStandardMaterial({color,roughness:.37,metalness:.18,emissive:color,emissiveIntensity:[.58,.33,1.55,2.6,1.05][i]}))
 function combine(parent,parts){
  for(let i=0;i<plumage.length;i++){
   const pieces=parts.filter(p=>p[0]===i).map(p=>p[1])
@@ -81,29 +99,30 @@ function oval(x,y,z,sx,sy,sz,ry=0,rz=0){
  g.scale(sx,sy,sz);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z)
  return g
 }
+// No beak, eyes or literal bird body: articulated gilded feathers around a solar core.
 function makeBird(){
  const bird=new T.Group(),parts=[
-  [0,oval(0,0,0,.075,.083,.161)],[3,oval(0,-.035,.045,.064,.055,.109)],
-  [0,oval(0,.049,.124,.05,.058,.068)]
+  [2,oval(0,0,0,.052,.058,.16)],[3,oval(0,.023,.044,.028,.031,.111)],
+  [4,oval(0,-.02,-.14,.028,.022,.125)]
  ]
- const beak=new T.ConeGeometry(.021,.082,10)
- beak.rotateX(Math.PI/2);beak.translate(0,.035,.207);parts.push([1,beak])
- for(const side of [-1,1]){
-  parts.push([4,oval(side*.043,.069,.155,.014,.012,.013)])
-  for(let i=0;i<3;i++)parts.push([1,oval(side*.027*i,-.01,-.151,.024,.014,.131,side*.17*i)])
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+  parts.push([i===0?3:0,oval(side*(.025+.025*i),-.018,-.14,.014,.017,.14-i*.018,side*(.18+i*.16))])
  }
  combine(bird,parts)
  const wings=[]
  for(const dir of [-1,1]){
   const shoulder=new T.Group(),tip=new T.Group()
-  shoulder.position.set(dir*.044,.016,.033);tip.position.set(dir*.174,.006,-.035)
+  shoulder.position.set(dir*.038,.014,.03);tip.position.set(dir*.158,.009,-.019)
   combine(shoulder,[
-   [0,oval(dir*.087,0,-.018,.123,.035,.071,dir*.20)],
-   [2,oval(dir*.11,.018,.003,.101,.022,.046,dir*.23)],
-   ...Array.from({length:5},(_,i)=>[i%2,oval(dir*(.054+.026*i),-.011,-.060,.052,.016,.065,dir*(.18+i*.13))])
+   [0,oval(dir*.083,0,-.011,.112,.024,.062,dir*.20)],
+   [3,oval(dir*.092,.023,.007,.088,.014,.026,dir*.22)],
+   ...Array.from({length:6},(_,i)=>[i%3===1?2:0,oval(dir*(.041+.019*i),-.008,-.057-i*.003,
+    .048,.013,.078+i*.005,dir*(.40+i*.09))])
   ])
-  combine(tip,Array.from({length:6},(_,i)=>[i<2?2:1,oval(dir*(.035+i*.014),-.003,-.033+i*.009,
-   .064+i*.009,.013,.024,dir*(.55-i*.04))]))
+  combine(tip,Array.from({length:7},(_,i)=>[
+   i===6?3:i%3===1?0:2,oval(dir*(.048+i*.018),-.003,-.105+i*.015,
+   .101+i*.013,.013,.030-i*.002,dir*(.76-i*.058))
+  ]))
   shoulder.add(tip);bird.add(shoulder);wings.push([dir,shoulder,tip])
  }
  return {bird,wings}
@@ -111,17 +130,23 @@ function makeBird(){
 export function sceneLife(clock){
  const group=new T.Group();group.name='Illustrative Carlton living landscape'
  const grass=parkGrass(clock);group.add(grass)
+ const effects=atmosphere();group.add(effects.root)
  const flock=Array.from({length:3},(_,i)=>{
   const rig=makeBird();rig.bird.scale.setScalar(.92+i*.12);group.add(rig.bird);return rig
  })
- const update=(time,mode)=>{
+ const update=(time,mode,camera,pixelRatio)=>{
+  const aerial=camera==='orbit'||camera==='park'
   const animated=mode==='animated'
   group.visible=mode!=='off'
   clock.time.value=time
   clock.strength.value=animated?1:0
+  effects.root.visible=animated
   if(!animated){for(const {bird} of flock)bird.visible=false;return}
+  effects.update(time,aerial,pixelRatio)
+  const scale=camera==='orbit'?16:camera==='park'?4.9:1.16
   flock.forEach(({bird,wings},i)=>{
-   const p=birdPose(time,i)
+   const p=birdPose(time,i,aerial)
+   bird.scale.setScalar(scale*(.9+i*.12))
    bird.visible=true;bird.position.set(p.x,p.y,p.z);bird.rotation.set(0,p.yaw,p.bank,'YXZ')
    for(const [dir,shoulder,tip] of wings){
     shoulder.rotation.z=dir*p.flap
@@ -131,5 +156,5 @@ export function sceneLife(clock){
    }
   })
  }
- return {group,update,grass:grass.count,birds:flock.length}
+ return {group,update,grass:grass.count,birds:flock.length,embers:effects.embers,loose:effects.leaves}
 }

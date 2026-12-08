@@ -30,11 +30,17 @@ service may sleep when idle. Do not add a database or persistent disk.
 
 The review build adds an authenticated browser test for incorrect and correct sign-in, the queued planting job, and the zero-planting outcome. The UI tests also exercise stale heat metrics, service recovery and focus management. Tests verify application behavior and simulator outputs, not the accuracy of real-world heat forecasts.
 
-**Scenic motion.** City model → Park, Street or Lygon can display procedural
-grass blades, modeled tree crowns and illustrative articulated birds. Grass
+**Scenic motion.** City model → Orbit, Park, Street or Lygon can display procedural
+grass blades, modeled tree crowns and illustrative articulated golden wings with embers. Grass
 roots are outside the mapped footpaths and paved road surfaces. The local
-gust field is visual, not observed or predicted wind, and the birds are
-not wildlife observations. Layers → Landscape motion disables it; reduced
+gust field is visual, not observed or predicted wind, and the figures are fantasy effects, not wildlife observations. Layers → Landscape motion disables it; reduced
 motion starts with a static landscape. Motion is suspended in hidden views,
 heat overlays, the holographic survey, the analytical grid, and Photomesh.
 Vegetation animation does not feed the shadow raster or SOLWEIG calculations.
+
+Orbit exposes the wind at district scale using moving ribbons and canopy/grass
+shading. Loose grass fragments use advection along the same direction; embers
+use damped launch spread, a downwind drift, gravity and opacity decay. This is
+scenic physics at an illustrative scale, not CFD. Decorative outer road
+visualization stops at the terrain edge without clipping the source data.
+Read the [scenic sources and attribution](SCENIC_EFFECTS.md).

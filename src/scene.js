@@ -6,7 +6,7 @@ import {heatBin,heatKey} from './report-data.js'
 import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
-import {sceneLife,withWind} from './scene-life.js'
+import {sceneLife,withWind,grassGustMaterial} from './scene-life.js'
 import {motionMode} from './scene-motion.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
@@ -69,6 +69,7 @@ export function createScene(el,data){
  world.fog=new T.Fog('#a5ac88',650,1500)
  const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true};const groupsByLayer={};let active=true
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
+ renderer.localClippingEnabled=true
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15
  renderer.domElement.setAttribute('aria-label','3D buildings, streets and public trees in Carlton')
@@ -95,9 +96,10 @@ export function createScene(el,data){
   refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)),mat=>withWind(mat,livingClock,'crown'))
   life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
   el.dataset.grassBlades=String(life.grass);el.dataset.scenicBirds=String(life.birds)
+  el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
 
   refinedForest.visible=false;world.add(refinedForest)
-  architectGrass=solid('#76965b',{map:grassDetail()})
+  architectGrass=grassGustMaterial(solid('#76965b',{map:grassDetail()}),livingClock)
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
@@ -405,7 +407,7 @@ export function createScene(el,data){
   lastTick=time
   if(last!==key||(animate&&time-renderedAt>=cadence)){
    if(animate){lifeTime+=changed?0:Math.min(.22,Math.max(0,(time-renderedAt)/1000));el.dataset.motionFrames=String(++motionFrames)}
-   life?.update(lifeTime,mode)
+   life?.update(lifeTime,mode,el.dataset.camera,renderer.getPixelRatio())
    renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key;renderedAt=time
   }
  })

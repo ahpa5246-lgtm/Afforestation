@@ -1,0 +1,4 @@
+# Carlton scenic effects
+- [Three.js r180 custom particle attributes example](https://github.com/mrdoob/three.js/blob/r180/examples/webgl_custom_attributes_points.html) (MIT, already a pinned project dependency) is the reference for batched points, custom per-particle attributes and an additive pass. The fragment shapes and trajectory implementation are specific to this project.
+- [Mapbox webgl-wind](https://github.com/mapbox/webgl-wind) ([ISC license](https://github.com/mapbox/webgl-wind/blob/master/LICENSE)) is the reference for tracing advancing particles in a wind field and fading tracks. No Mapbox code, service, meteorological input, or new runtime dependency is shipped.
+- The feather meshes, gust ribbons, parkside tufts, particle shapes and other visual treatments are original procedural work. The urban geometry and roads remain the attributed municipal model; the civic survey, live feeds and planning simulations never use these effects.
