@@ -78,3 +78,37 @@ export function daylightProbe(renderer){
  map.dispose();generator.dispose()
  return target
 }
+
+// Small tileable height fields: precast reveals, limestone beds, and render texture.
+// Keep colour variations restrained; recessed joints are mostly roughness/depth cues.
+export function facadeSurfaces(){
+ const make=(kind)=>{
+  const size=128, canvas=document.createElement('canvas')
+  canvas.width=canvas.height=size
+  const ctx=canvas.getContext('2d'), p=ctx.createImageData(size,size), shades=new Uint8ClampedArray(size*size)
+  const wrap=(v,m)=>((v%m)+m)%m
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const i=y*size+x,k=4*i,row=Math.floor(y/32)
+   const noise=((x*101+y*79+(x*y*11)%83)%59)/59-.5
+   const mottling=4*Math.sin(2*Math.PI*(x*2+y)/128)+3*Math.cos(2*Math.PI*(x-y*3)/128)
+   const joint=kind==='concrete'?(x%64<2||y%64<2):kind==='limestone'?(y%32<2||wrap(x+row%2*32,64)<2):false
+   const grain=kind==='limestone'?10:kind==='concrete'?8:14
+   const rgb=246+mottling+noise*grain-(joint?18:0)
+   p.data.set([rgb,rgb,rgb,255],k)
+   shades[i]=191+noise*grain*2+mottling*1.4-(joint?57:0)
+  }
+  ctx.putImageData(p,0,0)
+  const height=canvas.cloneNode()
+  const h=height.getContext('2d'), hp=h.createImageData(size,size)
+  for(let i=0;i<shades.length;i++){const c=shades[i];hp.data.set([c,c,c,255],4*i)}
+  h.putImageData(hp,0,0)
+  const upload=(c,srgb)=>{
+   const t=new T.CanvasTexture(c);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/(kind==='render'?2.4:3.2));t.anisotropy=4
+   return t
+  }
+  return {map:upload(canvas,true),bumpMap:upload(height,false),
+   bumpScale:{concrete:.043,limestone:.036,render:.027}[kind],roughness:kind==='concrete'?.84:.9}
+ }
+ return Object.fromEntries(['concrete','limestone','render'].map(k=>[k,make(k)]))
+}

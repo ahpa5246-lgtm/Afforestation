@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
 
+test.use({reducedMotion:'reduce'})
+
 test('Carlton street details are sourced and remain separate from analytical views',async({page})=>{
  const materials=new Set(), failures=[]
  page.on('response',r=>{if(r.ok()&&r.url().includes('/assets/streetscape/')&&r.url().endsWith('.webp'))materials.add(r.url().split('/').pop())})
@@ -11,6 +13,8 @@ test('Carlton street details are sourced and remain separate from analytical vie
  expect(Number(await page.locator('#scene').getAttribute('data-sculpted-modules'))).toBeGreaterThan(180)
  await expect.poll(()=>materials.size,{timeout:12000}).toBe(6)
  expect(Number(await page.locator('#scene').getAttribute('data-architectural-relief'))).toBeGreaterThan(5000)
+ await expect(page.locator('#scene')).toHaveAttribute('data-facade-finishes','9')
+ expect(Number(await page.locator('#scene').getAttribute('data-facade-band-triangles'))).toBeGreaterThan(600)
  await expect(page.locator('#scene')).toHaveAttribute('data-street-footpaths','224',{timeout:20000})
  await expect(page.locator('#scene')).toHaveAttribute('data-street-piazza','true')
  await expect(page.locator('#scene')).toHaveAttribute('data-street-trees','685')

@@ -7,10 +7,10 @@ import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
 import {sceneLife,withWind,grassGustMaterial} from './scene-life.js'
-import {finishKit,roofSurfaces as makeRoofFinishes,detailGlass,daylightProbe} from './city-finishes.js'
+import {finishKit,roofSurfaces as makeRoofFinishes,detailGlass,daylightProbe,facadeSurfaces} from './city-finishes.js'
 import {loadSculptKit,placeSculptKit} from './sculpt-kit.js'
 import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
-import {wallUV,trimDepth} from './city-finishes-spec.js'
+import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
@@ -151,9 +151,7 @@ export async function createScene(el,data){
   installStreet();life.setBuildings(city.buildings)
   if(!daylight)daylight=daylightProbe(renderer)
   const placements={};let detailSlots=0
-  const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[]
-  const materials=['#b48667','#a9b2b3','#ded0b5','#ab745a','#bfb6a6']
-  const roofTones=['#9b5942','#68777e','#a37155','#7b4f46','#61676b']
+  const byTone=facadeFinishes.map(()=>[]), courses=byTone.map(()=>[]), gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[]
   const surface=(positions,walls=false)=>{
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -174,7 +172,15 @@ export async function createScene(el,data){
    const g=new T.ExtrudeGeometry(shape(b.rings),{depth:wallHeight,bevelEnabled:false,steps:1,curveSegments:1})
    g.rotateX(-Math.PI/2);g.translate(0,base,0)
    const seed=[...String(b.id)].reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0)
-   const index=seed%byTone.length
+   const index=facadeFinishIndex(seed), spec=facadeFinishes[index]
+   // The extrusion's default UVs are in shape coordinates, before city rotation.
+   // Use metre-scale coordinates on each wall, with a separate top projection.
+   const pos=g.attributes.position, normals=g.attributes.normal, uv=g.attributes.uv
+   for(let n=0;n<pos.count;n++){
+    const x=pos.getX(n),y=pos.getY(n),z=pos.getZ(n)
+    const coord=Math.abs(normals.getY(n))>.5?[x,z]:wallUV([x,y,z],[normals.getX(n),0,normals.getZ(n)])
+    uv.setXY(n,...coord)
+   }
    byTone[index].push(g)
    if(form){
     sloped++
@@ -224,6 +230,11 @@ export async function createScene(el,data){
      boxBand(cornice,.035,len-.035,cap-.255,cap-.11,.008,lip)
      if(!tower&&wallHeight>5.7)boxBand(cornice,.05,len-.05,cap-.60,cap-.53,.008,lip*.55)
      if(b.y<.5)boxBand(kick,.03,len-.03,base+.02,base+.29,.01,.065)
+    }
+    if(!market&&len>=5){
+     // Short raised bands, between (not across) the fenestration.
+     for(const [lo,hi,d] of facadeCourses(close,spec.surface,wallHeight,storey,opening))
+      boxBand(courses[index],.05,len-.05,base+lo,base+hi,.016,d)
     }
     if(market){
      const top=base+2.35, low=base+.23, start=.37,end=len-.37, pieces=Math.min(18,Math.max(4,Math.ceil(len/.65)))
@@ -297,15 +308,18 @@ export async function createScene(el,data){
    if(!positions.length)return
    const o=mesh(surface(positions,walls),material);o.castShadow=shadows;o.receiveShadow=true;cityLayer.add(o)
   }
-  const roofKit=makeRoofFinishes()
+  const roofKit=makeRoofFinishes(), wallKit=facadeSurfaces()
   byTone.forEach((gs,i)=>{
-   const masonry=(i===0||i===3)?finishes.brick:finishes.paving
-   const pitched=roofKit[i===1||i===4?1:0]
-   layer(cityLayer,gs,solid(materials[i],{...masonry,roughness:.91}),true)
-   add(gables[i],solid(materials[i],{...masonry,side:T.DoubleSide}),true,true)
-   add(roofSurfaces[i],solid(roofTones[i],pitched),true)
-   layer(cityLayer,roofCaps[i],solid(roofTones[i],{...finishes.paving,roughness:.95}))
+   const spec=facadeFinishes[i], masonry=wallKit[spec.surface]??finishes[spec.surface]
+   const pitched=roofKit[spec.metal?1:0]
+   layer(cityLayer,gs,solid(spec.wall,{...masonry}),true)
+   add(gables[i],solid(spec.wall,{...masonry,side:T.DoubleSide}),true,true)
+   add(roofSurfaces[i],solid(spec.roof,pitched),true)
+   layer(cityLayer,roofCaps[i],solid(spec.roof,{...finishes.paving,roughness:.95}))
+   if(spec.accent)add(courses[i],solid(spec.accent,{side:T.DoubleSide,roughness:.88}),true)
   })
+  el.dataset.facadeFinishes=String(byTone.filter(g=>g.length>0).length)
+  el.dataset.facadeBandTriangles=String(courses.reduce((n,g)=>n+g.length,0)/9)
   for(let i=0;i<glazing.length;i++)add(glazing[i],detailGlass(['#425457','#61777d','#78888a'][i]))
   add(trim,solid('#e7dac4',{side:T.DoubleSide}))
   add(sills,solid('#bda88f',{side:T.DoubleSide}))
