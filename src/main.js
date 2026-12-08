@@ -188,6 +188,14 @@ function switchPage(focus=false){
  else {scene?.setActive(false);photo?.setActive(false);tourButton(false)}
 }
 addEventListener('hashchange',()=>switchPage(true))
+const calmPreference=matchMedia('(prefers-reduced-motion: reduce)')
+let customMotion=false
+$('scene-motion').checked=!calmPreference.matches
+$('scene-motion').addEventListener('change',()=>{customMotion=true;scene?.setWind($('scene-motion').checked)})
+calmPreference.addEventListener('change',event=>{
+ if(customMotion)return
+ $('scene-motion').checked=!event.matches;scene?.setWind(!event.matches)
+})
 async function startScene(){
  if(sceneTask)return sceneTask
  sceneTask=(async()=>{
@@ -195,6 +203,7 @@ async function startScene(){
    const {createScene}=await import('./scene.js')
    scene=createScene($('scene'),dataset)
    for(const toggle of document.querySelectorAll('[data-layer]'))scene.setLayer(toggle.dataset.layer,toggle.checked)
+   scene.setWind($('scene-motion').checked)
    scene.setHolo($('dock-holo').getAttribute('aria-pressed')==='true')
    if(cityData)scene.installArchitecture(cityData)
    scene.setActive(page==='twin'&&visualMode!=='photo');if(page==='twin')showMode()
@@ -207,6 +216,8 @@ function showMode(){
  $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · municipal geometry':'Analysis grid · survey geometry'
  $('architecture-mode').setAttribute('aria-pressed',String(useCity))
  $('architecture-key').hidden=!useCity||!cityData
+ $('scene-motion-label').hidden=!useCity
+ $('scene-motion-note').hidden=!useCity
  $('mesh-state').hidden=!usePhoto
  if(useCity&&!cityTask)cityTask=(async()=>{
   try{

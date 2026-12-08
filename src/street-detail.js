@@ -10,16 +10,41 @@ export const roadInventory=roads
 const seedFloat=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)}
 const standard=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.91,...extra})
 const box=new T.BoxGeometry(1,1,1)
-const unitBranch=new T.CylinderGeometry(.48,1,1,7)
-const unitCrown=new T.IcosahedronGeometry(1,3)
-const leafVolume=unitCrown.getAttribute('position')
-for(let i=0;i<leafVolume.count;i++){
- const x=leafVolume.getX(i),y=leafVolume.getY(i),z=leafVolume.getZ(i)
- const wobble=1+.068*Math.sin(x*19+z*12)*Math.cos(y*14-z*9)+.035*Math.sin(x*39+y*19+z*34)
- leafVolume.setXYZ(i,x*wobble,y*wobble,z*wobble)
+const unitBranch=new T.CylinderGeometry(.39,1,1,8,5)
+const barkVerts=unitBranch.attributes.position
+for(let i=0;i<barkVerts.count;i++){
+ const x=barkVerts.getX(i),y=barkVerts.getY(i),z=barkVerts.getZ(i),a=Math.atan2(z,x)
+ const t=y+.5, bow=Math.sin(Math.PI*t)
+ const taper=1+.095*Math.cos(a*3+t*4)+.055*Math.sin(a*5-t*9)
+ barkVerts.setXYZ(i,x*taper+bow*.13,y,z*taper-bow*.18)
 }
-unitCrown.computeVertexNormals()
-const twigCrown=new T.IcosahedronGeometry(1,1)
+unitBranch.computeVertexNormals()
+function carveCrown(detail,mult){
+ const g=new T.IcosahedronGeometry(1,detail)
+ const p=g.attributes.position,n=g.attributes.normal
+ const f=(x,y,z)=>1+mult*(.10*Math.sin(x*13+z*9)*Math.cos(y*12-z*8)+.042*Math.sin(x*34+y*17+z*24))
+ const normal=new T.Vector3(),r=new T.Vector3(),grad=new T.Vector3(), d=.002
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=f(x,y,z)
+  r.set(x,y,z);grad.set((f(x+d,y,z)-f(x-d,y,z))/(2*d),
+   (f(x,y+d,z)-f(x,y-d,z))/(2*d),(f(x,y,z+d)-f(x,y,z-d))/(2*d))
+  grad.addScaledVector(r,-grad.dot(r))
+  normal.copy(r).addScaledVector(grad,-.38/w).normalize()
+  p.setXYZ(i,x*w,y*w,z*w);n.setXYZ(i,normal.x,normal.y,normal.z)
+ }
+ return g
+}
+const unitCrown=carveCrown(4,1)
+const twigCrown=carveCrown(2,.72)
+const leafSpray=new T.SphereGeometry(1,5,4)
+const sprayPos=leafSpray.attributes.position
+for(let i=0;i<sprayPos.count;i++){
+ const x=sprayPos.getX(i),y=sprayPos.getY(i),z=sprayPos.getZ(i)
+ const wobble=1+.2*Math.sin(x*11+y*8+z*7)
+ sprayPos.setXYZ(i,x*wobble,y*wobble,z*wobble)
+}
+leafSpray.computeVertexNormals()
+
 const pointIn=(p,ring)=>{
  let inside=false
  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
@@ -196,8 +221,8 @@ function style(name){
  if(/pine|cedar|cypress|pinus|cedrus/.test(s))return {rise:2.6,width:.77,colors:['#354f45','#40634c','#4f7051','#648269'],bark:'#79664d'}
  return {rise:1.94,width:.95,colors:['#536e45','#658747','#79944e','#577752'],bark:'#75654b'}
 }
-export function detailedForest(trees){
- const group=new T.Group(), thick=[],main=[],nearby=[],outer=[]
+export function detailedForest(trees,animate=m=>m){
+ const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[]
  group.name='Street-scale crowns at recorded tree locations'
  const up=new T.Vector3(0,1,0)
  const addBranch=(a,b,w,c)=>{
@@ -211,23 +236,44 @@ export function detailedForest(trees){
   const v=style(tree.species||tree.name),h=Math.max(3.25,r*v.rise),w=r*v.width
   const mark=seedFloat(i*19)*Math.PI*2
   const spread=near?6:3
-  addBranch([x,.31,z],[x+.12,h*.69,z-.10],Math.max(.075,r*.079),v.bark)
+  const leanX=.27*Math.cos(mark),leanZ=.27*Math.sin(mark),baseWidth=Math.max(.087,r*.09)
+  const knee=[x+leanX*.55,h*.39,z+leanZ*.55]
+  const fork=[x+leanX,h*.70,z+leanZ]
+  addBranch([x,.31,z],knee,baseWidth,v.bark)
+  addBranch(knee,fork,baseWidth*.66,v.bark)
   for(let j=0;j<spread;j++){
    const angle=mark+j*Math.PI*2/spread, rad=w*(.30+.25*seedFloat(i*23+j))
    const center=[x+Math.cos(angle)*rad,h*(.76+.13*seedFloat(i*19+j))+0.3,z+Math.sin(angle)*rad]
    const scale=w*(.39+.17*seedFloat(i*43+j))
    if(near){
-    addBranch([x+.05,h*.40,z],center,Math.max(.035,r*.041),v.bark)
+    const twig=[x+(center[0]-x)*.61,h*.59, z+(center[2]-z)*.61]
+    addBranch(knee,twig,Math.max(.038,r*.05),v.bark)
+    addBranch(twig,center,Math.max(.023,r*.028),v.bark)
+    if(Math.hypot(x,z+12)<71)for(let k=0;k<8;k++){
+     const a=angle+k*2.399, f=.39+.60*seedFloat(i*191+j*29+k), u=scale*f
+     const yy=center[1]+(seedFloat(i*74+j*16+k)-.58)*h*.26
+     sprays.push({p:[center[0]+Math.cos(a)*u,yy,center[2]+Math.sin(a)*u],
+      s:[scale*.233,scale*.105,scale*.33],q:[.21*Math.sin(a),a,.30],c:v.colors[(i+j+k)%4]})
+    }
     outer.push({p:[center[0]+Math.cos(angle)*w*.32,center[1]-.13,center[2]+Math.sin(angle)*w*.32],s:[scale*.48,scale*.56,scale*.47],q:[angle,angle,0],c:v.colors[(i+j+2)%4]})
    }
    ;(near?nearby:main).push({p:center,s:[scale,h*.16,scale*.91],q:[.3*Math.sin(angle),angle,.18],c:v.colors[(i+j)%4]})
   }
   ;(near?nearby:main).push({p:[x-.12,h*.94+.3,z+.16],s:[w*.57,h*.17,w*.52],q:[0,mark,0],c:v.colors[(i+1)%4]})
  })
- instances(group,unitBranch,thick,standard('#ffffff'),true)
- const foliage=standard('#ffffff',{map:leafDetail()})
+ const bark=displayTexture((ctx,s)=>{
+  ctx.fillStyle='#d5cec3';ctx.fillRect(0,0,s,s)
+  for(let i=0;i<290;i++){
+   const x=seedFloat(3*i)*s,y=seedFloat(3*i+1)*s
+   ctx.fillStyle=i%3?'rgba(70,53,40,.17)':'rgba(254,242,216,.29)'
+   ctx.fillRect(x,y,1+seedFloat(i+19)*2,5+seedFloat(i+23)*33)
+  }
+ })
+ instances(group,unitBranch,thick,standard('#ffffff',{map:bark,bumpMap:bark,bumpScale:.12}),true)
+ const foliage=animate(standard('#ffffff',{map:leafDetail()}))
  instances(group,unitCrown,nearby,foliage,true)
  instances(group,twigCrown,main,foliage,true)
  instances(group,twigCrown,outer,foliage,false)
+ instances(group,leafSpray,sprays,foliage,false)
  return group
 }

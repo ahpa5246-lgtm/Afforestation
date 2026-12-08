@@ -6,6 +6,8 @@ import {heatBin,heatKey} from './report-data.js'
 import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
+import {sceneLife,withWind} from './scene-life.js'
+import {motionMode} from './scene-motion.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
 const solid=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.88,...extra})
@@ -82,12 +84,18 @@ export function createScene(el,data){
  const m=mesh(plaza,solid('#80a65c'));m.receiveShadow=true;world.add(m)
  const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
  const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
- let street,refinedForest,architectGrass
+ const livingClock={time:{value:0},strength:{value:0}}
+ let street,refinedForest,architectGrass,life
+ let windEnabled=false,lifeTime=0,motionFrames=0,renderedAt=0,lastTick=0,previousMode=''
+
  function installStreet(){
   if(street)return
   street=streetscape();street.group.visible=false;world.add(street.group)
   const unmatched=new Set(roadInventory.carriagewayConflicts)
-  refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)))
+  refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)),mat=>withWind(mat,livingClock,'crown'))
+  life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
+  el.dataset.grassBlades=String(life.grass);el.dataset.scenicBirds=String(life.birds)
+
   refinedForest.visible=false;world.add(refinedForest)
   architectGrass=solid('#76965b',{map:grassDetail()})
   el.dataset.streetFootpaths=street.polygons
@@ -383,16 +391,28 @@ export function createScene(el,data){
  }
  new ResizeObserver(resize).observe(el);view('orbit');resize()
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
- renderer.setAnimationLoop(()=>{
-  if(!active)return
+ renderer.setAnimationLoop(time=>{
+  const mode=motionMode({architecture,holographic,active:active&&!document.hidden,camera:el.dataset.camera,
+   analytical:Boolean(thermalGroup),enabled:windEnabled})
+  const changed=mode!==previousMode
+  if(changed){el.dataset.sceneMotion=mode;previousMode=mode;last=null}
+  if(!active||document.hidden)return
   controls.update()
   const key=camera.matrixWorld.elements.join(',')+'|'+camera.zoom
-  if(last!==key){renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key}
+  const animate=mode==='animated'
+  // Leave compositor time on slower GPUs rather than drawing at every frame boundary.
+  const cadence=Math.max(40,Math.min(250,(time-lastTick)*1.75))
+  lastTick=time
+  if(last!==key||(animate&&time-renderedAt>=cadence)){
+   if(animate){lifeTime+=changed?0:Math.min(.22,Math.max(0,(time-renderedAt)/1000));el.dataset.motionFrames=String(++motionFrames)}
+   life?.update(lifeTime,mode)
+   renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key;renderedAt=time
+  }
  })
  function focus([x,z]){
   chooseCamera(mapCamera);controls.maxPolarAngle=1.43;el.dataset.camera='candidate'
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
- return {update,view,focus,installArchitecture,setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
+ return {update,view,focus,installArchitecture,setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
 }
