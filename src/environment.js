@@ -1,4 +1,5 @@
 import cases from '../eco/cases.json'
+import {airEvidence,airSensor,climateEvidence,decisionPolicy,precinct,speciesSchedule} from './planting-brief.js'
 import {meanChange,plantingReport} from './report-data.js'
 import {followPlanJob} from './plan-jobs.js'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
@@ -33,9 +34,86 @@ async function api(path,body,signal,onJob,onRetry){
  return followPlanJob(data?.jobId,{request:requestJson,wait:delay,signal,onRetry})
 }
 
-export function environmentalControls(onScene,canPresent) {
+export function environmentalControls(onScene,canPresent,onLocate) {
  let dataset=null, result=null, selected=false, pending=null, liveTimer, observing=false, feedRequest=null
- const heatForm=$('heat-form'), inputs=['heat-budget','heat-water','heat-profile','heat-focus']
+ let plantingVisible=false, briefRequest
+ const heatForm=$('heat-form'), inputs=['heat-budget','heat-water','heat-profile','heat-focus','heat-stock']
+ const goal=()=>$('heat-focus').value
+ const policy=()=>decisionPolicy(goal(),$('heat-profile').value,$('heat-stock').value)
+ function configure(){
+  $('planting-inputs').hidden=goal()==='air'
+  $('heat-profile').disabled=goal()==='drought'
+  $('heat-run').disabled=!dataset||Boolean(pending)||Boolean(policy().blocked)
+ }
+ function paintEvidence(){
+  briefRequest?.abort();briefRequest=null
+  const badge=$('brief-evidence-badge'), value=$('brief-evidence-value')
+  const note=$('brief-evidence-note'), link=$('brief-evidence-source')
+  const g=goal(), d=climateEvidence
+  $('brief-evidence-epa').hidden=g!=='air'
+  $('brief-evidence-summer').hidden=true
+  if(g==='air'){
+   badge.textContent='Sensor check'
+   value.textContent='Checking the municipal PM₂.₅ sensor…'
+   note.textContent='The feed does not establish local severity: its PM₂.₅ unit and averaging period are unspecified. AirWatch carries official readings and alerts.'
+   link.href=airSensor;link.textContent='City of Melbourne sensor'
+   if(!plantingVisible)return
+   const controller=new AbortController();briefRequest=controller
+   api('environment',null,AbortSignal.any([controller.signal,AbortSignal.timeout(18000)]))
+    .then(({air})=>{
+     if(briefRequest!==controller)return
+     const observation=airEvidence(air)
+     badge.textContent=observation.status
+     value.textContent=observation.at?`PM₂.₅ ${observation.value} · ${dt.format(new Date(observation.at))} (Melbourne)`:'No verified municipal reading returned.'
+    }).catch(()=>{
+     if(briefRequest!==controller)return
+     badge.textContent='Feed unavailable';value.textContent='No verified municipal reading returned.'
+    }).finally(()=>{if(briefRequest===controller)briefRequest=null})
+   return
+  }
+  if(g==='canopy'){
+   badge.textContent='Municipal plan'
+   value.textContent='Carlton Urban Forest Precinct Plan 2025–2035'
+   note.textContent='The city’s priorities guide planning; this tool does not verify site approval or model tree growth.'
+   link.href=precinct;link.textContent='Carlton precinct plan'
+   return
+  }
+  badge.textContent='Station record'
+  if(g==='heat'){
+   value.textContent=`${d.heat.peak}°C peak · ${d.heat.value}°C mean daily high (ref. ${d.heat.normal}°C)`
+   note.textContent=`${d.heat.period}, ${d.station}. Measured at the station, not on these streets. Simulation uses separate heat presets.`
+   link.href=d.heat.source
+  }else{
+   value.textContent=`${d.rain.value} mm rain · ${d.rain.normal} mm November reference`
+   note.textContent=`${d.period}, ${d.station}. `+(g==='drought'?
+    `January 2026 had ${d.rain.summer} mm (ref. ${d.rain.summerNormal} mm). These records cannot establish drought or site moisture. This test uses the compact dry-site profile.`:
+    'Rain is not usable irrigation. Enter the water you can actually supply during establishment.')
+   link.href=d.source
+  }
+  link.textContent='Bureau of Meteorology · monthly archive'
+  $('brief-evidence-summer').hidden=g!=='drought'
+
+ }
+ function drawSchedule(picks){
+  const {groups,sites}=speciesSchedule(picks,dataset.origin)
+  $('planting-schedule').hidden=!sites.length
+  $('species-totals').replaceChildren(...groups.map(group=>{
+   const li=document.createElement('li'), name=document.createElement('strong'), latin=document.createElement('i')
+   const hint=document.createElement('small'), link=document.createElement('a')
+   name.textContent=`${group.count} × ${group.name}`;latin.textContent=group.scientific
+   hint.textContent=group.trait+' ';link.href=group.source;link.textContent=group.credit
+   hint.append(link);li.append(name,latin,hint);return li
+  }))
+  $('planting-locations').replaceChildren(...sites.map(site=>{
+   const li=document.createElement('li'), button=document.createElement('button')
+   const name=document.createElement('strong'), note=document.createElement('small')
+   button.type='button';name.textContent=`Site ${site.id} · ${site.name}`
+   note.textContent=`${site.lat.toFixed(6)}, ${site.lon.toFixed(6)} · ${site.stock}`
+   button.append(name,note);button.addEventListener('click',()=>{if(!selected)draw();onLocate(site.p)})
+   li.append(button);return li
+  }))
+ }
+
  const setStatus=s=>$('heat-status').textContent=s
  const loadCase=()=>{
   const c=cases[$('heat-weather').value]
@@ -55,6 +133,7 @@ export function environmentalControls(onScene,canPresent) {
   $('heat-clear').textContent=selected?'Hide heat overlay':'Show heat overlay'
   if(selected)onScene(true)
   const base=result.model.result.existing.cases[weather], count=active.picks.length
+  drawSchedule(active.picks)
   const stats=[
    [active.mean.toFixed(1)+'°C','Mean UTCI'],
    [fmt(active.above)+' m²','At or above 32°C'],
@@ -84,10 +163,11 @@ export function environmentalControls(onScene,canPresent) {
  }
  const drop=()=>{
   pending?.abort();pending=null
-  result=null;$('heat-result').hidden=true;clear();$('heat-run').disabled=!dataset
+  result=null;$('heat-result').hidden=true;clear();configure()
  }
  for(const id of inputs)$(id).addEventListener('input',()=>{
-  loadCase();drop();setStatus('Inputs changed. Compare heat plans to recalculate the map.')
+  drop();if(id==='heat-focus')paintEvidence()
+  setStatus(policy().blocked||'Inputs changed. Compare planting plans to update the map.')
  })
  $('heat-view').addEventListener('change',draw)
  $('heat-layer').addEventListener('change',draw)
@@ -96,12 +176,13 @@ export function environmentalControls(onScene,canPresent) {
   if(!result||!dataset)return
   const name=$('heat-view').value,r=result.model.result[name]
   if(!r?.picks.length)return
-  const [lon,lat]=dataset.origin
-  const features=r.picks.map(([x,z,k])=>({type:'Feature',geometry:{type:'Point',coordinates:[
-   lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]},
-   properties:{profile:profiles[k].name,cost_aud:profiles[k].cost,irrigation_l_week:profiles[k].water,site_verified:false}}))
+  const features=speciesSchedule(r.picks,dataset.origin).sites.map(site=>({type:'Feature',
+   geometry:{type:'Point',coordinates:[site.lon,site.lat]},
+   properties:{site_id:site.id,profile:profiles[site.profile].name,cost_aud:profiles[site.profile].cost,
+   irrigation_l_week:profiles[site.profile].water,species_candidate:site.scientific,
+   planting_stock:site.stock,species_evidence:site.source,site_verified:false}}))
   const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
-  const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.model.focus,
+  const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.goal, solver_objective:result.model.focus,
    cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
    passed_nonworsening_screen:r.nonworsening,canopy_m2:r.canopy,weather:comparisons,not_field_validated:true},features}
   const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/geo+json'}))
@@ -109,7 +190,7 @@ export function environmentalControls(onScene,canPresent) {
  })
  $('heat-clear').addEventListener('click',()=>selected?clear():draw())
  heatForm.addEventListener('submit',async event=>{
-  event.preventDefault();if(!dataset||pending)return
+  event.preventDefault();if(!dataset||pending||policy().blocked)return
   drop()
   const controller=new AbortController();pending=controller
   const timer=setTimeout(()=>controller.abort('timeout'),420000)
@@ -117,8 +198,8 @@ export function environmentalControls(onScene,canPresent) {
   $('heat-run').disabled=true
   setStatus('Running the SOLWEIG pedestrian heat model…')
   try {
-   const [budget,water,profile,focus]=inputs.map(id=>$(id).value)
-   const spec=cases.hot, caps={budget:+budget,water:+water}
+   const requestedGoal=goal(), {profile,focus}=policy()
+   const spec=cases.hot, caps={budget:+$('heat-budget').value,water:+$('heat-water').value}
    const sun=sunAt(dataset.origin,spec.date,spec.hour),study=buildStudy(dataset,sun)
    const all=makeOptions(study,sun).filter(o=>profile==='mixed'||o.k===+profile)
    const pick=p=>p.picks.map(o=>[...o.p,o.k])
@@ -136,7 +217,7 @@ export function environmentalControls(onScene,canPresent) {
     if(pending===controller)setStatus('Connection interrupted. Reconnecting to the same calculation…')
    })
    if(pending!==controller||signal.aborted)return
-   result={model,study,sun,opts:all}
+   result={model,study,sun,opts:all,goal:requestedGoal}
    $('heat-view').replaceChildren(...Object.keys(model.result).sort((a,b)=>Object.keys(labels).indexOf(a)-Object.keys(labels).indexOf(b)).map(name=>{
     const o=document.createElement('option');o.value=name;o.textContent=labels[name]+(model.best===name?' · recommended':'');return o
    }))
@@ -160,7 +241,7 @@ export function environmentalControls(onScene,canPresent) {
    if(pending===controller)setStatus(signal.aborted?'The model took too long. Try again once the current run has finished.':error.message)
   }finally{
    clearTimeout(timer)
-   if(pending===controller){pending=null;$('heat-run').disabled=false}
+   if(pending===controller){pending=null;configure()}
   }
  })
  function refreshFeeds() {
@@ -216,13 +297,20 @@ export function environmentalControls(onScene,canPresent) {
    if(on)refreshFeeds()
    else {const previous=feedRequest;feedRequest=null;previous?.abort();clearTimeout(liveTimer)}
   },
-  init(snapshot){dataset=snapshot;$('heat-run').disabled=false;setStatus('Compare the existing park with planting layouts under the chosen limits.')},
+  setPlantingVisible(on){
+   if(plantingVisible===on)return
+   plantingVisible=on
+   if(on){configure();paintEvidence()}
+   else{briefRequest?.abort();briefRequest=null}
+  },
+  init(snapshot){dataset=snapshot;configure();setStatus(policy().blocked||'Compare the existing park with planting layouts under the chosen limits.')},
+
   clear,
   reporting(){
    if(!selected||!result)return null
    const layout=$('heat-view').value
    return plantingReport({model:result.model,layout,name:labels[layout],weather:$('heat-weather').value,
-    layer:$('heat-layer').value,cases,dataset,picks:result.model.result[layout].picks.map(([x,z,k])=>({p:[x,z],profile:profiles[k]}))})
+    layer:$('heat-layer').value,cases,dataset,goal:result.goal,schedule:speciesSchedule(result.model.result[layout].picks,dataset.origin),picks:result.model.result[layout].picks.map(([x,z,k])=>({p:[x,z],profile:profiles[k]}))})
   },
   scene(){
    if(!selected||!result)return null

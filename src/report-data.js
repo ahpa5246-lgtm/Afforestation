@@ -26,8 +26,14 @@ export function siteRows(picks,origin){
   lon:lon+x/(111320*Math.cos(lat*Math.PI/180)),lat:lat-z/111000,profile:profile.name,
   height:profile.height,radius:profile.radius,cost:profile.cost,water:profile.water}))
 }
-export const sitesCSV=sites=>['site,longitude,latitude,crown_profile,height_m,radius_m,cost_aud,irrigation_l_week',
- ...sites.map(s=>[s.id,s.lon.toFixed(7),s.lat.toFixed(7),s.profile,s.height,s.radius,s.cost,s.water].join(','))].join('\r\n')+'\r\n'
+export const sitesCSV=sites=>{
+ const planting=sites.some(s=>s.scientific)
+ const stem='site,longitude,latitude,crown_profile,height_m,radius_m,cost_aud,irrigation_l_week'
+ const escape=value=>'"'+String(value??'').replaceAll('"','""')+'"'
+ return [stem+(planting?',species_candidate,planting_stock,species_evidence,site_verified':''),
+  ...sites.map(s=>[s.id,s.lon.toFixed(7),s.lat.toFixed(7),s.profile,s.height,s.radius,s.cost,s.water,
+   ...(planting?[s.scientific,s.stock,s.source,'false'].map(escape):[])].join(','))].join('\r\n')+'\r\n'
+}
 const heatMaps=(points,before,after,rightLabel)=>({points,before:before.map(heatBin),after:after.map(heatBin),
   legend:heatKey,legendTitle:'Modelled UTCI (°C)',leftLabel:'Existing district',rightLabel})
 function weatherText(c){
@@ -52,7 +58,7 @@ function walkingNote(points,b,a){
  return 'Selected preset: '+display(0)+' across square cells; '+display(1)+' on nearby modeled footpath cells. This is exposure by place, not a walking-route or population estimate.'
 }
 
-export function plantingReport({model,layout,name,weather,cases,picks,dataset,layer}){
+export function plantingReport({model,layout,name,weather,cases,picks,dataset,layer,goal,schedule}){
  const chosen=model.result[layout],existing=model.result.existing
  const a=chosen.cases[weather],b=existing.cases[weather]
  const [cost,water]=costTable(chosen,model)
@@ -62,18 +68,18 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
  const reading=`${exceed('Area at or above very strong heat stress (38°C UTCI)',b.severe,a.severe)} ${area(a.above)} remains at or above 32°C UTCI.`
  const summary=(!picks.length?(fallback?'No planting fits the selected constraints. ':layout===model.best?'No tested plan met the decision rule. ':'The existing district is selected for comparison. '):`${picks.length} proposed planting sites. `)+reading
  return {
-  type:'planting',layout,headline:'Planting decision',label:name,disposition,district,focus:scoreLabel[model.focus],
+  type:'planting',layout,headline:'Planting decision',label:name,disposition,district,focus:goal==='drought'?'Dry-site shortlist · reduce irrigation subject to the heat check':scoreLabel[model.focus],
   scope:weatherText(cases[weather]), snapshot:dataset.accessed, layer:layer==='delta'?'Change from existing':'Absolute heat stress',
   summary, detail:walkingNote(model.points,b.grid,a.grid),
   method:`${model.engine||'SOLWEIG'} · ${area(model.points.length*(model.cellArea||4))} sampled. ${Object.keys(model.result).length} layouts evaluated in both presets; ${model.screened||0} candidate layouts screened before selection.`,
   reason:layout===model.best?model.why:`Recommended among tested layouts: ${model.best==='existing'?'existing district':model.best==='heat'?'heat-prioritized layout':model.best==='uniform'?'uniform layout':model.best==='shade'?'shade-led layout':model.best==='efficient'?'lower-water candidate':model.best==='canopy'?'canopy candidate':model.best==='learned'?'learned shortlist':'geometry shortlist'}. `+(chosen.nonworsening?'Selected layout passed the two-weather heat check.':'Selected layout worsens a modeled heat metric in at least one preset.'),
   cards:[['Planting used / cap',cost],['Irrigation used / cap',water],['Additional canopy',area(chosen.canopy.added)],['Proposed sites',String(picks.length)]],
   columns:heatColumns,rows:Object.entries(cases).map(([w,c])=>heatRow(c.label,existing.cases[w],chosen.cases[w])),
-  maps:heatMaps(model.points,b.grid,a.grid,name),sites:siteRows(picks,dataset.origin),
+  maps:heatMaps(model.points,b.grid,a.grid,name),sites:siteRows(picks,dataset.origin).map((r,i)=>({...r,...(schedule?.sites[i]?{scientific:schedule.sites[i].scientific,stock:schedule.sites[i].stock,source:schedule.sites[i].source}:{})})),
   actions:!picks.length?['If seeking a planting option, revise the caps or profile and rerun. Do not budget for benefits that this run did not find.']:
     ['Use the numbered sites as candidates to verify on the ground. Compare the remaining high-stress areas under both presets before choosing a layout.', ...notes],
-  limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs.',
-  sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig,sources.scale]
+  limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs. Candidate species are matched to generic crowns; germination, soil water and survival are not simulated.',
+  sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig,sources.scale,...(schedule?.groups??[]).map(g=>[g.name+" · "+g.credit,g.source])]
  }
 }
 export function lossReport({result:d,view,dataset}){

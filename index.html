@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#15251e"><meta name="description" content="Explore and compare urban shade plans for Carlton, Melbourne."><title>VerdantIQ // Melbourne Operations</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#15251e"><meta name="description" content="Plan urban planting in Carlton within a budget and irrigation cap, then compare modeled heat relief."><title>VerdantIQ · Carlton Planting Studio</title></head>
 <body>
 <a class="skip" href="#workspace">Skip to workspace</a>
 <header class="header">
- <a class="brand" href="#overview"><span class="seal" data-icon="leaf"></span><span>Verdant<span class="brand-iq">IQ</span><small>MELBOURNE OPERATIONS</small></span></a>
+ <a class="brand" href="#overview"><span class="seal" data-icon="leaf"></span><span>Verdant<span class="brand-iq">IQ</span><small>URBAN FORESTRY STUDIO</small></span></a>
  <nav aria-label="Main navigation">
  <a href="#overview" data-route="overview"><span data-icon="compass"></span>Briefing</a>
  <a href="#twin" data-route="twin"><span data-icon="map-2"></span>City workspace</a>
@@ -13,14 +13,14 @@
 </header>
 <main id="workspace" tabindex="-1">
  <section data-page="overview" aria-labelledby="overview-title">
-  <div class="page-head"><div><span class="kicker">MISSION BRIEF / CARLTON 01</span><h1 id="overview-title">Carlton environmental planning<span>.</span></h1><p>Compare interventions in a real district without confusing photographs, scenarios, or field observations.</p></div><a class="button green" href="#twin">Open city workspace</a></div>
+  <div class="page-head"><div><span class="kicker">CARLTON / PLANNING AREA</span><h1 id="overview-title">Plan the next trees in Carlton<span>.</span></h1><p>Set a planting budget and a weekly water limit. Compare proposed trees, where they fit, and how much heat stress remains.</p></div><a class="button green" href="#twin" data-open-task="planting">Open planting workspace</a></div>
   <section class="overview-strip" aria-label="Verified data sources"><div><span class="kicker">THE PILOT</span><h2>Argyle Square</h2><p>One neighborhood in Carlton, Melbourne.</p></div><div><strong id="hero-trees">—</strong><span>Tree records</span></div><div><strong id="hero-buildings">—</strong><span>Building footprint records</span></div><div><strong id="hero-layers">—</strong><span>Municipal data layers</span></div></section>
   <div class="start-grid"><a href="#twin"><span data-icon="map-2"></span><h3>Explore the district</h3><p>Find existing canopy and proposed trees in an interactive 3D reconstruction.</p></a><a href="#twin" data-open-task="planting"><span data-icon="chart-bar"></span><h3>Compare planting plans</h3><p>Test heat relief and irrigation trade-offs in two controlled weather scenarios.</p></a><a href="#evidence"><span data-icon="shield-check"></span><h3>Check the evidence</h3><p>Inspect where the data came from and what would still need a field survey.</p></a></div>
  </section>
  <section data-page="twin" aria-labelledby="twin-title" hidden>
   <div class="mission-head">
    <div class="workspace-title"><h1 id="twin-title">Carlton <span>·</span> Melbourne</h1><p>Argyle Square study area</p></div>
-   <div class="mission-meta"><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Analysis grid</button></div></div>
+   <div class="mission-meta"><a class="planting-entry" href="#twin" data-open-task="planting"><span data-icon="leaf"></span> Plan planting</a><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Analysis grid</button></div></div>
   </div>
   <div class="twin-grid">
    <div class="mission-stage">
@@ -39,9 +39,9 @@
       <button type="button" id="dock-observe" aria-expanded="false" aria-controls="decision-inspector" title="Observed conditions"><span data-icon="compass"></span><small>Observe</small></button>
      </nav>
      <section class="studio-panel" id="dock-layers" aria-label="Scene layers" hidden>
-      <div class="studio-heading"><span>01 / SCENE</span><button class="tray-close" type="button" data-dock-close aria-label="Close layers">×</button><h2>Layers</h2></div>
+      <div class="studio-heading"><span>City view</span><button class="tray-close" type="button" data-dock-close aria-label="Close layers">×</button><h2>Layers</h2></div>
       <p>Show or hide layers in the current view. Choose the base view above the map.</p>
-      <div class="studio-group"><b>VISIBILITY &amp; STYLE</b>
+      <div class="studio-group"><b>Map layers</b>
        <label><input type="checkbox" data-layer="buildings" checked> Buildings</label>
        <label><input type="checkbox" data-layer="trees" checked> Existing trees</label>
        <label><input type="checkbox" data-layer="canopy" checked> 2021 canopy</label>
@@ -82,27 +82,44 @@
      </section>
      <section class="env-drawer task-panel" id="env-thermal" data-task-panel="planting" hidden aria-label="Planting experiment">
       <form id="heat-form" class="heat-form">
-       <div class="plan-intro"><span>DECISION STUDIO / 01</span><strong>Plan for two weather presets</strong><p>Compare the same planting under two conditions. The selected weather changes the map, not the two-case recommendation.</p></div>
-       <label for="heat-weather">Map weather</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
-       <p id="heat-forcing" class="hint"></p>
-       <div class="heat-caps"><label for="heat-budget">Planting / AUD <input type="number" id="heat-budget" min="0" max="30000" value="8000" required></label>
-       <label for="heat-water">Irrigation / L wk⁻¹ <input type="number" id="heat-water" min="0" max="3500" value="900" required></label></div>
-       <label for="heat-profile">Canopy profile</label><select id="heat-profile"><option value="mixed">Allow all profiles</option><option value="0">Compact · $480 / 70 L</option><option value="1">Medium · $750 / 110 L</option><option value="2">Broad · $1,100 / 155 L</option></select>
-       <label for="heat-focus">Planning priority</label><select id="heat-focus"><option value="heat">Highest tested heat relief</option><option value="water">Save water · retain 80% of best relief</option><option value="canopy">Grow canopy · pass the heat check</option></select>
-       <button class="button green" id="heat-run" type="submit" disabled>Compare heat plans</button>
+       <p class="plan-lead">Choose the problem and limits. Compare sites before committing to a survey.</p>
+       <label for="heat-focus">Planning priority</label>
+       <select id="heat-focus"><option value="heat">Summer heat</option><option value="drought">Dry sites &amp; low rainfall</option><option value="water">Limited irrigation</option><option value="air">Air pollution · evidence only</option><option value="canopy">Expand canopy</option></select>
+       <section class="brief-evidence" aria-labelledby="brief-evidence-title">
+        <div class="brief-evidence-top"><h3 id="brief-evidence-title">Baseline evidence</h3><span id="brief-evidence-badge"></span></div>
+        <p id="brief-evidence-value" aria-live="polite"></p><p id="brief-evidence-note"></p>
+        <a id="brief-evidence-source"></a><a id="brief-evidence-summer" href="https://www.bom.gov.au/climate/current/month/vic/archive/202601.melbourne.shtml" hidden>January station record</a><a id="brief-evidence-epa" href="https://www.epa.vic.gov.au/check-air-and-water-quality?type=air" hidden>EPA AirWatch</a>
+       </section>
+       <div id="planting-inputs">
+        <div class="heat-caps"><label for="heat-budget">Budget · AUD<input type="number" id="heat-budget" min="0" max="30000" value="8000" required></label>
+        <label for="heat-water">Water · L/week<input type="number" id="heat-water" min="0" max="3500" value="900" required></label></div>
+        <label class="stock-label" for="heat-stock">Planting stock</label><select id="heat-stock"><option value="nursery">Nursery saplings</option><option value="seed">Direct seed · not modelled</option></select>
+        <div id="planting-advanced" class="planning-advanced">
+         <label for="heat-profile">Canopy profile</label><select id="heat-profile"><option value="mixed">Allow all profiles</option><option value="0">Compact · $480 / 70 L</option><option value="1">Medium · $750 / 110 L</option><option value="2">Broad · $1,100 / 155 L</option></select>
+         <label for="heat-weather">Heat map preset</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
+         <p id="heat-forcing" class="hint"></p>
+        </div>
+        <button class="button green" id="heat-run" type="submit" disabled>Compare planting plans</button>
+       </div>
       </form>
       <p id="heat-status" class="hint" role="status">Waiting for the location data.</p>
       <div id="heat-result" hidden>
-       <div class="recommend-card"><small>RECOMMENDATION / 02</small><strong id="heat-recommend"></strong><p id="heat-why" class="hint"></p></div>
+       <div class="recommend-card"><small>Planting decision</small><strong id="heat-recommend"></strong><p id="heat-why" class="hint"></p></div>
        <div class="heat-compare" id="heat-compare"></div>
        <div class="heat-view-row"><label for="heat-view">Layout on map<select id="heat-view"></select></label>
        <label for="heat-layer">Overlay<select id="heat-layer"><option value="absolute">Heat stress</option><option value="delta">Change vs existing</option></select></label></div>
+       <section id="planting-schedule" class="planting-schedule" aria-labelledby="planting-schedule-title" hidden>
+        <h3 id="planting-schedule-title">Planting schedule</h3>
+        <p class="hint">Candidate species, not an approved list. Costs and water are assumed per crown profile, not nursery quotes or species-specific trials.</p>
+        <ul id="species-totals"></ul>
+        <details class="heat-info"><summary>Proposed locations</summary><ol id="planting-locations"></ol></details>
+       </section>
        <div class="heat-results" id="heat-metrics"></div><p class="hint" id="heat-gap"></p>
        <div class="plan-resource" id="heat-resources"></div>
        <div class="heat-actions"><button type="button" id="heat-clear" class="button outline">Hide heat overlay</button><button type="button" id="heat-export" class="button outline">Export plan</button></div>
        <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
       </div>
-      <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Profiles are generic canopies. Irrigation is a resource constraint, not a cooling equation. Results are not field measurements or forecasts.</p></details>
+      <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Species are candidates matched to generic crown sizes. Irrigation is a resource constraint: this does not simulate soil water, seed survival or pollutant reduction. Results are not field measurements or forecasts.</p></details>
      </section>
     </section>
     <section id="task-sketch" class="task-panel sketch-task" data-task-panel="sketch" hidden aria-labelledby="sketch-title">

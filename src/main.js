@@ -41,7 +41,7 @@ const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('bu
 let workTool='start', lastAnalysis='start', focusReturn=null, pendingTool=null
 let renderQueued=false, serviceState=null, serviceRequest=null
 const analysisTools=new Set(['start','planting','loss','shade','sketch'])
-const titles={start:'Analyze Carlton',planting:'Analyze Carlton',loss:'Analyze Carlton',shade:'Analyze Carlton',sketch:'Analyze Carlton',
+const titles={start:'Analyze Carlton',planting:'Planting plan',loss:'Analyze Carlton',shade:'Analyze Carlton',sketch:'Analyze Carlton',
  observe:'Observed conditions',photo:'Photomesh settings'}
 function requestRender(){
  if(renderQueued)return
@@ -84,6 +84,7 @@ function syncInspector(){
   panel.hidden=panel.dataset.taskPanel!==workTool
  }
  env.observe(open&&workTool==='observe')
+ env.setPlantingVisible(open&&workTool==='planting')
  if(open&&workTool==='sketch')sketch.open()
  serviceNote()
  if(open&&['planting','loss','observe','sketch'].includes(workTool))checkService()
@@ -413,7 +414,7 @@ const env=environmentalControls(on=>{
  if(on){studio.clear();sketch.clear();$('twin-mode').value='existing'}
  if(on&&visualMode==='photo'){visualMode='architecture';showMode()}
  else requestRender()
-},()=>presenting('planting'))
+},()=>presenting('planting'),point=>{scene?.focus(point);if(matchMedia('(max-width: 700px)').matches)setInspector(false)})
 const sketch=heatSketch({
  canPresent:()=>presenting('sketch'),
  onMap(){env.clear();studio.clear();$('twin-mode').value='existing';if(visualMode==='photo'){visualMode='architecture';showMode()}else requestRender()},

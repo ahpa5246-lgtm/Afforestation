@@ -110,8 +110,9 @@ function bodyOf(d,dataset){
  if(d.sites.length){
   const annex=el('section',null,'decision-annex')
   annex.append(el('h3','Appendix · candidate planting sites'),el('p','Positions use WGS84 longitude and latitude. They are not field survey marks or approved planting sites.'))
-  annex.append(table(['Site','Longitude','Latitude','Crown profile','Cost (AUD)','Irrigation (L/week)'],
-   d.sites.map(s=>[s.id,s.lon.toFixed(6),s.lat.toFixed(6),s.profile,s.cost,s.water]),'Numbered sites used by the selected layout'))
+  const stock=d.sites.some(s=>s.scientific)
+  annex.append(table(['Site','Longitude','Latitude','Crown profile',...(stock?['Species candidate','Stock']:[]),'Cost (AUD)','Irrigation (L/week)'],
+   d.sites.map(s=>[s.id,s.lon.toFixed(6),s.lat.toFixed(6),s.profile,...(stock?[s.scientific,s.stock]:[]),s.cost,s.water]),'Numbered sites used by the selected layout'))
   sheet.append(annex)
  }
  return sheet

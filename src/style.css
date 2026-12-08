@@ -128,3 +128,59 @@ html[data-heat="true"] #architecture-key{display:none}
 .env-readings dt a,#env-model-credit a{display:inline;margin:0}
 #env-model-credit{margin:6px 0 10px}
 #env-regional{border-left-color:#a88e51}
+
+/* Planning atlas: keep the map prominent and put evidence next to the decision. */
+html[data-workspace=twin]{--paper:#131b1c;--white:#202b2a;--ink:#edf1e9;--muted:#bccac3;--line:#3d4f48;--green:#dbebb9}
+html[data-workspace=twin] body{background:#131b1c}
+html[data-workspace=twin] .header{background:#182220;border-color:#35453d;min-height:62px}
+html[data-workspace=twin] .header nav a{font:600 13px system-ui,sans-serif;letter-spacing:0}
+html[data-workspace=twin] .header nav a[aria-current=page]{background:#2f3d33;color:#e1edc8}
+html[data-workspace=twin] .header .brand-iq,html[data-workspace=twin] .header a:hover{color:#dbe9b6}
+html[data-workspace=twin] .seal{border-radius:7px;background:#27352b;border-color:#58674a;color:#dbe9b6}
+.mission-head .workspace-title h1{font:500 clamp(21px,2.2vw,30px)/1.08 Georgia,serif;letter-spacing:-.025em;color:#f0f0e1}
+.mission-head .workspace-title p{font:500 11px/1.4 system-ui,sans-serif}
+.mission-meta .switcher,.mission-stage .hud,.studio-rail,.studio-panel{background:#1b2624f5;border-color:#54645a;color:#ebf1df;box-shadow:none}
+.mission-meta .switcher button,.mission-stage .camera button{color:#dfebdf}
+.mission-meta .switcher button[aria-pressed=true],.mission-stage .camera button[aria-pressed=true]{background:#d8e4b7;color:#1b291e}
+.mission-stage .atlas-chip,.mission-stage .mapkey a{color:#e1ebce}
+.mission-stage .atlas-chip,.mission-stage .mapkey,.studio-rail button small{font-family:system-ui,sans-serif;font-weight:600;letter-spacing:0}
+.studio-rail button{color:#d2dfd1}
+.studio-rail button[aria-expanded=true],.studio-rail button:hover{background:#344536;color:#eff6d9;border-color:#6d805e}
+.studio-heading>span,.studio-group>b{color:#c4d4ac;letter-spacing:.03em}
+.studio-group label,.studio-group button{background:#273633;border-color:#53655c;color:#ecf2e6}
+.planting-entry{min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #bac89f;border-radius:4px;background:#dce9bf;color:#202d21;text-decoration:none;font:700 12px system-ui,sans-serif;white-space:nowrap}
+.planting-entry:hover{background:#eef4dc;color:#202d21}
+#decision-inspector{background:#1a2422f7;border-color:#58675a;color:#eef1e8}
+#decision-inspector .inspector-head{background:#1a2422;border-color:#46564a}
+#decision-inspector .inspector-head h2{font:500 23px Georgia,serif}
+#decision-inspector .map-context,#decision-inspector .hint{color:#c1cec5}
+#decision-inspector .map-context b{color:#d6e7b3}
+#decision-inspector select,#decision-inspector input[type=number]{background:#25332e;color:#f1f4e9;border:1px solid #647268}
+#decision-inspector .task-picker button{background:#293630;border-color:#53665a;color:#e8f0e4}
+#decision-inspector .task-picker [aria-pressed=true]{background:#404f39;border-color:#9bab80}
+#decision-inspector .plan-lead{margin:0 0 5px;color:#d9e4d5}
+#planting-inputs,.planning-advanced{display:grid;gap:6px}
+.brief-evidence{padding:9px 10px;margin:3px 0 5px;border-inline-start:2px solid #b9c49d;background:#252f28}
+.brief-evidence-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.brief-evidence-top h3,.planting-schedule h3{font-size:14px;margin:0}
+#brief-evidence-badge{color:#e7d09f;font-size:10px;font-weight:700;text-align:right}
+#brief-evidence-value{margin:6px 0 4px;font-weight:700;color:#edf2df}
+#brief-evidence-note{margin:4px 0;line-height:1.45;color:#ccd6c8}
+.brief-evidence a,.planting-schedule a{display:inline;color:#e4efbc;font-size:11px;text-underline-offset:2px;margin-inline-end:5px}
+.planting-schedule{border-block:1px solid #596656;padding:9px 0;margin:7px 0}
+.planting-schedule ul,.planting-schedule ol{list-style:none;padding:0;margin:6px 0;display:grid;gap:5px}
+.planting-schedule li{display:grid;gap:3px;padding:5px 0;border-bottom:1px solid #405146}
+.planting-schedule li i,.planting-schedule small{font-size:11px;color:#c9d6c8}
+.planting-schedule button{display:grid;text-align:left;gap:4px;border:0;padding:5px 6px;background:#2b3b32;color:#edf5df;border-radius:3px}
+.planting-schedule button:hover{background:#40513b}
+#decision-inspector .recommend-card{background:#313d2d;border-color:#647a4d}
+#decision-inspector .recommend-card small{color:#dfedbd;font-family:system-ui,sans-serif}
+#heat-run{background:#dce9bf;color:#202d21;min-height:42px}
+#heat-run:disabled{opacity:.5}
+@media(max-width:700px){
+ html[data-workspace=twin] .header nav a{font-size:11px}
+ .mission-meta{flex-wrap:wrap}
+ .planting-entry{min-height:37px;padding:4px 7px;font-size:11px}
+ .mission-head .workspace-title h1{font-size:22px}
+ #decision-inspector:has([data-task-panel="planting"]:not([hidden])){inset-inline-start:60px;inset-inline-end:7px;width:auto;max-width:370px}
+}
