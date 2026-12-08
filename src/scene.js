@@ -12,6 +12,7 @@ import {loadSculptKit,placeSculptKit} from './sculpt-kit.js'
 import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
 import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
+import {cityFill} from './scene-lighting.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
 const solid=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.88,...extra})
@@ -146,7 +147,7 @@ export async function createScene(el,data){
  const surveyShell=['#183348','#22475c','#285970','#32667c'].map(color=>flat(color,{side:T.DoubleSide}))
  const surveyEdge=new T.LineBasicMaterial({color:'#6de5f8',transparent:true,opacity:.62})
  const surveyGround=flat('#0c1d30'),surveyPlaza=flat('#163946'),surveyRoad=flat('#1b3247')
- let architecture=false,holographic=false,masked=false
+ let architecture=false,holographic=false,masked=false,thermalGroup=null
  function installArchitecture(city){
   installStreet();life.setBuildings(city.buildings)
   if(!daylight)daylight=daylightProbe(renderer)
@@ -343,6 +344,10 @@ export async function createScene(el,data){
   el.dataset.slopedRoofs=sloped
   syncLayers()
  }
+ function syncLighting(){
+  skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
+  el.dataset.cityFill=String(skyFill.intensity)
+ }
  function syncLayers(){
   buildingLayer.visible=!architecture&&state.buildings
   cityLayer.visible=architecture&&state.buildings
@@ -367,7 +372,7 @@ export async function createScene(el,data){
    streets.visible=!architecture||!street
    streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
   }
-  skyFill.intensity=architecture&&!holo?1.68:2.45
+  syncLighting()
   el.dataset.holo=String(holo)
   oldCanopy.visible=!architecture&&state.canopy&&!masked
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed
@@ -396,7 +401,7 @@ export async function createScene(el,data){
   crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns);return group
  }
  const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
- let result=null, last=null, frames=0, thermalGroup=null
+ let result=null, last=null, frames=0
  function update(study,p,s,thermal=null){
   // The 2021 raster has no mapping to individual inventory tree IDs.
   // Never pretend those trees were removed just because a cell changed.
@@ -447,7 +452,7 @@ export async function createScene(el,data){
    camera.position.set(...(name==='top'?[0,540,-21.9]:name==='park'?[110,54,147]:[320,275,385]))
   }
   controls.maxPolarAngle=low?1.66:1.43
-  el.dataset.camera=name
+  el.dataset.camera=name;syncLighting()
   camera.updateProjectionMatrix();controls.update();last=null
  }
  function resize(){
@@ -477,7 +482,7 @@ export async function createScene(el,data){
   }
  })
  function focus([x,z]){
-  chooseCamera(mapCamera);controls.maxPolarAngle=1.43;el.dataset.camera='candidate'
+  chooseCamera(mapCamera);controls.maxPolarAngle=1.43;el.dataset.camera='candidate';syncLighting()
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
