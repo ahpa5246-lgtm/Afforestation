@@ -2,8 +2,9 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import paths from '../eco/footpaths.json'
 import {roadInventory} from './street-detail.js'
-import {birdPose,breezeExpression,grassLayout} from './scene-motion.js'
+import {breezeExpression,grassLayout} from './scene-motion.js'
 import {atmosphere} from './scene-atmosphere.js'
+import {createDistrictFlock,makeRoofIndex,flockSize,districtFlights,wingsScale} from './district-flock.js'
 
 // Instanced vegetation moves in a common world wind while roots remain fixed.
 // The shadow cache and all analytical outputs deliberately remain static.
@@ -95,7 +96,7 @@ function combine(parent,parts){
  }
 }
 function oval(x,y,z,sx,sy,sz,ry=0,rz=0){
- const g=new T.SphereGeometry(1,10,7)
+ const g=new T.SphereGeometry(1,8,5)
  g.scale(sx,sy,sz);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z)
  return g
 }
@@ -116,6 +117,7 @@ function makeBird(){
   combine(shoulder,[
    [0,oval(dir*.083,0,-.011,.112,.024,.062,dir*.20)],
    [3,oval(dir*.092,.023,.007,.088,.014,.026,dir*.22)],
+   [1,oval(dir*.090,-.012,.006,.092,.009,.029,dir*.20)],
    ...Array.from({length:6},(_,i)=>[i%3===1?2:0,oval(dir*(.041+.019*i),-.008,-.057-i*.003,
     .048,.013,.078+i*.005,dir*(.40+i*.09))])
   ])
@@ -123,38 +125,66 @@ function makeBird(){
    i===6?3:i%3===1?0:2,oval(dir*(.048+i*.018),-.003,-.105+i*.015,
    .101+i*.013,.013,.030-i*.002,dir*(.76-i*.058))
   ]))
+  for(let k=0;k<4;k++){
+   const seam=oval(dir*(.042+k*.028),.008,-.097+k*.017,.083+k*.006,.005,.006,dir*(.72-k*.045))
+   tip.add(new T.Mesh(seam,plumage[k%2?4:3]))
+  }
   shoulder.add(tip);bird.add(shoulder);wings.push([dir,shoulder,tip])
  }
  return {bird,wings}
 }
+// Five instanced draw batches: core, two wing roots and two articulated primaries.
+function flightMeshes(root){
+ const rig=makeBird()
+ const joints=[rig.bird,...rig.wings.flatMap(([,shoulder,tip])=>[shoulder,tip])]
+ const paint=new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.46,metalness:.13,
+  emissive:'#ed791a',emissiveIntensity:.35})
+ const batches=joints.map(joint=>{
+  const parts=joint.children.filter(p=>p.isMesh).map(({geometry,material})=>{
+   const rgb=new Float32Array(geometry.attributes.position.count*3)
+   for(let i=0;i<rgb.length;i+=3)material.color.toArray(rgb,i)
+   geometry.setAttribute('color',new T.BufferAttribute(rgb,3))
+   return geometry
+  })
+  const mesh=new T.InstancedMesh(mergeGeometries(parts),paint,flockSize)
+  parts.forEach(p=>p.dispose())
+  mesh.name='Bathed gold · articulated flock';mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  root.add(mesh);return mesh
+ })
+ return { update(poses,camera){
+  for(const p of poses){
+   rig.bird.scale.setScalar(wingsScale(camera,p.id))
+   rig.bird.position.set(p.x,p.y,p.z)
+   rig.bird.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
+   for(const [dir,shoulder,tip] of rig.wings){
+    shoulder.rotation.set(0,dir*p.fold*.55,dir*p.flap)
+    tip.rotation.set(0,dir*p.fold,dir*(p.flap*.43+.1))
+   }
+   rig.bird.updateMatrixWorld(true)
+   batches.forEach((batch,i)=>batch.setMatrixAt(p.id,joints[i].matrixWorld))
+  }
+  batches.forEach(m=>m.instanceMatrix.needsUpdate=true)
+ }}
+}
 export function sceneLife(clock){
  const group=new T.Group();group.name='Illustrative Carlton living landscape'
  const grass=parkGrass(clock);group.add(grass)
- const effects=atmosphere();group.add(effects.root)
- const flock=Array.from({length:3},(_,i)=>{
-  const rig=makeBird();rig.bird.scale.setScalar(.92+i*.12);group.add(rig.bird);return rig
- })
+ const effects=atmosphere(flockSize);group.add(effects.root)
+ const birds=new T.Group();group.add(birds)
+ const flock=flightMeshes(birds)
+ let sim=createDistrictFlock(makeRoofIndex([]))
  const update=(time,mode,camera,pixelRatio)=>{
-  const aerial=camera==='orbit'||camera==='park'
-  const animated=mode==='animated'
+  const aerial=camera==='orbit'||camera==='park',animated=mode==='animated'
   group.visible=mode!=='off'
   clock.time.value=time
   clock.strength.value=animated?1:0
-  effects.root.visible=animated
-  if(!animated){for(const {bird} of flock)bird.visible=false;return}
-  effects.update(time,aerial,pixelRatio)
-  const scale=camera==='orbit'?16:camera==='park'?4.9:1.16
-  flock.forEach(({bird,wings},i)=>{
-   const p=birdPose(time,i,aerial)
-   bird.scale.setScalar(scale*(.9+i*.12))
-   bird.visible=true;bird.position.set(p.x,p.y,p.z);bird.rotation.set(0,p.yaw,p.bank,'YXZ')
-   for(const [dir,shoulder,tip] of wings){
-    shoulder.rotation.z=dir*p.flap
-    shoulder.rotation.y=dir*p.fold*.55
-    tip.rotation.z=dir*(p.flap*.38+.13)
-    tip.rotation.y=dir*p.fold
-   }
-  })
+  effects.root.visible=birds.visible=animated
+  if(!animated)return
+  const poses=sim.advance(time)
+  effects.update(time,aerial,pixelRatio,sim.history)
+  flock.update(poses,camera)
  }
- return {group,update,grass:grass.count,birds:flock.length,embers:effects.embers,loose:effects.leaves}
+ return {group,update,grass:grass.count,birds:flockSize,flocks:districtFlights.length,
+  embers:effects.embers,loose:effects.leaves,setBuildings(buildings){sim=createDistrictFlock(makeRoofIndex(buildings))}}
 }

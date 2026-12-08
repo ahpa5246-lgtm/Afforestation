@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {emberPose,windTracer} from './scene-motion.js'
+import {windAt,windTracer} from './scene-motion.js'
 
 // A single dynamic Points buffer, adapting the architecture of the MIT Three.js
 // custom-attributes example. Positions are local, decorative and deterministic.
@@ -77,23 +77,27 @@ function streamers(count){
  }
  return {mesh,update}
 }
-export function atmosphere(){
- const root=new T.Group(), leafCount=120, embersPerWing=28
- const leaves=pointCloud(leafCount,true),embers=pointCloud(3*embersPerWing),wind=streamers(28)
+export function atmosphere(birds){
+ const root=new T.Group(), leafCount=120, embersPerWing=6
+ const leaves=pointCloud(leafCount,true),embers=pointCloud(birds*embersPerWing),wind=streamers(28)
  root.add(leaves.mesh,wind.mesh,embers.mesh)
- return {root,embers:3*embersPerWing,leaves:leafCount,
-  update(time,aerial,pixelRatio){
+ return {root,embers:birds*embersPerWing,leaves:leafCount,
+  update(time,aerial,pixelRatio,history){
    leaves.scale(pixelRatio*(aerial?2.6:4.7))
-   embers.scale(pixelRatio*(aerial?5.5:6))
+   embers.scale(pixelRatio*(aerial?3.0:3.7))
    for(let i=0;i<leafCount;i++){
     const p=windTracer(time,i,'leaf')
     leaves.set(i,p,.8+(i%7)*.13,p.alpha*(aerial?.64:.77))
    }
-   for(let i=0;i<3;i++)for(let k=0;k<embersPerWing;k++){
-    const length=aerial?1.5:1.2
+   for(let i=0;i<birds;i++)for(let k=0;k<embersPerWing;k++){
+    const length=.8+((i*17)%7)*.04
     const age=((time+k/embersPerWing*length+i*.17)%length+length)%length
-    const p=emberPose(time,age,i,k,aerial)
-    embers.set(i*embersPerWing+k,p,p.size,p.alpha)
+    const past=history(i,age), gust=windAt(time-age,past.x,past.z)
+    const spread=(k%3-1)*.85*age, back=(aerial?.83:.3)+age*.8
+    const p={x:past.x-Math.sin(past.yaw)*back+Math.cos(past.yaw)*spread+gust*age*.9,
+     y:past.y+.04+(k%2)*age*.35-age*age*1.05,
+     z:past.z-Math.cos(past.yaw)*back-Math.sin(past.yaw)*spread-gust*age*.55}
+    embers.set(i*embersPerWing+k,p,.68+((k+i*2)%7)*.078,.94*(1-age/length)**2)
    }
    leaves.flush();embers.flush();wind.update(time,aerial)
   }}

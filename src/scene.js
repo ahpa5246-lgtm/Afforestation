@@ -96,7 +96,7 @@ export function createScene(el,data){
   refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)),mat=>withWind(mat,livingClock,'crown'))
   life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
   el.dataset.grassBlades=String(life.grass);el.dataset.scenicBirds=String(life.birds)
-  el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
+  el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
 
   refinedForest.visible=false;world.add(refinedForest)
   architectGrass=grassGustMaterial(solid('#76965b',{map:grassDetail()}),livingClock)
@@ -150,7 +150,7 @@ export function createScene(el,data){
  const surveyGround=flat('#0c1d30'),surveyPlaza=flat('#163946'),surveyRoad=flat('#1b3247')
  let architecture=false,holographic=false,masked=false
  function installArchitecture(city){
-  installStreet()
+  installStreet();life.setBuildings(city.buildings)
   const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[]
   const materials=['#bc9a79','#a0a8a6','#d6c5aa','#a77965','#c2b9a7']
   const roofTones=['#835249','#586875','#9b755f','#644d4c','#59635e']

@@ -31,7 +31,7 @@ service may sleep when idle. Do not add a database or persistent disk.
 The review build adds an authenticated browser test for incorrect and correct sign-in, the queued planting job, and the zero-planting outcome. The UI tests also exercise stale heat metrics, service recovery and focus management. Tests verify application behavior and simulator outputs, not the accuracy of real-world heat forecasts.
 
 **Scenic motion.** City model → Orbit, Park, Street or Lygon can display procedural
-grass blades, modeled tree crowns and illustrative articulated golden wings with embers. Grass
+grass blades, modeled tree crowns and illustrative flocks of articulated golden wings with embers. Grass
 roots are outside the mapped footpaths and paved road surfaces. The local
 gust field is visual, not observed or predicted wind, and the figures are fantasy effects, not wildlife observations. Layers → Landscape motion disables it; reduced
 motion starts with a static landscape. Motion is suspended in hidden views,
