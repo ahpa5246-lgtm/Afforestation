@@ -43,6 +43,8 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  function configure(){
   $('planting-inputs').hidden=goal()==='air'
   $('heat-profile').disabled=goal()==='drought'
+  $('heat-profile').hidden=goal()==='drought'
+  $('heat-profile-label').hidden=goal()==='drought'
   $('heat-run').disabled=!dataset||Boolean(pending)||Boolean(policy().blocked)
  }
  function paintEvidence(){

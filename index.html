@@ -94,12 +94,12 @@
         <div class="heat-caps"><label for="heat-budget">Budget · AUD<input type="number" id="heat-budget" min="0" max="30000" value="8000" required></label>
         <label for="heat-water">Water · L/week<input type="number" id="heat-water" min="0" max="3500" value="900" required></label></div>
         <label class="stock-label" for="heat-stock">Planting stock</label><select id="heat-stock"><option value="nursery">Nursery saplings</option><option value="seed">Direct seed · not modelled</option></select>
+        <button class="button green" id="heat-run" type="submit" disabled>Compare planting plans</button>
         <div id="planting-advanced" class="planning-advanced">
-         <label for="heat-profile">Canopy profile</label><select id="heat-profile"><option value="mixed">Allow all profiles</option><option value="0">Compact · $480 / 70 L</option><option value="1">Medium · $750 / 110 L</option><option value="2">Broad · $1,100 / 155 L</option></select>
+         <label id="heat-profile-label" for="heat-profile">Canopy profile</label><select id="heat-profile"><option value="mixed">Allow all profiles</option><option value="0">Compact · $480 / 70 L</option><option value="1">Medium · $750 / 110 L</option><option value="2">Broad · $1,100 / 155 L</option></select>
          <label for="heat-weather">Heat map preset</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
          <p id="heat-forcing" class="hint"></p>
         </div>
-        <button class="button green" id="heat-run" type="submit" disabled>Compare planting plans</button>
        </div>
       </form>
       <p id="heat-status" class="hint" role="status">Waiting for the location data.</p>
