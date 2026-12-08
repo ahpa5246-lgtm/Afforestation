@@ -1,7 +1,14 @@
 import {test,expect} from '@playwright/test'
 
 test('Carlton street details are sourced and remain separate from analytical views',async({page})=>{
+ const materials=new Set(), failures=[]
+ page.on('response',r=>{if(r.ok()&&r.url().includes('/assets/streetscape/'))materials.add(r.url().split('/').pop())})
+ page.on('pageerror',e=>failures.push(e.message))
+ page.on('console',e=>{if(e.type()==='error'&&/shader|webgl|three|GL_INVALID/i.test(e.text()))failures.push(e.text())})
  await page.goto('/')
+ await expect(page.locator('#scene')).toHaveAttribute('data-street-furniture','113',{timeout:20000})
+ await expect.poll(()=>materials.size,{timeout:12000}).toBe(6)
+ expect(Number(await page.locator('#scene').getAttribute('data-architectural-relief'))).toBeGreaterThan(5000)
  await expect(page.locator('#scene')).toHaveAttribute('data-street-footpaths','224',{timeout:20000})
  await expect(page.locator('#scene')).toHaveAttribute('data-street-piazza','true')
  await expect(page.locator('#scene')).toHaveAttribute('data-street-trees','685')
@@ -24,6 +31,7 @@ test('Carlton street details are sourced and remain separate from analytical vie
  await expect(page.getByRole('button',{name:'Lygon',exact:true})).toBeHidden()
  await expect(page.locator('#scene')).toHaveAttribute('data-camera','orbit')
  await expect(page.locator('#scene')).toHaveAttribute('data-road-survey','off')
+ expect(failures).toEqual([])
 })
 
 test('Lygon camera stays usable at phone width',async({page})=>{

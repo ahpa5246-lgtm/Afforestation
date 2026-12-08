@@ -44,3 +44,8 @@ use damped launch spread, a downwind drift, gravity and opacity decay. This is
 scenic physics at an illustrative scale, not CFD. Decorative outer road
 visualization stops at the terrain edge without clipping the source data.
 Read the [scenic sources and attribution](SCENIC_EFFECTS.md).
+
+The City model applies compact, locally hosted photographic material maps and
+illustrative façade/roof joinery. Public street-furniture positions are from
+a separate municipal inventory. For the distinction between measured geometry,
+mapped points and representative renderings see [scenic sources](SCENIC_EFFECTS.md).

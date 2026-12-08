@@ -7,6 +7,8 @@ import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
 import {sceneLife,withWind,grassGustMaterial} from './scene-life.js'
+import {finishKit,roofSurfaces as makeRoofFinishes,detailGlass} from './city-finishes.js'
+import {wallUV,trimDepth} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
@@ -28,18 +30,6 @@ function aggregateTexture(){
   ctx.putImageData(pixels,0,0)
  })
  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(.45,.45);map.anisotropy=4
- return map
-}
-function brickTexture(){
- const map=paintTexture(128,128,ctx=>{
-  ctx.fillStyle='#d0c8be';ctx.fillRect(0,0,128,128)
-  for(let row=0;row<12;row++)for(let col=-1;col<6;col++){
-   const px=(col+(row%2)*.5)*25.6,py=row*128/12
-   const n=Math.round(218+rnd(row*23+col)*30)
-   ctx.fillStyle='rgb('+n+','+(n-4)+','+(n-8)+')';ctx.fillRect(px+.56,py+.55,24.5,9.58)
-  }
- })
- map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(.64,.64);map.anisotropy=4
  return map
 }
 const rnd=i=>{const f=Math.sin(i*487.218+12.48)*43758.5453;return f-Math.floor(f)}
@@ -66,7 +56,7 @@ export function createScene(el,data){
   ctx.fillStyle=gradient;ctx.fillRect(0,0,8,128)
  })
  let camera=mapCamera
- world.fog=new T.Fog('#a5ac88',650,1500)
+ world.fog=new T.Fog('#9db5bc',640,1470)
  const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true};const groupsByLayer={};let active=true
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
  renderer.localClippingEnabled=true
@@ -76,7 +66,8 @@ export function createScene(el,data){
  el.append(renderer.domElement)
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.18
  controls.minZoom=.48;controls.maxZoom=4;controls.maxPolarAngle=1.43;controls.target.set(0,0,-17)
- const sun=new T.DirectionalLight('#ffe1a2',2.3);sun.position.set(-250,410,-170);world.add(sun,new T.HemisphereLight('#d9f8ff','#79864b',2.45))
+ const sun=new T.DirectionalLight('#ffe4bc',2.3);sun.position.set(-250,410,-170)
+ const skyFill=new T.HemisphereLight('#e3f3ff','#829078',1.90);world.add(sun,skyFill)
  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:10,far:1150})
  sun.shadow.bias=-.00025;sun.shadow.normalBias=.32
  const ground=mesh(new T.BoxGeometry(565,10,565),solid('#697e5a'));ground.position.y=-5;ground.receiveShadow=true;world.add(ground)
@@ -86,12 +77,13 @@ export function createScene(el,data){
  const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
  const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
  const livingClock={time:{value:0},strength:{value:0}}
- let street,refinedForest,architectGrass,life
+ let street,refinedForest,architectGrass,life,finishes
  let windEnabled=false,lifeTime=0,motionFrames=0,renderedAt=0,lastTick=0,previousMode=''
 
  function installStreet(){
   if(street)return
-  street=streetscape();street.group.visible=false;world.add(street.group)
+  finishes=finishKit(()=>{last=null});el.dataset.photographicSurfaces='3'
+  street=streetscape(finishes);street.group.visible=false;world.add(street.group)
   const unmatched=new Set(roadInventory.carriagewayConflicts)
   refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)),mat=>withWind(mat,livingClock,'crown'))
   life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
@@ -104,6 +96,7 @@ export function createScene(el,data){
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
   el.dataset.streetTrees=data.trees.length
+  el.dataset.streetFurniture=String(street.furniture)
   el.dataset.roadRecords=roadInventory.records
   el.dataset.medianTrees=roadInventory.medianTrees.length
   el.dataset.unmatchedRoadTrees=roadInventory.carriagewayConflicts.length
@@ -151,15 +144,21 @@ export function createScene(el,data){
  let architecture=false,holographic=false,masked=false
  function installArchitecture(city){
   installStreet();life.setBuildings(city.buildings)
-  const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[]
-  const materials=['#bc9a79','#a0a8a6','#d6c5aa','#a77965','#c2b9a7']
-  const roofTones=['#835249','#586875','#9b755f','#644d4c','#59635e']
-  const surface=positions=>{
+  const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[]
+  const materials=['#b48667','#a9b2b3','#ded0b5','#ab745a','#bfb6a6']
+  const roofTones=['#9b5942','#68777e','#a37155','#7b4f46','#61676b']
+  const surface=(positions,walls=false)=>{
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
    const uv=[]
-   for(let i=0;i<positions.length;i+=3)uv.push(positions[i]*.7,positions[i+2]*.7)
-   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g
+   g.computeVertexNormals()
+   const normals=g.attributes.normal
+   for(let i=0;i<positions.length;i+=3){
+    const j=i/3
+    if(walls)uv.push(...wallUV(positions.slice(i,i+3),[normals.getX(j),normals.getY(j),normals.getZ(j)]))
+    else uv.push(positions[i],positions[i+2])
+   }
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g
   }
   const quad=(buffer,a,b,c,d)=>buffer.push(...a,...b,...c,...a,...c,...d)
   let sloped=0
@@ -200,6 +199,19 @@ export function createScene(el,data){
     const market=close&&b.y<1.8&&wallHeight>4.3&&wallHeight<15&&len>5.5
        && Math.abs(x)>36 && Math.abs(z+22)<74 && nx*x<-.55*Math.abs(x)
     const pane=(out,aa,bb,y1,y2,d)=>quad(out,point(aa,y1,d),point(bb,y1,d),point(bb,y2,d),point(aa,y2,d))
+    const reveal=trimDepth(close,tower)
+    const boxBand=(out,a,b,y1,y2,at,edge)=>{
+     pane(out,a,b,y1,y2,edge)
+     quad(out,point(a,y2,at),point(b,y2,at),point(b,y2,edge),point(a,y2,edge))
+     quad(out,point(a,y1,edge),point(b,y1,edge),point(b,y1,at),point(a,y1,at))
+    }
+    if(close){
+     const cap=base+wallHeight
+     const lip=tower?.11:.24
+     boxBand(cornice,.035,len-.035,cap-.255,cap-.11,.008,lip)
+     if(!tower&&wallHeight>5.7)boxBand(cornice,.05,len-.05,cap-.60,cap-.53,.008,lip*.55)
+     if(b.y<.5)boxBand(kick,.03,len-.03,base+.02,base+.29,.01,.065)
+    }
     if(market){
      const top=base+2.35, low=base+.23, start=.37,end=len-.37, pieces=Math.min(18,Math.max(4,Math.ceil(len/.65)))
      pane(frontage,start,end,low,top+.37,.09)
@@ -241,7 +253,14 @@ export function createScene(el,data){
       const paneTone=(seed+slot*7+j*11+Math.round(f*3))%3
       pane(glazing[paneTone],a,b,lo,hi,.038)
       if(!close)continue
-      const frame=.075
+      const frame=tower?.074:.093
+      const shell=.082+reveal*.67
+      if(reveal>0){
+       for(const side of [a,b])quad(deepFrames,point(side,lo,.040),point(side,hi,.040),
+         point(side,hi,shell),point(side,lo,shell))
+       quad(deepFrames,point(a,hi,.040),point(b,hi,.040),point(b,hi,shell),point(a,hi,shell))
+       boxBand(cornice,a-frame,b+frame,hi,hi+frame,.040,shell)
+      }
       pane(trim,a-frame,a,lo-frame,hi+frame,.082)
       pane(trim,b,b+frame,lo-frame,hi+frame,.082)
       pane(trim,a,b,lo-frame,lo,.082)
@@ -254,23 +273,29 @@ export function createScene(el,data){
     }
    }
   }
-  const add=(positions,material,shadows=false)=>{
+  const add=(positions,material,shadows=false,walls=false)=>{
    if(!positions.length)return
-   const o=mesh(surface(positions),material);o.castShadow=shadows;o.receiveShadow=true;cityLayer.add(o)
+   const o=mesh(surface(positions,walls),material);o.castShadow=shadows;o.receiveShadow=true;cityLayer.add(o)
   }
-  const brick=brickTexture(), roofGrain=aggregateTexture()
+  const roofKit=makeRoofFinishes()
   byTone.forEach((gs,i)=>{
-   layer(cityLayer,gs,solid(materials[i],i===0||i===3?{map:brick}:{}),true)
-   add(gables[i],solid(materials[i],{side:T.DoubleSide}),true)
-   add(roofSurfaces[i],solid(roofTones[i],{map:roofGrain}),true)
-   layer(cityLayer,roofCaps[i],solid(roofTones[i],{map:roofGrain}))
+   const masonry=(i===0||i===3)?finishes.brick:finishes.paving
+   const pitched=roofKit[i===1||i===4?1:0]
+   layer(cityLayer,gs,solid(materials[i],{...masonry,roughness:.91}),true)
+   add(gables[i],solid(materials[i],{...masonry,side:T.DoubleSide}),true,true)
+   add(roofSurfaces[i],solid(roofTones[i],pitched),true)
+   layer(cityLayer,roofCaps[i],solid(roofTones[i],{...finishes.paving,roughness:.95}))
   })
-  for(let i=0;i<glazing.length;i++)add(glazing[i],solid(['#3d525b','#6f8488','#84948b'][i],{side:T.DoubleSide,roughness:.36,metalness:.18,emissive:'#223138',emissiveIntensity:.22}))
-  add(trim,solid('#e3d8c3',{side:T.DoubleSide}))
-  add(sills,solid('#c2ac96',{side:T.DoubleSide}))
-  add(frontage,solid('#443e36',{side:T.DoubleSide}))
-  add(storefront,solid('#354b52',{side:T.DoubleSide,roughness:.42,metalness:.19,emissive:'#324041',emissiveIntensity:.17}))
-  add(rails,solid('#504a43',{side:T.DoubleSide}))
+  for(let i=0;i<glazing.length;i++)add(glazing[i],detailGlass(['#425457','#61777d','#78888a'][i]))
+  add(trim,solid('#e7dac4',{side:T.DoubleSide}))
+  add(sills,solid('#bda88f',{side:T.DoubleSide}))
+  add(deepFrames,solid('#76675b',{side:T.DoubleSide}))
+  add(cornice,solid('#d6c7b3',{side:T.DoubleSide}))
+  add(kick,solid('#77736b',{...finishes.paving,side:T.DoubleSide}),false,true)
+  add(frontage,solid('#443d35',{side:T.DoubleSide}))
+  add(storefront,detailGlass('#35484c'))
+  add(rails,solid('#4c4740',{side:T.DoubleSide,metalness:.28,roughness:.54}))
+  el.dataset.architecturalRelief=String((deepFrames.length+cornice.length+kick.length)/9)
   const fabric=['#ddc9a3','#57726b','#a65f52']
   canvas.forEach((p,i)=>add(p,solid(fabric[i],{side:T.DoubleSide}),true))
   el.dataset.streetFacadeTriangles=(frontage.length+storefront.length+rails.length+canvas.flat().length)/9
@@ -303,6 +328,7 @@ export function createScene(el,data){
    streets.visible=!architecture||!street
    streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
   }
+  skyFill.intensity=architecture&&!holo?1.82:2.45
   el.dataset.holo=String(holo)
   oldCanopy.visible=!architecture&&state.canopy&&!masked
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import paths from '../eco/footpaths.json'
 import roads from '../data/carlton-road-surfaces.json'
+import furniture from '../data/carlton-street-furniture.json'
 
 export const roadInventory=roads
 
@@ -142,7 +143,67 @@ function instances(root,geom,items,mat,shadow=false){
  })
  batch.computeBoundingSphere();batch.castShadow=shadow;batch.receiveShadow=true;root.add(batch)
 }
-export function streetscape(){
+function civicFurniture(root,parkPaths){
+ const wood=[],metal=[],stone=[],posts=[],foliage=[],liners=[]
+ const edges=paths.polygons.flatMap(([ring])=>ring.slice(1).map((end,i)=>[ring[i],end]))
+ const nearEdge=(x,z)=>{
+  let d=36,yaw=0
+  for(const [[a,b],[c,e]] of edges){
+   const dx=c-a,dz=e-b,n=dx*dx+dz*dz
+   if(n<.35)continue
+   const t=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/n,0,1)
+   const q=(x-a-t*dx)**2+(z-b-t*dz)**2
+   if(q<d){d=q;yaw=-Math.atan2(dz,dx)}
+  }
+  return yaw
+ }
+ const inside=(x,z,rings)=>pointIn([x,z],rings[0])&&!rings.slice(1).some(r=>pointIn([x,z],r))
+ furniture.features.forEach(([id,type,x,z,double])=>{
+  const park=x>-43&&x<43&&z>-73&&z<27
+  const inPaths=park&&parkPaths.some(r=>inside(x,z,r))
+  const y=inPaths?.392:park?.351:.288
+  const yaw=nearEdge(x,z),c=Math.cos(yaw),s=Math.sin(yaw)
+  const part=(out,a,b,h,w,l,d,col)=>out.push({p:[x+c*a+s*b,y+h,z-s*a+c*b],s:[w,l,d],q:[0,yaw,0],c:col})
+  if(type==='seat'){
+   const frame='#565b57',slat=Number(id)%4===0?'#a27956':'#96704d'
+   for(const a of [-.57,.57]){
+    part(metal,a,0,.22,.076,.44,double?.48:.32,frame)
+    part(metal,a,.17,.58,.066,.69,.069,frame)
+   }
+   for(let k=0;k<5;k++)part(wood,0,-.22+k*.102,.46,1.68,.058,.092,slat)
+   for(let k=0;k<3;k++){
+    part(wood,0,.18,.62+k*.092,1.68,.073,.039,slat)
+    if(double)part(wood,0,-.18,.62+k*.092,1.68,.073,.039,slat)
+   }
+  }else if(type==='bin'){
+   part(posts,0,0,.46,.28,.90,.28,'#4d5555')
+   part(posts,0,0,.92,.29,.07,.29,'#747774')
+   part(liners,0,-.238,.80,.29,.12,.022,'#202624')
+  }else if(type==='bollard'){
+   part(posts,0,0,.45,.075,.9,.075,'#4e5357')
+   part(posts,0,0,.79,.079,.047,.079,'#cec6a6')
+  }else if(type==='planter'){
+   part(stone,0,0,.25,.87,.50,.76,'#a69880')
+   part(wood,0,0,.51,.87,.055,.76,'#756553')
+   for(let k=0;k<5;k++)part(foliage,(k-2)*.13,Math.sin(k*.9)*.15,.68+(k%3)*.08,.23,.37,.24,k%2?'#627a49':'#7b8d54')
+  }else if(type==='fountain'){
+   part(posts,0,0,.48,.105,.95,.105,'#879197')
+   part(posts,0,-.07,.98,.186,.10,.17,'#a4adae')
+  }else if(type==='rack'){
+   for(const a of [-.23,.23])part(posts,a,0,.325,.035,.65,.035,'#7d8889')
+   part(metal,0,0,.65,.55,.062,.064,'#7d8889')
+  }else if(type==='picnic'){
+   part(wood,0,0,.72,1.45,.07,.69,'#977551')
+   for(const b of [-.58,.58])part(wood,0,b,.47,1.45,.065,.25,'#977551')
+  }
+ })
+ const matte=standard('#ffffff'),alloy=standard('#ffffff',{roughness:.46,metalness:.29})
+ const tube=new T.CylinderGeometry(1,1,1,10)
+ instances(root,box,wood,matte,true);instances(root,box,stone,matte,true);instances(root,box,liners,matte)
+ instances(root,box,metal,alloy,true);instances(root,tube,posts,alloy,true);instances(root,leafSpray,foliage,matte,true)
+ return furniture.features.length
+}
+export function streetscape(finishes){
  const group=new T.Group();group.name='Municipal footpaths and illustrative piazza'
  const surveyColors={carriageway:'#112934',gutter:'#477981',medianGravel:'#376554',medianPaved:'#547268',
   footway:'#285164',kerb:'#7cabb7',outer:'#1b3447',park:'#376171',plaza:'#416777'}
@@ -150,32 +211,25 @@ export function streetscape(){
  const register=(node,key)=>{
   if(node)mapped.push([node,node.material,new T.MeshBasicMaterial({color:surveyColors[key]})])
  }
- const parkPaths=[],small=[],pieces=[],band=[]
+ const parkPaths=[],locatedPaths=[],pieces=[],band=[]
  for(const rings of paths.polygons){
   const [a,b,c,d]=ringBounds(rings[0]), mid=[(a+b)/2,(c+d)/2]
   const isPlaza=rings===plazaPath
   const inPark=mid[0]>-44&&mid[0]<44&&mid[1]>-73&&mid[1]<27
-  if(inPark&&!isPlaza)parkPaths.push(makePolygon(rings,.386))
+  if(inPark){locatedPaths.push(rings);if(!isPlaza)parkPaths.push(makePolygon(rings,.386))}
  }
  const pave=paving()
- const asphalt=displayTexture((ctx,s)=>{
-  ctx.fillStyle='#b9b6ae';ctx.fillRect(0,0,s,s)
-  for(let i=0;i<7300;i++){
-   ctx.fillStyle=i%3?'rgba(45,39,34,.21)':'rgba(241,231,210,.19)'
-   ctx.fillRect(seedFloat(i*13)*s,seedFloat(i*29)*s,1,1)
-  }
- });asphalt.repeat.set(.38,.38)
  const y={carriageway:.231,gutter:.236,medianGravel:.273,medianPaved:.278,footway:.284}
  for(const key of Object.keys(y)){
-  const colors={carriageway:'#545452',gutter:'#818077',medianGravel:'#9e845f',medianPaved:'#a59d8f',footway:'#b5ada1',kerb:'#b6b1a2'}
-  const maps={carriageway:asphalt,medianGravel:asphalt,footway:pave}
+  const colors={carriageway:'#515354',gutter:'#86837a',medianGravel:'#a28b68',medianPaved:'#aea592',footway:'#bfb7a9',kerb:'#b6b1a2'}
+  const maps={carriageway:finishes.asphalt,gutter:finishes.paving,medianGravel:finishes.asphalt,medianPaved:finishes.paving,footway:finishes.paving}
   register(stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
-   standard(colors[key],maps[key]?{map:maps[key]}:{})),key)
+   standard(colors[key],maps[key]||{})),key)
  }
  const extendsBeyondTerrain=[new T.Vector3(1,0,0),new T.Vector3(-1,0,0),
   new T.Vector3(0,0,1),new T.Vector3(0,0,-1)].map(normal=>new T.Plane(normal,282.49))
  const outskirts=stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),
-  standard('#6a6860',{map:asphalt,clippingPlanes:extendsBeyondTerrain}))
+  standard('#65655f',{...finishes.asphalt,clippingPlanes:extendsBeyondTerrain}))
  register(outskirts,'outer')
  if(outskirts)mapped[mapped.length-1][2].clippingPlanes=extendsBeyondTerrain
  // Actual mapped kerb polygons get depth instead of placing kerbs along every pavement seam.
@@ -185,7 +239,7 @@ export function streetscape(){
   const g=new T.ExtrudeGeometry(shape,{depth:.056,bevelEnabled:false,steps:1,curveSegments:1})
   g.rotateX(-Math.PI/2);g.translate(0,.245,0);return g
  })
- register(stitch(group,borders,standard('#b6b1a2')),'kerb')
+ register(stitch(group,borders,standard('#b6b1a2',finishes.paving)),'kerb')
  register(stitch(group,parkPaths,standard('#beab91',{map:pave})),'park')
  if(plazaPath){
   const [a,b,c,d]=ringBounds(plazaPath[0]),x=(a+b)/2,z=(c+d)/2
@@ -199,18 +253,14 @@ export function streetscape(){
    const angle=i*Math.PI/12,len=i%6===0?.54:.24
    pieces.push({p:[x+Math.cos(angle)*r*.87,.397,z+Math.sin(angle)*r*.87],s:[len,.015,.037],q:[0,-angle,0]})
   }
-  for(const [u,v,rot] of [[-8,-3,0],[-7,5,.23],[6,-5,.32],[7,4,-.25]]){
-   if(!pointIn([x+u,z+v],plazaPath[0]))continue
-   for(let i=0;i<3;i++)small.push({p:[x+u,.84,z+v+i*.115],s:[1.6,.09,.105],q:[0,rot,0],c:'#77574a'})
-   for(const offset of [-.55,.55])small.push({p:[x+u+offset,.63,z+v+.11],s:[.075,.48,.31],q:[0,rot,0],c:'#45494a'})
-  }
+
  }
  stitch(group,band,standard('#dab286'))
  instances(group,box,pieces,standard('#e2b28a'))
- instances(group,box,small,standard('#ffffff'),true)
+ const furnitureCount=civicFurniture(group,locatedPaths)
  let surveyed=false
  const details=group.children.filter(node=>!mapped.some(([surface])=>surface===node))
- return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath),
+ return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath),furniture:furnitureCount,
   setSurvey(on){
    if(surveyed===on)return
    surveyed=on
