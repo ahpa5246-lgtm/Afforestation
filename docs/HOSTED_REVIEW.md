@@ -1,10 +1,17 @@
 # Hosted review
-This is a password-protected temporary preview, not a production service. The
+This is a hosted demo, not a production service. The
 review branch and the main branch do not need to be merged. Use the dedicated
-Dockerfile.preview with a 64-bit Linux container. Set
-VERDANTIQ_REVIEW_PASSWORD in the host's secret store (at least 20 characters),
-not in the repository. Visit the HTTPS service URL with username `review`.
-The sign-in form is inside the site rather than in a browser popup. The same credentials issue a signed, HTTPS-only cookie for eight hours. The application listens on PORT, with a non-sensitive readiness check at
+Dockerfile.preview with a 64-bit Linux container. For a shareable demo, set
+`VERDANTIQ_PUBLIC_ACCESS=1` in the host configuration and redeploy. Guests can
+open the HTTPS link directly and run simulations without an account or session
+cookie. Old `/login` links redirect to the demo; search indexing remains disabled.
+Do not enter private data into the shared demo.
+
+Without that exact setting, the default is password-protected review. Set
+`VERDANTIQ_REVIEW_PASSWORD` in the host's secret store (at least 20 characters),
+not in the repository. The username is `review`, and a successful sign-in
+issues a signed HTTPS-only cookie for eight hours.
+The application listens on PORT, with a non-sensitive readiness check at
 /healthz. Preview and solver share one worker, with bounded JSON input,
 one active calculation, and a bounded minute-rate. The planting planner polls a background calculation so that its HTTPS request does not time out while solving multiple layouts. Identical requests reuse a running or recent successful job. Completed jobs expire and are not persistent across restarts. The web host must terminate
 TLS before forwarding traffic. This is not a multi-user authentication system.
@@ -18,7 +25,7 @@ and regional CAMS global PM₂.₅/PM₁₀ via Open-Meteo. MET wind is converte
 from m/s to km/h. The compact global forecast is cached for at least three hours. The CAMS grid is approximately 45 km, not a map of Carlton streets.
 Each row has its own validity time and stale/unavailable state; observations
 are not replaced by model estimates. The server shares a 15-minute fetch
-cache and never sends a signed-in visitor's location to either provider.
+cache and never sends a visitor's location to either provider.
 Only fixed Carlton coordinates are requested. The free Open-Meteo endpoint
 is for this noncommercial preview, not commercial rollout. No alert, health
 rating or planting impact is inferred from any feed; consult EPA AirWatch.

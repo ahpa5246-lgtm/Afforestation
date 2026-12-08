@@ -1,4 +1,4 @@
-"""Password-protected, same-origin review service (not the local review server)."""
+"""Same-origin hosted preview; guest access requires explicit configuration."""
 from collections import deque
 from datetime import timedelta
 from hashlib import sha256
@@ -17,8 +17,9 @@ from canopy_loss import experiment
 from observations import Monitor
 from heat_preview import experiment as sketch, model, MAX_TREES
 
-_password = environ.get("VERDANTIQ_REVIEW_PASSWORD", "").encode()
-if len(_password) < 20:
+_public = environ.get("VERDANTIQ_PUBLIC_ACCESS") == "1"
+_password = environ.get("VERDANTIQ_REVIEW_PASSWORD", "").encode() if not _public else b""
+if not _public and len(_password) < 20:
     raise RuntimeError("Set a strong VERDANTIQ_REVIEW_PASSWORD")
 _dist = ROOT / "dist"
 _ready = (_dist / "index.html").is_file() and model() is not None
@@ -29,7 +30,8 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax", PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     SESSION_REFRESH_EACH_REQUEST=False,
 )
-app.secret_key = digest(_password, b"VerdantIQ review session v1", sha256)
+if not _public:
+    app.secret_key = digest(_password, b"VerdantIQ review session v1", sha256)
 _monitor = Monitor(model_feeds=True)
 _busy = Lock()
 _starts = deque()
@@ -53,6 +55,10 @@ def _throttle(events, now, limit):
 
 @app.before_request
 def authenticate():
+    if _public:
+        if request.endpoint == "login":
+            return redirect(url_for("frontend"), code=303)
+        return None
     if request.endpoint in {"health", "login"} or session.get("review") is True:
         return None
     if request.path.startswith("/api/"):
@@ -115,6 +121,8 @@ def health():
 def too_large(_error):
     if request.path.startswith("/api/"):
         return jsonify(error="The request is too large."), 413
+    if _public:
+        return "The request is too large.", 413
     return _login_page("The sign-in request is too large.", status=413)
 
 

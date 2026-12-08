@@ -10,7 +10,7 @@ except ImportError:
     raise unittest.SkipTest("Hosted review dependencies are not installed")
 
 PASSWORD = "test-only-exceeds-twenty-characters"
-with patch.dict(os.environ, {"VERDANTIQ_REVIEW_PASSWORD": PASSWORD}):
+with patch.dict(os.environ, {"VERDANTIQ_REVIEW_PASSWORD": PASSWORD, "VERDANTIQ_PUBLIC_ACCESS": "0"}):
     import hosted
 
 BASE = "https://review.test"
@@ -61,6 +61,24 @@ class HostedTests(unittest.TestCase):
         self.assertTrue(self.get("/api/capabilities").json["observations"])
         for path in ["/api/unknown", "/../eco/hosted.py", "/.git/config"]:
             self.assertEqual(self.get(path).status_code, 404)
+
+    def test_public_mode_opens_frontend_and_analysis_without_a_session(self):
+        with patch.object(hosted, "_public", True, create=True):
+            home = self.get("/")
+            self.assertEqual(home.status_code, 200)
+            self.assertIn(b"VerdantIQ", home.data)
+            home.close()
+            self.assertNotIn("Set-Cookie", home.headers)
+            capabilities = self.get("/api/capabilities")
+            self.assertEqual(capabilities.status_code, 200)
+            self.assertTrue(capabilities.json["observations"])
+            self.assertNotIn("Set-Cookie", capabilities.headers)
+            self.assertEqual(self.get("/login").headers.get("Location"), "/")
+            self.assertEqual(self.get("/api/jobs/expired").status_code, 404)
+            for path in ["/api/unknown", "/../eco/hosted.py", "/.git/config"]:
+                self.assertEqual(self.get(path).status_code, 404)
+            self.assertEqual(self.post("/api/strategy", json={},
+                                       headers={"Sec-Fetch-Site": "cross-site"}).status_code, 403)
 
     def test_bad_login_leaves_both_fields_on_page(self):
         self.get("/login")
