@@ -201,7 +201,7 @@ async function startScene(){
  sceneTask=(async()=>{
   try{
    const {createScene}=await import('./scene.js')
-   scene=createScene($('scene'),dataset)
+   scene=await createScene($('scene'),dataset)
    for(const toggle of document.querySelectorAll('[data-layer]'))scene.setLayer(toggle.dataset.layer,toggle.checked)
    scene.setWind($('scene-motion').checked)
    scene.setHolo($('dock-holo').getAttribute('aria-pressed')==='true')

@@ -7,7 +7,9 @@ import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
 import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
 import {sceneLife,withWind,grassGustMaterial} from './scene-life.js'
-import {finishKit,roofSurfaces as makeRoofFinishes,detailGlass} from './city-finishes.js'
+import {finishKit,roofSurfaces as makeRoofFinishes,detailGlass,daylightProbe} from './city-finishes.js'
+import {loadSculptKit,placeSculptKit} from './sculpt-kit.js'
+import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
 import {wallUV,trimDepth} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 
@@ -47,7 +49,9 @@ function layer(root,gs,m,shadows=false){
  gs.forEach(x=>x.dispose())
  const o=mesh(g,m);o.castShadow=shadows;o.receiveShadow=true;root.add(o);return o
 }
-export function createScene(el,data){
+export async function createScene(el,data){
+ let sculptKit=null
+ try{sculptKit=await loadSculptKit()}catch(error){console.warn('Sculpture layer unavailable; using the standard facade.',error)}
  const world=new T.Scene(), mapCamera=new T.OrthographicCamera(-300,300,200,-200,1,2800)
  const streetCamera=new T.PerspectiveCamera(56,1,.25,1300)
  const sky=paintTexture(8,128,ctx=>{
@@ -60,6 +64,7 @@ export function createScene(el,data){
  const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true};const groupsByLayer={};let active=true
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
  renderer.localClippingEnabled=true
+ let daylight=null
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15
  renderer.domElement.setAttribute('aria-label','3D buildings, streets and public trees in Carlton')
@@ -134,7 +139,7 @@ export function createScene(el,data){
   layer(buildingLayer,tops[i],solid(new T.Color(c).multiplyScalar(.68)))
  })
  const detail=new T.BufferGeometry();detail.setAttribute('position',new T.Float32BufferAttribute(facade,3));buildingLayer.add(new T.LineSegments(detail,new T.LineBasicMaterial({color:'#344944',transparent:true,opacity:.65})))
- const cityLayer=new T.Group();cityLayer.visible=false;world.add(cityLayer)
+ const cityLayer=new T.Group(),sculptLayer=new T.Group();cityLayer.visible=false;cityLayer.add(sculptLayer);world.add(cityLayer)
  const grid=new T.GridHelper(576,48,'#366f86','#244b61')
  grid.position.y=.13;grid.material.transparent=true;grid.material.opacity=.58;grid.visible=false;world.add(grid)
  const saved=new WeakMap()
@@ -144,6 +149,8 @@ export function createScene(el,data){
  let architecture=false,holographic=false,masked=false
  function installArchitecture(city){
   installStreet();life.setBuildings(city.buildings)
+  if(!daylight)daylight=daylightProbe(renderer)
+  const placements={};let detailSlots=0
   const byTone=[[],[],[],[],[]], gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[]
   const materials=['#b48667','#a9b2b3','#ded0b5','#ab745a','#bfb6a6']
   const roofTones=['#9b5942','#68777e','#a37155','#7b4f46','#61676b']
@@ -196,6 +203,12 @@ export function createScene(el,data){
     const half=Math.min(pitch*.32,tower?.83:.67)
     const storey=tower?3.25:3.0, opening=tower?1.58:1.36
     const close=Math.hypot(x,z)<132
+    const sculptEdge=sculptKit&&Math.hypot(x+dx*.5-13,z+dz*.5+18)<105
+    const insert=(type,center,y,sx,sy,sz)=>{
+     const [px,pz]=mouldingOrigin(x,z,ux,uz,nx,nz,center)
+     ;(placements[type]??=[]).push({x:px,y,z:pz,yaw:Math.atan2(nx,nz),sx,sy,sz})
+     detailSlots++
+    }
     const market=close&&b.y<1.8&&wallHeight>4.3&&wallHeight<15&&len>5.5
        && Math.abs(x)>36 && Math.abs(z+22)<74 && nx*x<-.55*Math.abs(x)
     const pane=(out,aa,bb,y1,y2,d)=>quad(out,point(aa,y1,d),point(bb,y1,d),point(bb,y2,d),point(aa,y2,d))
@@ -219,7 +232,10 @@ export function createScene(el,data){
      for(let i=0;i<bays;i++){
       const a=(i+.30)*pitch,b=Math.min(end,a+pitch*.68)
       if(b-a<.3)continue
-      pane(storefront,a,b,low+(i%3===0?.04:.35),top-.13,.108)
+      const entrance=sculptEdge&&!tower&&i%3===0
+      if(entrance)insert('shop_portal',(a+b)/2,low-.02,b-a,top-low-.06,1.7)
+      else pane(storefront,a,b,low+(i%3===0?.04:.35),top-.13,.108)
+      if(sculptEdge&&!tower)insert('heritage_pier',a-.16,low-.01,1.15,top-low+.26,1.4)
       pane(frontage,a+.07,a+.115,low+.05,top-.11,.13)
       pane(frontage,(a+b)/2-.025,(a+b)/2+.025,low+.07,top-.11,.13)
      }
@@ -250,6 +266,10 @@ export function createScene(el,data){
      for(let slot=0;slot<bays;slot++){
       const c=(slot+.8)*pitch,a=c-half,b=c+half
       if(market&&lo<base+2.31)continue
+      if(sculptEdge&&detailSlots<1150&&f<13){
+       insert(chooseWindow(tower,seed),c,lo-.10,2*half+.14,opening+.27,frontDepth(tower))
+       continue
+      }
       const paneTone=(seed+slot*7+j*11+Math.round(f*3))%3
       pane(glazing[paneTone],a,b,lo,hi,.038)
       if(!close)continue
@@ -303,6 +323,8 @@ export function createScene(el,data){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(line,3))
    cityLayer.add(new T.LineSegments(g,new T.LineBasicMaterial({color,transparent:true,opacity})))
   }
+  el.dataset.sculptedModules=String(placeSculptKit(sculptLayer,sculptKit,placements))
+  el.dataset.sculptSource=sculptKit?'Blender glTF':'basic'
   el.dataset.architectureFeatures=city.buildings.length
   el.dataset.slopedRoofs=sloped
   syncLayers()
@@ -312,6 +334,9 @@ export function createScene(el,data){
   cityLayer.visible=architecture&&state.buildings
   const holo=architecture&&holographic
   grid.visible=holo
+  sculptLayer.visible=architecture&&!holo
+  world.environment=architecture&&!holo?daylight?.texture??null:null
+  world.environmentIntensity=.47
   if(street){street.group.visible=architecture;street.setSurvey(holo)}
   el.dataset.roadSurvey=architecture&&street?(holo?'holographic':'mapped'):'off'
   if(refinedForest)refinedForest.visible=architecture&&state.trees
@@ -328,7 +353,7 @@ export function createScene(el,data){
    streets.visible=!architecture||!street
    streets.material=holo?surveyRoad:architecture?asphalt:baseRoad
   }
-  skyFill.intensity=architecture&&!holo?1.82:2.45
+  skyFill.intensity=architecture&&!holo?1.68:2.45
   el.dataset.holo=String(holo)
   oldCanopy.visible=!architecture&&state.canopy&&!masked
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed

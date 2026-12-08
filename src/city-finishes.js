@@ -53,3 +53,28 @@ export function detailGlass(color){
  m.customProgramCacheKey=()=> 'styled-sky-glazing'
  return m
 }
+
+export function daylightProbe(renderer){
+ const canvas=document.createElement('canvas')
+ canvas.width=256;canvas.height=128
+ const ctx=canvas.getContext('2d')
+ const sky=ctx.createLinearGradient(0,0,0,128)
+ sky.addColorStop(0,'#759cba')
+ sky.addColorStop(.33,'#b2d1e3')
+ sky.addColorStop(.49,'#eef0dc')
+ sky.addColorStop(.51,'#92958a')
+ sky.addColorStop(.83,'#5c6056')
+ sky.addColorStop(1,'#555954')
+ ctx.fillStyle=sky;ctx.fillRect(0,0,256,128)
+ for(const [x,y,r,a] of [[46,37,19,.65],[138,25,13,.59],[208,39,21,.55]]){
+  const c=ctx.createRadialGradient(x,y,1,x,y,r)
+  c.addColorStop(0,'rgba(255,249,230,'+a+')');c.addColorStop(1,'rgba(255,249,230,0)')
+  ctx.fillStyle=c;ctx.fillRect(x-r,y-r,2*r,2*r)
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ map.mapping=T.EquirectangularReflectionMapping
+ const generator=new T.PMREMGenerator(renderer)
+ const target=generator.fromEquirectangular(map)
+ map.dispose();generator.dispose()
+ return target
+}
