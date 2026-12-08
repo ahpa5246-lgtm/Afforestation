@@ -29,7 +29,7 @@ class SketchPreview(unittest.TestCase):
             with self.assertRaises(ValueError):
                 experiment(case,picks,budget,water)
     def test_preview_and_physics_stay_distinct_and_preview_uses_no_proposal_physics(self):
-        p=CANDIDATES[34]
+        p=CANDIDATES[len(CANDIDATES) // 2]
         from heat_preview import solve
         with patch('heat_preview.solve',wraps=solve) as solve_call:
             approx=experiment('hot',[list(p)],8000,900)

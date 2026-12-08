@@ -1,4 +1,7 @@
 import SunCalc from 'suncalc'
+import sitingMask from '../data/carlton-planting-mask.json' with {type:'json'}
+
+const mappedHardscape=new Set(sitingMask.blocked)
 
 export const profiles = [
   {name:'Compact', radius:3, height:5, cost:480, water:70},
@@ -58,6 +61,7 @@ export function buildStudy(data,sun){
  const canopy=data.canopy.map(b=>({...b,bbox:polygonAABB(b.rings[0])}))
  const onLayer=(p,arr)=>arr.some(b=>within(p,b.bbox)&&inPoly(p,b.rings))
  if(sun.altitude<=0) return {points:[],shaded:[],candidates:[],noSun:true}
+ const matchesMask=sitingMask.origin.every((n,i)=>n===data.origin?.[i])
  const shadows=extrusionShadows(buildings,sun)
  const historicalOffset=shadowOffset(6,sun)
  const points=[], shaded=[], candidates=[]
@@ -67,7 +71,7 @@ export function buildStudy(data,sun){
   points.push(p)
   const old=[x-historicalOffset[0],z-historicalOffset[1]]
   shaded.push(onLayer(old,canopy)||shadows.some(b=>within(p,b.bbox)&&b.mask(p)))
-  if((x+42)%8===0&&(z+72)%8===0&&!onLayer(p,canopy)&&data.trees.every(t=>distance(t.p,p)>=4)
+  if((x+42)%8===0&&(z+72)%8===0&&(!matchesMask||!mappedHardscape.has(p.join(',')))&&!onLayer(p,canopy)&&data.trees.every(t=>distance(t.p,p)>=4)
     && [[4,0],[-4,0],[0,4],[0,-4]].every(([u,v])=>inside([x+u,z+v],plot)&&!onLayer([x+u,z+v],buildings)&&!onLayer([x+u,z+v],roads))) candidates.push(p)
  }
  return {points,shaded,candidates,noSun:false}

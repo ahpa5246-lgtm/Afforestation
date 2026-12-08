@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+test.use({reducedMotion:'reduce'})
 import {readFile} from 'node:fs/promises'
 const en=(p,id)=>p.locator('#'+id)
 const download=async(page,mode)=>{
@@ -9,8 +10,8 @@ const download=async(page,mode)=>{
 }
 test('proof, edits and exported scenario agree on time, budget, irrigation and coordinates',async({page})=>{
  await page.goto('/#plans')
- await expect(en(page,'bars')).toContainText('572 m²')
- for(const [mode,area] of [['existing',0],['baseline',456],['optimized',572]]){
+ await expect(en(page,'bars')).toContainText('500 m²')
+ for(const [mode,area] of [['existing',0],['baseline',460],['optimized',500]]){
   const data=await download(page,mode)
   expect(data.scenario).toMatchObject({mode,new_shade_m2:area,simulation_utc:'2026-01-21T04:30:00.000Z'})
   const properties=data.features.map(f=>f.properties)
@@ -27,13 +28,13 @@ test('proof, edits and exported scenario agree on time, budget, irrigation and c
   }
  }
  await en(page,'prove').click()
- await expect(en(page,'proof-status')).toContainText('596 m² is optimal',{timeout:23000})
+ await expect(en(page,'proof-status')).toContainText('500 m² is optimal',{timeout:23000})
  expect((await download(page,'exact')).features).toHaveLength(6)
  await en(page,'water').fill('0')
  await expect(en(page,'export')).toBeDisabled()
  await expect(en(page,'prove')).toBeDisabled()
  await expect(en(page,'exact-export-option')).toBeDisabled()
- await expect(en(page,'bars')).not.toContainText('596 m²')
+ await expect(en(page,'bars')).not.toContainText('Verified solver plan')
  await en(page,'run').click()
  const dry=await download(page,'optimized')
  expect(dry.scenario).toMatchObject({params:{water:0},new_shade_m2:0})
@@ -52,7 +53,7 @@ test('proof, edits and exported scenario agree on time, budget, irrigation and c
 test('selecting a proposal moves the rendered camera; every analysis layer toggles',async({page})=>{
  await page.goto('/')
  const scene=en(page,'scene')
- await expect(scene).toHaveAttribute('data-architecture-features','984')
+ await expect(scene).toHaveAttribute('data-architecture-features','984',{timeout:25000})
  await en(page,'inspector-toggle').click()
  await page.locator('[data-task="shade"]').click()
  await page.getByLabel('Visible plan').selectOption('baseline')
@@ -83,7 +84,7 @@ test('local building data and solver failures do not disable the rest of the pla
  await expect(en(page,'run')).toBeEnabled()
  await en(page,'prove').click()
  await expect(en(page,'proof-status')).toContainText('Optimality not established',{timeout:25000})
- expect((await download(page,'optimized')).scenario.new_shade_m2).toBe(572)
+ expect((await download(page,'optimized')).scenario.new_shade_m2).toBe(500)
 })
 test('without WebGL, switching map modes keeps a clear fallback and plans still export',async({page})=>{
  await page.addInitScript(()=>{
@@ -99,5 +100,5 @@ test('without WebGL, switching map modes keeps a clear fallback and plans still 
  await en(page,'architecture-mode').click()
  await expect(en(page,'loader')).toContainText('The 3D view needs WebGL 2')
  await page.goto('/#plans')
- expect((await download(page,'optimized')).scenario.new_shade_m2).toBe(572)
+ expect((await download(page,'optimized')).scenario.new_shade_m2).toBe(500)
 })

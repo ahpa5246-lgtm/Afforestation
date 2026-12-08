@@ -30,11 +30,11 @@ test('time limit and inconsistent objective are not certified',()=>{
  assert.throws(()=>solveExact({solve:()=>({Status:'Optimal',ObjectiveValue:99,Columns:Object.fromEntries(options.map((_,i)=>['x'+i,{Primal:0}]))})},options,{budget:4,water:2}),/objective/)
  assert.throws(()=>makeLP(options,{budget:-1,water:1}),/limits/)
 })
-test('actual Carlton default reaches 596 square metres, matching independent prior formulation',()=>{
+test('actual Carlton default reaches 500 square metres, on the hardscape-screened lattice',()=>{
  const data=JSON.parse(fs.readFileSync(new URL('../public/data/carlton.json',import.meta.url)))
  const sun=sunAt(data.origin,'2026-01-21',14.5),opts=makeOptions(buildStudy(data,sun),sun)
  const r=solveExact(engine,opts,{budget:8000,water:900})
  assert.equal(r.state,'optimal')
- assert.equal(r.plan.area,596)
+ assert.equal(r.plan.area,500)
  assert.ok(r.plan.cost<=8000&&r.plan.water<=900)
 })

@@ -12,7 +12,7 @@ test('solar report follows the visible layout and returns focus to the map',asyn
  await page.getByLabel('Visible plan').selectOption('baseline')
  await openReport(page)
  await expect(report(page)).toBeVisible()
- await expect(report(page)).toContainText('456 m² of additional modeled shade')
+ await expect(report(page)).toContainText('460 m² of additional modeled shade')
  await expect(report(page)).toContainText('This is not a heat-stress result')
  await expect(report(page).getByRole('img')).toHaveCount(2)
  await page.keyboard.press('Escape')

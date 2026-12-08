@@ -6,8 +6,8 @@ VerdantIQ explores one question: with the same planting and irrigation caps, can
 | Default study · 21 Jan 2026 · 14:30 AEST | Added modeled shade | Trees | Est. cost | Assumed water |
 | --- | ---: | ---: | ---: | ---: |
 | Existing city | 0 m² added | 0 | A$0 | 0 L/wk |
-| Uniform placement | 456 m² | 8 | A$6,000 | 880 L/wk |
-| Greedy shade plan | 572 m² | 6 | A$5,900 | 840 L/wk |
+| Uniform placement | 460 m² | 8 | A$6,000 | 880 L/wk |
+| Greedy shade plan | 500 m² | 7 | A$5,950 | 860 L/wk |
 
 These are **scenario results**, not field measurements, cooling forecasts, or procurement quotes. The area comes from a 2 m sampling grid. The heuristic is not a proof of global optimality. See [Methods, assumptions, and data provenance](docs/METHODS.md).
 
