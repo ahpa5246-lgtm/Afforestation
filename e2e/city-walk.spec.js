@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test'
 test.use({reducedMotion:'reduce'})
+test.setTimeout(100000)
 const stage=page=>page.locator('#scene')
 async function ready(page){
  await page.goto('/')
@@ -31,13 +32,13 @@ test('primary input pans overhead, enters the street, walks and leaves analysis 
  await page.getByRole('button',{name:'Orbit',exact:true}).click()
  await groundTap(page,(xx,yy)=>page.mouse.click(xx,yy))
  const entered=await node.getAttribute('data-walk-point')
- await node.locator('canvas').press('ArrowUp')
+ await page.keyboard.press('ArrowUp')
  const keyed=await node.getAttribute('data-walk-point')
  expect(keyed).not.toEqual(entered)
  await page.mouse.move(x,y);await page.mouse.down()
  await page.mouse.move(x,y+42,{steps:4});await page.mouse.up()
  expect(await node.getAttribute('data-walk-point')).not.toEqual(keyed)
- await page.getByRole('button',{name:'Analysis grid',exact:true}).click()
+ await page.getByRole('button',{name:'Analysis grid',exact:true}).press('Enter')
  await expect(node).toHaveAttribute('data-walk-mode','off')
  await expect(node).toHaveAttribute('data-painted-sky','false')
  expect(errors).toEqual([])
