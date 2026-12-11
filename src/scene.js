@@ -5,14 +5,15 @@ import {cell,plot} from './model.js'
 import {heatBin,heatKey} from './report-data.js'
 import {roofFor} from './roof.js'
 import {disposeTransientLayer} from './scene-resources.js'
-import {streetscape,detailedForest,grassDetail,roadInventory} from './street-detail.js'
+import {streetscape,detailedForest,roadInventory} from './street-detail.js'
 import {sceneLife,withWind,grassGustMaterial} from './scene-life.js'
-import {finishKit,roofSurfaces as makeRoofFinishes,detailGlass,daylightProbe,facadeSurfaces} from './city-finishes.js'
+import {detailGlass,daylightProbe} from './city-finishes.js'
 import {loadSculptKit,placeSculptKit} from './sculpt-kit.js'
 import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
 import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 import {cityFill} from './scene-lighting.js'
+import {dioramaKit,markWallBase,groundedMasonry} from './diorama-materials.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
 const solid=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.88,...extra})
@@ -88,7 +89,7 @@ export async function createScene(el,data){
 
  function installStreet(){
   if(street)return
-  finishes=finishKit(()=>{last=null});el.dataset.photographicSurfaces='3'
+  finishes=dioramaKit();el.dataset.dioramaSurfaces=String(Object.keys(finishes).length)
   street=streetscape(finishes);street.group.visible=false;world.add(street.group)
   const unmatched=new Set(roadInventory.carriagewayConflicts)
   refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)),mat=>withWind(mat,livingClock,'crown'))
@@ -97,7 +98,7 @@ export async function createScene(el,data){
   el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
 
   refinedForest.visible=false;world.add(refinedForest)
-  architectGrass=grassGustMaterial(solid('#76965b',{map:grassDetail()}),livingClock)
+  architectGrass=grassGustMaterial(solid('#83a551',finishes.grass),livingClock)
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
@@ -182,6 +183,7 @@ export async function createScene(el,data){
     const coord=Math.abs(normals.getY(n))>.5?[x,z]:wallUV([x,y,z],[normals.getX(n),0,normals.getZ(n)])
     uv.setXY(n,...coord)
    }
+   markWallBase(g,base)
    byTone[index].push(g)
    if(form){
     sloped++
@@ -309,11 +311,11 @@ export async function createScene(el,data){
    if(!positions.length)return
    const o=mesh(surface(positions,walls),material);o.castShadow=shadows;o.receiveShadow=true;cityLayer.add(o)
   }
-  const roofKit=makeRoofFinishes(), wallKit=facadeSurfaces()
+  const roofKit=[finishes.tile,finishes.zinc]
   byTone.forEach((gs,i)=>{
-   const spec=facadeFinishes[i], masonry=wallKit[spec.surface]??finishes[spec.surface]
+   const spec=facadeFinishes[i], masonry=finishes[({concrete:'stone',limestone:'stone',paving:'stone'})[spec.surface]??spec.surface]
    const pitched=roofKit[spec.metal?1:0]
-   layer(cityLayer,gs,solid(spec.wall,{...masonry}),true)
+   layer(cityLayer,gs,groundedMasonry(solid(spec.wall,masonry)),true)
    add(gables[i],solid(spec.wall,{...masonry,side:T.DoubleSide}),true,true)
    add(roofSurfaces[i],solid(spec.roof,pitched),true)
    layer(cityLayer,roofCaps[i],solid(spec.roof,{...finishes.paving,roughness:.95}))
@@ -321,17 +323,17 @@ export async function createScene(el,data){
   })
   el.dataset.facadeFinishes=String(byTone.filter(g=>g.length>0).length)
   el.dataset.facadeBandTriangles=String(courses.reduce((n,g)=>n+g.length,0)/9)
-  for(let i=0;i<glazing.length;i++)add(glazing[i],detailGlass(['#425457','#61777d','#78888a'][i]))
-  add(trim,solid('#e7dac4',{side:T.DoubleSide}))
+  for(let i=0;i<glazing.length;i++)add(glazing[i],detailGlass(['#344953','#536d7d','#7492a2'][i]))
+  add(trim,solid('#f7e6c8',{side:T.DoubleSide}))
   add(sills,solid('#bda88f',{side:T.DoubleSide}))
   add(deepFrames,solid('#76675b',{side:T.DoubleSide}))
-  add(cornice,solid('#d6c7b3',{side:T.DoubleSide}))
+  add(cornice,solid('#ebcc9f',{side:T.DoubleSide}))
   add(kick,solid('#77736b',{...finishes.paving,side:T.DoubleSide}),false,true)
   add(frontage,solid('#443d35',{side:T.DoubleSide}))
   add(storefront,detailGlass('#35484c'))
   add(rails,solid('#4c4740',{side:T.DoubleSide,metalness:.28,roughness:.54}))
   el.dataset.architecturalRelief=String((deepFrames.length+cornice.length+kick.length)/9)
-  const fabric=['#ddc9a3','#57726b','#a65f52']
+  const fabric=['#f1d2a1','#527d75','#ba6858']
   canvas.forEach((p,i)=>add(p,solid(fabric[i],{side:T.DoubleSide}),true))
   el.dataset.streetFacadeTriangles=(frontage.length+storefront.length+rails.length+canvas.flat().length)/9
   for(const [line,color,opacity] of [[edges,'#374044',.16],[ridges,'#373233',.7]]){

@@ -221,7 +221,7 @@ export function streetscape(finishes){
  const pave=paving()
  const y={carriageway:.231,gutter:.236,medianGravel:.273,medianPaved:.278,footway:.284}
  for(const key of Object.keys(y)){
-  const colors={carriageway:'#515354',gutter:'#86837a',medianGravel:'#a28b68',medianPaved:'#aea592',footway:'#bfb7a9',kerb:'#b6b1a2'}
+  const colors={carriageway:'#606574',gutter:'#9b8a76',medianGravel:'#a69575',medianPaved:'#c6ae8e',footway:'#d2b999'}
   const maps={carriageway:finishes.asphalt,gutter:finishes.paving,medianGravel:finishes.asphalt,medianPaved:finishes.paving,footway:finishes.paving}
   register(stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
    standard(colors[key],maps[key]||{})),key)
@@ -229,7 +229,7 @@ export function streetscape(finishes){
  const extendsBeyondTerrain=[new T.Vector3(1,0,0),new T.Vector3(-1,0,0),
   new T.Vector3(0,0,1),new T.Vector3(0,0,-1)].map(normal=>new T.Plane(normal,282.49))
  const outskirts=stitch(group,roads.outerCorridors.map(rings=>makePolygon(rings,.23)),
-  standard('#65655f',{...finishes.asphalt,clippingPlanes:extendsBeyondTerrain}))
+  standard('#6e737c',{...finishes.asphalt,clippingPlanes:extendsBeyondTerrain}))
  register(outskirts,'outer')
  if(outskirts)mapped[mapped.length-1][2].clippingPlanes=extendsBeyondTerrain
  // Actual mapped kerb polygons get depth instead of placing kerbs along every pavement seam.
@@ -239,11 +239,11 @@ export function streetscape(finishes){
   const g=new T.ExtrudeGeometry(shape,{depth:.056,bevelEnabled:false,steps:1,curveSegments:1})
   g.rotateX(-Math.PI/2);g.translate(0,.245,0);return g
  })
- register(stitch(group,borders,standard('#b6b1a2',finishes.paving)),'kerb')
- register(stitch(group,parkPaths,standard('#beab91',{map:pave})),'park')
+ register(stitch(group,borders,standard('#d3b99a',finishes.paving)),'kerb')
+ register(stitch(group,parkPaths,standard('#c4a880',{map:pave})),'park')
  if(plazaPath){
   const [a,b,c,d]=ringBounds(plazaPath[0]),x=(a+b)/2,z=(c+d)/2
-  register(stitch(group,[makePolygon(plazaPath,.392)],standard('#a65e49',{map:pave})),'plaza')
+  register(stitch(group,[makePolygon(plazaPath,.392)],standard('#bd7359',{map:pave})),'plaza')
   // Inlaid sundial is an interpretive recreation of the documented motif, not a survey.
   const r=Math.min(b-a,d-c)*.40
   for(const [ri,ro] of [[r*.76,r*.79],[r*.96,r]]){

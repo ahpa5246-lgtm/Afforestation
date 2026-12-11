@@ -3,8 +3,7 @@ import {test,expect} from '@playwright/test'
 test.use({reducedMotion:'reduce'})
 
 test('Carlton street details are sourced and remain separate from analytical views',async({page})=>{
- const materials=new Set(), failures=[]
- page.on('response',r=>{if(r.ok()&&r.url().includes('/assets/streetscape/')&&r.url().endsWith('.webp'))materials.add(r.url().split('/').pop())})
+ const failures=[]
  page.on('pageerror',e=>failures.push(e.message))
  page.on('console',e=>{if(e.type()==='error'&&/shader|webgl|three|GL_INVALID/i.test(e.text()))failures.push(e.text())})
  await page.goto('/')
@@ -16,7 +15,7 @@ test('Carlton street details are sourced and remain separate from analytical vie
  await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.32')
  await expect(page.locator('#scene')).toHaveAttribute('data-sculpt-source','Blender glTF')
  expect(Number(await page.locator('#scene').getAttribute('data-sculpted-modules'))).toBeGreaterThan(180)
- await expect.poll(()=>materials.size,{timeout:12000}).toBe(6)
+ await expect(page.locator('#scene')).toHaveAttribute('data-diorama-surfaces','8')
  expect(Number(await page.locator('#scene').getAttribute('data-architectural-relief'))).toBeGreaterThan(5000)
  await expect(page.locator('#scene')).toHaveAttribute('data-facade-finishes','9')
  expect(Number(await page.locator('#scene').getAttribute('data-facade-band-triangles'))).toBeGreaterThan(600)
