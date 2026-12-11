@@ -202,7 +202,10 @@ async function startScene(){
  sceneTask=(async()=>{
   try{
    const {createScene}=await import('./scene.js')
-   scene=await createScene($('scene'),dataset)
+   scene=await createScene($('scene'),dataset,()=>{
+    cameraMode='street'
+    for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id==='street'))
+   })
    for(const toggle of document.querySelectorAll('[data-layer]'))scene.setLayer(toggle.dataset.layer,toggle.checked)
    scene.setWind($('scene-motion').checked)
    scene.setHolo($('dock-holo').getAttribute('aria-pressed')==='true')

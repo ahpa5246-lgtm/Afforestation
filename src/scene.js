@@ -13,6 +13,7 @@ import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
 import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 import {cityFill} from './scene-lighting.js'
+import {buildWalkSpace,isWalkDrag,walkingDelta} from './city-walk.js'
 import {dioramaKit,markWallBase,groundedMasonry} from './diorama-materials.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
@@ -51,7 +52,7 @@ function layer(root,gs,m,shadows=false){
  gs.forEach(x=>x.dispose())
  const o=mesh(g,m);o.castShadow=shadows;o.receiveShadow=true;root.add(o);return o
 }
-export async function createScene(el,data){
+export async function createScene(el,data,onStreet=()=>{}){
  let sculptKit=null
  try{sculptKit=await loadSculptKit()}catch(error){console.warn('Sculpture layer unavailable; using the standard facade.',error)}
  const world=new T.Scene(), mapCamera=new T.OrthographicCamera(-300,300,200,-200,1,2800)
@@ -70,6 +71,8 @@ export async function createScene(el,data){
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15
  renderer.domElement.setAttribute('aria-label','3D buildings, streets and public trees in Carlton')
+ renderer.domElement.tabIndex=0
+ renderer.domElement.setAttribute('aria-describedby','city-walk-hint')
  el.append(renderer.domElement)
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.18
  controls.minZoom=.48;controls.maxZoom=4;controls.maxPolarAngle=1.43;controls.target.set(0,0,-17)
@@ -148,9 +151,9 @@ export async function createScene(el,data){
  const surveyShell=['#183348','#22475c','#285970','#32667c'].map(color=>flat(color,{side:T.DoubleSide}))
  const surveyEdge=new T.LineBasicMaterial({color:'#6de5f8',transparent:true,opacity:.62})
  const surveyGround=flat('#0c1d30'),surveyPlaza=flat('#163946'),surveyRoad=flat('#1b3247')
- let architecture=false,holographic=false,masked=false,thermalGroup=null
+ let architecture=false,holographic=false,masked=false,thermalGroup=null,walkSpace=null
  function installArchitecture(city){
-  installStreet();life.setBuildings(city.buildings)
+  installStreet();life.setBuildings(city.buildings);walkSpace=buildWalkSpace(city.buildings)
   if(!daylight)daylight=daylightProbe(renderer)
   const placements={};let detailSlots=0
   const byTone=facadeFinishes.map(()=>[]), courses=byTone.map(()=>[]), gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[]
@@ -376,6 +379,7 @@ export async function createScene(el,data){
   }
   syncLighting()
   el.dataset.holo=String(holo)
+  syncNavigation()
   oldCanopy.visible=!architecture&&state.canopy&&!masked
   if(groupsByLayer.observed)groupsByLayer.observed.visible=!architecture&&state.observed
   if(groupsByLayer.newShade)groupsByLayer.newShade.visible=!architecture
@@ -441,10 +445,11 @@ export async function createScene(el,data){
  }
  function chooseCamera(next){
   if(next===camera)return
-  camera=next;controls.object=next;world.background=next===streetCamera?sky:null
+  camera=next;controls.object=next
   controls.minDistance=2;controls.maxDistance=600
  }
  function view(name){
+  stopWalk()
   const low=architecture&&['street','lygon'].includes(name)
   chooseCamera(low?streetCamera:mapCamera)
   if(low&&name==='lygon'){controls.target.set(73,3.65,-31);camera.position.set(52.2,2.01,14.9)}
@@ -454,7 +459,7 @@ export async function createScene(el,data){
    camera.position.set(...(name==='top'?[0,540,-21.9]:name==='park'?[110,54,147]:[320,275,385]))
   }
   controls.maxPolarAngle=low?1.66:1.43
-  el.dataset.camera=name;syncLighting()
+  el.dataset.camera=name;syncLighting();syncNavigation()
   camera.updateProjectionMatrix();controls.update();last=null
  }
  function resize(){
@@ -463,15 +468,143 @@ export async function createScene(el,data){
   streetCamera.aspect=ratio;streetCamera.updateProjectionMatrix()
   renderer.setSize(width,height,false);last=null
  }
- new ResizeObserver(resize).observe(el);view('orbit');resize()
+ const canvasEl=renderer.domElement, ray=new T.Raycaster(), plane=new T.Plane(new T.Vector3(0,1,0),-.32)
+ const mobile=new Set(), calmWalk=matchMedia('(prefers-reduced-motion: reduce)')
+ const feet=new T.Vector3(), deltaCamera=new T.Vector3()
+ const marker=mesh(new T.RingGeometry(.40,.56,36),flat('#adfff1',{side:T.DoubleSide,transparent:true,opacity:.95,depthWrite:false}))
+ marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=4;world.add(marker)
+ const originalLeft=controls.mouseButtons.LEFT,originalRight=controls.mouseButtons.RIGHT,originalOne=controls.touches.ONE
+ let gesture=null,route=null,previousWalkTick=0
+ const canWalk=()=>Boolean(architecture&&!holographic&&!thermalGroup&&walkSpace)
+ function syncNavigation(){
+  const enabled=canWalk()
+  el.dataset.walkMode=enabled?(camera===streetCamera?'street':'overview'):'off'
+  el.dataset.paintedSky=String(Boolean(architecture&&!holographic&&!thermalGroup))
+  canvasEl.tabIndex=enabled?0:-1
+  controls.mouseButtons.LEFT=enabled?null:originalLeft
+  controls.mouseButtons.RIGHT=enabled?T.MOUSE.ROTATE:originalRight
+  controls.touches.ONE=enabled?null:originalOne
+  controls.enabled=!enabled||camera!==streetCamera
+  world.background=camera===streetCamera&&el.dataset.paintedSky!=='true'?sky:null
+  if(!enabled)stopWalk()
+ }
+ function stopWalk(){
+  route=null;marker.visible=false;previousWalkTick=0
+  el.dataset.walkStatus='idle'
+ }
+ function groundAt(x,y){
+  const r=canvasEl.getBoundingClientRect()
+  if(!r.width||!r.height||x<r.left||y<r.top||x>r.right||y>r.bottom)return null
+  ray.setFromCamera({x:2*(x-r.left)/r.width-1,y:1-2*(y-r.top)/r.height},camera)
+  return ray.ray.intersectPlane(plane,new T.Vector3())
+ }
+ function translate(dx,dz){
+  deltaCamera.set(dx,0,dz);camera.position.add(deltaCamera);controls.target.add(deltaCamera);last=null
+  if(camera===streetCamera)el.dataset.walkPoint=[camera.position.x,camera.position.z].map(v=>v.toFixed(2)).join(',')
+ }
+ function slide(dx,dz){
+  const start=[camera.position.x,camera.position.z], destination=[start[0]+dx,start[1]+dz]
+  if(walkSpace.line(start,destination)){translate(dx,dz);return}
+  if(dx&&walkSpace.line(start,[destination[0],start[1]]))translate(dx,0)
+  else if(dz&&walkSpace.line(start,[start[0],destination[1]]))translate(0,dz)
+ }
+ function moveAlong(time){
+  if(!route)return
+  const dt=previousWalkTick?Math.min(.08,(time-previousWalkTick)/1000):0;previousWalkTick=time
+  let left=route.speed*dt
+  while(route.cursor<route.path.length){
+   const [x,z]=route.path[route.cursor],dx=x-camera.position.x,dz=z-camera.position.z,d=Math.hypot(dx,dz)
+   if(d>left){if(left>0)translate(dx*left/d,dz*left/d);return}
+   translate(dx,dz);left-=d;route.cursor++
+  }
+  stopWalk();el.dataset.walkStatus='arrived';last=null
+ }
+ function goAt(px,py){
+  stopWalk()
+  const hit=groundAt(px,py)
+  if(!hit){last=null;return}
+  const end=[hit.x,hit.z]
+  if(!walkSpace.open(end)){el.dataset.walkStatus='blocked';last=null;return}
+  if(camera!==streetCamera){
+   camera.getWorldDirection(feet);feet.y=0;feet.normalize()
+   if(feet.lengthSq()<.01)feet.set(0,0,-1)
+   view('street')
+   translate(end[0]-camera.position.x,end[1]-camera.position.z)
+   controls.target.copy(camera.position).addScaledVector(feet,10);controls.target.y+=.14
+   controls.update();onStreet();el.dataset.walkStatus='arrived'
+   return
+  }
+  const current=[camera.position.x,camera.position.z],start=walkSpace.nearest(current)
+  if(!start||Math.hypot(...end.map((v,i)=>v-start[i]))<.18){last=null;return}
+  const path=walkSpace.route(start,end)
+  if(!path){el.dataset.walkStatus='blocked';last=null;return}
+  if(start!==current)translate(start[0]-current[0],start[1]-current[1])
+  if(calmWalk.matches){translate(end[0]-start[0],end[1]-start[1]);el.dataset.walkStatus='arrived';return}
+  let length=0,from=start
+  for(const p of path){length+=Math.hypot(p[0]-from[0],p[1]-from[1]);from=p}
+  route={path,cursor:0,speed:Math.max(3.8,length/4.7)}
+  marker.position.set(end[0],.45,end[1]);marker.visible=true
+  el.dataset.walkStatus='moving';last=null
+ }
+ function look(dx,dy){
+  feet.copy(controls.target).sub(camera.position)
+  const yaw=Math.atan2(feet.x,-feet.z)-dx*.004
+  const pitch=T.MathUtils.clamp(Math.atan2(feet.y,Math.hypot(feet.x,feet.z))-dy*.004,-.65,.67)
+  const dist=Math.max(2,feet.length()),h=Math.cos(pitch)*dist
+  controls.target.copy(camera.position).add(feet.set(Math.sin(yaw)*h,Math.sin(pitch)*dist,-Math.cos(yaw)*h))
+  last=null
+ }
+ canvasEl.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')mobile.add(e.pointerId)
+  if(mobile.size>1){gesture=null;return}
+  if(!canWalk()||e.button!==0&&!(e.button===2&&camera===streetCamera))return
+  stopWalk();last=null
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,look:e.button===2,drag:false}
+  canvasEl.setPointerCapture(e.pointerId)
+  canvasEl.focus({preventScroll:true})
+ })
+ canvasEl.addEventListener('pointermove',e=>{
+  if(!gesture||gesture.id!==e.pointerId||!canWalk())return
+  if(!gesture.drag&&!isWalkDrag(e.clientX-gesture.startX,e.clientY-gesture.startY,e.pointerType==='touch'))return
+  gesture.drag=true
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+  if(gesture.look)look(dx,dy)
+  else if(camera===streetCamera){camera.getWorldDirection(feet);slide(...walkingDelta(dx*.046,-dy*.058,[feet.x,feet.z]))}
+  else{
+   const a=groundAt(gesture.x,gesture.y),b=groundAt(e.clientX,e.clientY)
+   if(a&&b)translate(T.MathUtils.clamp(a.x-b.x,-240-controls.target.x,240-controls.target.x),T.MathUtils.clamp(a.z-b.z,-240-controls.target.z,240-controls.target.z))
+  }
+  gesture.x=e.clientX;gesture.y=e.clientY
+  el.dataset.walkStatus='dragging'
+ })
+ function finishPointer(e,tap){
+  mobile.delete(e.pointerId)
+  if(!gesture||gesture.id!==e.pointerId)return
+  const g=gesture;gesture=null
+  if(canWalk()&&tap&&!g.drag&&!g.look&&!isWalkDrag(e.clientX-g.startX,e.clientY-g.startY,e.pointerType==='touch'))goAt(e.clientX,e.clientY)
+  else if(g.drag)el.dataset.walkStatus='idle'
+ }
+ canvasEl.addEventListener('pointerup',e=>finishPointer(e,true))
+ for(const event of ['pointercancel','lostpointercapture'])canvasEl.addEventListener(event,e=>finishPointer(e,false))
+ canvasEl.addEventListener('contextmenu',e=>{if(canWalk())e.preventDefault()})
+ canvasEl.addEventListener('keydown',e=>{
+  if(!canWalk())return
+  if(e.key==='Escape'){stopWalk();last=null;return}
+  const dir=({w:[0,1],s:[0,-1],a:[-1,0],d:[1,0],arrowup:[0,1],arrowdown:[0,-1],arrowleft:[-1,0],arrowright:[1,0]})[e.key.toLowerCase()]
+  if(!dir)return
+  e.preventDefault();stopWalk()
+  if(camera!==streetCamera){view('street');onStreet()}
+  camera.getWorldDirection(feet);slide(...walkingDelta(dir[0]*1.15,dir[1]*1.15,[feet.x,feet.z]))
+ })
+  new ResizeObserver(resize).observe(el);view('orbit');resize()
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  renderer.setAnimationLoop(time=>{
   const mode=motionMode({architecture,holographic,active:active&&!document.hidden,camera:el.dataset.camera,
    analytical:Boolean(thermalGroup),enabled:windEnabled})
   const changed=mode!==previousMode
   if(changed){el.dataset.sceneMotion=mode;previousMode=mode;last=null}
-  if(!active||document.hidden)return
-  controls.update()
+  if(!active||document.hidden){previousWalkTick=0;return}
+  moveAlong(time);controls.update()
   const key=camera.matrixWorld.elements.join(',')+'|'+camera.zoom
   const animate=mode==='animated'
   // Leave compositor time on slower GPUs rather than drawing at every frame boundary.
@@ -484,9 +617,10 @@ export async function createScene(el,data){
   }
  })
  function focus([x,z]){
-  chooseCamera(mapCamera);controls.maxPolarAngle=1.43;el.dataset.camera='candidate';syncLighting()
+  stopWalk()
+  chooseCamera(mapCamera);controls.maxPolarAngle=1.43;el.dataset.camera='candidate';syncLighting();syncNavigation()
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
- return {update,view,focus,installArchitecture,setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
+ return {update,view,focus,installArchitecture,setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}else stopWalk()},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
 }
