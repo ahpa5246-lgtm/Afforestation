@@ -33,3 +33,20 @@ test('a route goes around a building instead of taking a shortcut through it',()
  assert.equal(space.route(start,[1,1]),null)
  assert.deepEqual(space.route(start,[-5,0]),[[-5,0]])
 })
+
+test('street grab moves forward on a downward drag at different headings',async()=>{
+ const {streetDrag,lookAngles,scrollLook,touchPair}=await import('../src/city-walk.js')
+ for(const heading of [[0,-1],[1,0],[.6,-.8],[-.707,.707]]){
+  const forwards=(delta)=>delta[0]*heading[0]+delta[1]*heading[1]
+  assert.ok(forwards(streetDrag(0,40,heading))>0)
+  assert.ok(forwards(streetDrag(0,-40,heading))<0)
+  assert.ok(forwards(streetDrag(0,-40,heading,true))>0)
+ }
+ assert.ok(lookAngles(0,0,30,0).yaw>0)
+ assert.ok(lookAngles(0,0,0,-30).pitch>0)
+ assert.equal(scrollLook({deltaX:32,deltaY:5,deltaMode:0}),32)
+ assert.equal(scrollLook({deltaX:0,deltaY:60,deltaMode:0}),null)
+ assert.equal(scrollLook({deltaX:40,deltaY:0,deltaMode:0,ctrlKey:true}),null)
+ assert.equal(scrollLook({deltaX:0,deltaY:25,deltaMode:0,shiftKey:true}),25)
+ assert.deepEqual(touchPair([{x:10,y:20},{x:40,y:60}]),{x:25,y:40,distance:50})
+})

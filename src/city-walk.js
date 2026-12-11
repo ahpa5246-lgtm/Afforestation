@@ -93,3 +93,18 @@ export function buildWalkSpace(buildings){
  }
  return {open,line,nearest,route}
 }
+
+// Grab the scene: a downwards pull brings distant ground toward the viewer.
+export const streetDrag=(dx,dy,heading,invert=false)=>walkingDelta(dx*.046,(invert?-1:1)*dy*.058,heading)
+export function lookAngles(yaw,pitch,dx,dy){
+ return {yaw:yaw+dx*.004,pitch:Math.max(-.65,Math.min(.67,pitch-dy*.004))}
+}
+export function scrollLook({deltaX=0,deltaY=0,deltaMode=0,ctrlKey=false,shiftKey=false}){
+ if(ctrlKey||!Number.isFinite(deltaX)||!Number.isFinite(deltaY))return null
+ if(shiftKey)return (deltaX||deltaY)*(deltaMode===1?15:1)||null
+ return deltaMode===0&&Math.abs(deltaX)>.1&&Math.abs(deltaX)>=Math.abs(deltaY)*.65?deltaX:null
+}
+export function touchPair(points){
+ const [a,b]=points
+ return a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(a.x-b.x,a.y-b.y)}:null
+}

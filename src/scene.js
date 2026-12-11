@@ -13,7 +13,7 @@ import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
 import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 import {cityFill} from './scene-lighting.js'
-import {buildWalkSpace,isWalkDrag,walkingDelta} from './city-walk.js'
+import {buildWalkSpace,isWalkDrag,walkingDelta,streetDrag,lookAngles,scrollLook,touchPair} from './city-walk.js'
 import {dioramaKit,markWallBase,groundedMasonry} from './diorama-materials.js'
 
 const mesh=(g,m)=>new T.Mesh(g,m)
@@ -469,12 +469,12 @@ export async function createScene(el,data,onStreet=()=>{}){
   renderer.setSize(width,height,false);last=null
  }
  const canvasEl=renderer.domElement, ray=new T.Raycaster(), plane=new T.Plane(new T.Vector3(0,1,0),-.32)
- const mobile=new Set(), calmWalk=matchMedia('(prefers-reduced-motion: reduce)')
- const feet=new T.Vector3(), deltaCamera=new T.Vector3()
+ const mobile=new Map(), calmWalk=matchMedia('(prefers-reduced-motion: reduce)')
+ const feet=new T.Vector3(), deltaCamera=new T.Vector3(),poseDirection=new T.Vector3()
  const marker=mesh(new T.RingGeometry(.40,.56,36),flat('#adfff1',{side:T.DoubleSide,transparent:true,opacity:.95,depthWrite:false}))
  marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=4;world.add(marker)
- const originalLeft=controls.mouseButtons.LEFT,originalRight=controls.mouseButtons.RIGHT,originalOne=controls.touches.ONE
- let gesture=null,route=null,previousWalkTick=0
+ const originalLeft=controls.mouseButtons.LEFT,originalRight=controls.mouseButtons.RIGHT,originalOne=controls.touches.ONE,originalTwo=controls.touches.TWO
+ let gesture=null,pair=null,route=null,previousWalkTick=0,invertDrag=false
  const canWalk=()=>Boolean(architecture&&!holographic&&!thermalGroup&&walkSpace)
  function syncNavigation(){
   const enabled=canWalk()
@@ -482,11 +482,13 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.paintedSky=String(Boolean(architecture&&!holographic&&!thermalGroup))
   canvasEl.tabIndex=enabled?0:-1
   controls.mouseButtons.LEFT=enabled?null:originalLeft
-  controls.mouseButtons.RIGHT=enabled?T.MOUSE.ROTATE:originalRight
+  controls.mouseButtons.RIGHT=enabled?null:originalRight
   controls.touches.ONE=enabled?null:originalOne
+  controls.touches.TWO=enabled?null:originalTwo
   controls.enabled=!enabled||camera!==streetCamera
   world.background=camera===streetCamera&&el.dataset.paintedSky!=='true'?sky:null
-  if(!enabled)stopWalk()
+  if(!enabled){gesture=null;pair=null;mobile.clear();stopWalk()}
+  updateWalkPose()
  }
  function stopWalk(){
   route=null;marker.visible=false;previousWalkTick=0
@@ -500,7 +502,7 @@ export async function createScene(el,data,onStreet=()=>{}){
  }
  function translate(dx,dz){
   deltaCamera.set(dx,0,dz);camera.position.add(deltaCamera);controls.target.add(deltaCamera);last=null
-  if(camera===streetCamera)el.dataset.walkPoint=[camera.position.x,camera.position.z].map(v=>v.toFixed(2)).join(',')
+  updateWalkPose()
  }
  function slide(dx,dz){
   const start=[camera.position.x,camera.position.z], destination=[start[0]+dx,start[1]+dz]
@@ -531,7 +533,7 @@ export async function createScene(el,data,onStreet=()=>{}){
    view('street')
    translate(end[0]-camera.position.x,end[1]-camera.position.z)
    controls.target.copy(camera.position).addScaledVector(feet,10);controls.target.y+=.14
-   controls.update();onStreet();el.dataset.walkStatus='arrived'
+   controls.update();updateWalkPose();onStreet();el.dataset.walkStatus='arrived'
    return
   }
   const current=[camera.position.x,camera.position.z],start=walkSpace.nearest(current)
@@ -546,39 +548,74 @@ export async function createScene(el,data,onStreet=()=>{}){
   marker.position.set(end[0],.45,end[1]);marker.visible=true
   el.dataset.walkStatus='moving';last=null
  }
- function look(dx,dy){
-  feet.copy(controls.target).sub(camera.position)
-  const yaw=Math.atan2(feet.x,-feet.z)-dx*.004
-  const pitch=T.MathUtils.clamp(Math.atan2(feet.y,Math.hypot(feet.x,feet.z))-dy*.004,-.65,.67)
-  const dist=Math.max(2,feet.length()),h=Math.cos(pitch)*dist
-  controls.target.copy(camera.position).add(feet.set(Math.sin(yaw)*h,Math.sin(pitch)*dist,-Math.cos(yaw)*h))
-  last=null
+ function updateWalkPose(){
+  if(!canWalk())return
+  poseDirection.copy(controls.target).sub(camera.position)
+  el.dataset.walkPoint=[camera.position.x,camera.position.z].map(v=>v.toFixed(3)).join(',')
+  el.dataset.walkHeading=Math.atan2(poseDirection.x,-poseDirection.z).toFixed(5)
  }
+ function look(dx,dy){
+  if(!dx&&!dy)return
+  feet.copy(controls.target).sub(camera.position)
+  if(camera===streetCamera){
+   const angles=lookAngles(Math.atan2(feet.x,-feet.z),Math.atan2(feet.y,Math.hypot(feet.x,feet.z)),dx,dy)
+   const {yaw,pitch}=angles,dist=Math.max(2,feet.length()),h=Math.cos(pitch)*dist
+   controls.target.copy(camera.position).add(feet.set(Math.sin(yaw)*h,Math.sin(pitch)*dist,-Math.cos(yaw)*h))
+  }else{
+   const orbit=new T.Spherical().setFromVector3(feet.negate())
+   orbit.theta-=dx*.006
+   orbit.phi=T.MathUtils.clamp(orbit.phi-dy*.005,.035,1.43)
+   camera.position.copy(controls.target).add(feet.setFromSpherical(orbit))
+  }
+  controls.update();camera.updateMatrixWorld();updateWalkPose();last=null
+ }
+ const pointerPoint=e=>({x:e.clientX,y:e.clientY})
  canvasEl.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='touch')mobile.add(e.pointerId)
-  if(mobile.size>1){gesture=null;return}
-  if(!canWalk()||e.button!==0&&!(e.button===2&&camera===streetCamera))return
+  if(!canWalk()||e.button!==0&&e.button!==2)return
   stopWalk();last=null
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,look:e.button===2,drag:false}
   canvasEl.setPointerCapture(e.pointerId)
+  if(e.pointerType==='touch'){
+   mobile.set(e.pointerId,pointerPoint(e))
+   if(mobile.size>1){gesture=null;pair=mobile.size===2?touchPair([...mobile.values()]):null;return}
+  }
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,look:e.button===2||e.shiftKey||e.altKey,drag:false}
   canvasEl.focus({preventScroll:true})
  })
  canvasEl.addEventListener('pointermove',e=>{
-  if(!gesture||gesture.id!==e.pointerId||!canWalk())return
+  if(!canWalk())return
+  if(mobile.has(e.pointerId)){
+   mobile.set(e.pointerId,pointerPoint(e))
+   if(mobile.size===2){
+    const next=touchPair([...mobile.values()])
+    if(pair){
+     look(next.x-pair.x,next.y-pair.y)
+     if(camera!==streetCamera&&pair.distance>4&&next.distance>4){
+      camera.zoom=T.MathUtils.clamp(camera.zoom*(next.distance/pair.distance),controls.minZoom,controls.maxZoom)
+      camera.updateProjectionMatrix();last=null
+     }
+     el.dataset.walkStatus='looking'
+    }
+    pair=next;return
+   }
+  }
+  if(!gesture||gesture.id!==e.pointerId)return
   if(!gesture.drag&&!isWalkDrag(e.clientX-gesture.startX,e.clientY-gesture.startY,e.pointerType==='touch'))return
   gesture.drag=true
   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
   if(gesture.look)look(dx,dy)
-  else if(camera===streetCamera){camera.getWorldDirection(feet);slide(...walkingDelta(dx*.046,-dy*.058,[feet.x,feet.z]))}
+  else if(camera===streetCamera){camera.getWorldDirection(feet);slide(...streetDrag(dx,dy,[feet.x,feet.z],invertDrag))}
   else{
    const a=groundAt(gesture.x,gesture.y),b=groundAt(e.clientX,e.clientY)
    if(a&&b)translate(T.MathUtils.clamp(a.x-b.x,-240-controls.target.x,240-controls.target.x),T.MathUtils.clamp(a.z-b.z,-240-controls.target.z,240-controls.target.z))
   }
   gesture.x=e.clientX;gesture.y=e.clientY
-  el.dataset.walkStatus='dragging'
+  el.dataset.walkStatus=gesture.look?'looking':'dragging'
  })
  function finishPointer(e,tap){
-  mobile.delete(e.pointerId)
+  if(mobile.delete(e.pointerId)&&pair){
+   pair=mobile.size===2?touchPair([...mobile.values()]):null
+   el.dataset.walkStatus='idle'
+  }
   if(!gesture||gesture.id!==e.pointerId)return
   const g=gesture;gesture=null
   if(canWalk()&&tap&&!g.drag&&!g.look&&!isWalkDrag(e.clientX-g.startX,e.clientY-g.startY,e.pointerType==='touch'))goAt(e.clientX,e.clientY)
@@ -586,6 +623,13 @@ export async function createScene(el,data,onStreet=()=>{}){
  }
  canvasEl.addEventListener('pointerup',e=>finishPointer(e,true))
  for(const event of ['pointercancel','lostpointercapture'])canvasEl.addEventListener(event,e=>finishPointer(e,false))
+ canvasEl.addEventListener('wheel',e=>{
+  if(!canWalk())return
+  const dx=scrollLook(e)
+  if(dx===null)return
+  e.preventDefault();e.stopImmediatePropagation();stopWalk()
+  look(T.MathUtils.clamp(dx,-72,72),0)
+ },{capture:true,passive:false})
  canvasEl.addEventListener('contextmenu',e=>{if(canWalk())e.preventDefault()})
  canvasEl.addEventListener('keydown',e=>{
   if(!canWalk())return
@@ -622,5 +666,5 @@ export async function createScene(el,data,onStreet=()=>{}){
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
- return {update,view,focus,installArchitecture,setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}else stopWalk()},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
+ return {update,view,focus,installArchitecture,setDragInverted(on){invertDrag=Boolean(on);el.dataset.dragForward=invertDrag?'up':'down'},setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}else stopWalk()},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
 }

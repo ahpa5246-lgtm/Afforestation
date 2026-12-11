@@ -26,7 +26,7 @@
    <div class="mission-stage">
     <div id="photo-scene" aria-label="City of Melbourne 2020 photographic mesh of Carlton and the CBD"></div>
     <div id="scene" aria-label="City model with optional thermal or shade overlays" hidden></div>
-    <p id="city-walk-hint" class="hud walk-hint"><span class="walk-overview">Click ground to enter · drag to pan</span><span class="walk-street">Click to walk · drag to move · right-drag to look</span><span class="walk-blocked">Choose an open spot</span><span class="sr">At street level, arrows or W A S D also move.</span></p>
+    <p id="city-walk-hint" class="hud walk-hint"><span class="walk-overview">Click ground to enter · drag to pan · right-drag to orbit</span><span class="walk-street">Click to walk · drag <span class="forward-down">↓</span><span class="forward-up">↑</span> to advance · right-drag to look</span><span class="walk-blocked">Choose an open spot</span><span class="sr">At street level, arrows or W A S D also move.</span></p>
     <div class="hud atlas-chip" id="atlas-chip"><span data-icon="compass"></span><span id="viewport-mode">City model · municipal geometry</span></div>
     <div class="hud views camera" aria-label="Camera perspective"><button id="orbit" aria-pressed="true">Orbit</button><button id="top" aria-pressed="false">Map</button><button id="park" aria-pressed="false">Park</button><button id="street" aria-pressed="false" hidden>Street</button><button id="lygon" aria-pressed="false" hidden>Lygon</button><button id="skyline" aria-pressed="false">Skyline</button></div>
     <div id="loader" role="status">Loading the municipal building model…</div>
@@ -46,6 +46,7 @@
        <label><input type="checkbox" data-layer="buildings" checked> Buildings</label>
        <label><input type="checkbox" data-layer="trees" checked> Existing trees</label>
        <label><input type="checkbox" data-layer="canopy" checked> 2021 canopy</label>
+       <label hidden><input id="invert-walk-drag" type="checkbox"> Drag up to advance</label>
        <label id="scene-motion-label" hidden><input id="scene-motion" type="checkbox" aria-describedby="scene-motion-note"> Landscape motion</label>
        <small id="scene-motion-note" hidden>Orbit, Park and street views. Wind and golden wings are visual effects, not measurements.</small>
        <button id="dock-holo" type="button" aria-pressed="false"><span data-icon="compass"></span>Holographic survey</button>

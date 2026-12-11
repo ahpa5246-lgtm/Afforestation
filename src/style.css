@@ -194,6 +194,10 @@ html[data-workspace=twin] .seal{border-radius:7px;background:#27352b;border-colo
 .walk-hint .walk-street,.walk-hint .walk-overview{display:none}
 #scene[data-walk-mode=overview]:not([hidden])+.walk-hint,#scene[data-walk-mode=street]:not([hidden])+.walk-hint,
 #scene[data-walk-mode=overview]+.walk-hint .walk-overview,#scene[data-walk-mode=street]+.walk-hint .walk-street{display:block}
-@media(max-width:700px){.walk-hint{right:8px;bottom:5px;font-size:9px;padding:3px 6px}.walk-hint .walk-street{font-size:0}.walk-hint .walk-street::after{content:'Tap to walk · drag to move';font-size:9px}}
+@media(max-width:700px){.walk-hint{right:8px;bottom:5px;font-size:9px;padding:3px 6px}.walk-hint .walk-street{font-size:0}.walk-hint .walk-street::after{content:'Tap to walk · two fingers to look';font-size:9px}}
 #scene+.walk-hint .walk-blocked{display:none}
 #scene[data-walk-status=blocked]+.walk-hint .walk-blocked{display:inline;margin-left:7px;color:#ffe6a3}
+
+.walk-hint .forward-up,#scene[data-drag-forward=up]+.walk-hint .forward-down{display:none}
+#scene[data-drag-forward=up]+.walk-hint .forward-up{display:inline}
+#scene[data-walk-status=looking] canvas{cursor:grabbing}
