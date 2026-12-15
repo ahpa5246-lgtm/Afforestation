@@ -1,3 +1,4 @@
+import {inventoryLoss,instanceVisibility} from './canopy-display.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -86,6 +87,7 @@ export async function createScene(el,data,onStreet=()=>{}){
  const m=mesh(plaza,solid('#80a65c'));m.receiveShadow=true;world.add(m)
  const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
  const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
+ let lossMask=null, hiddenInventory=new Set()
  const livingClock={time:{value:0},strength:{value:0}}
  let street,refinedForest,architectGrass,life,finishes
  let windEnabled=false,lifeTime=0,motionFrames=0,renderedAt=0,lastTick=0,previousMode=''
@@ -101,6 +103,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
 
   refinedForest.visible=false;world.add(refinedForest)
+  refinedForest.setHiddenInventory(hiddenInventory)
   architectGrass=grassGustMaterial(solid(architectureLawn,finishes.grass),livingClock)
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
@@ -404,15 +407,26 @@ export async function createScene(el,data,onStreet=()=>{}){
     crowns.setMatrixAt(i*3+j,dummy.matrix);crowns.setColorAt(i*3+j,new T.Color(proposed?['#d8ff68','#9bdb3b','#b8ee46'][j]:foliage[Math.floor(rnd(i*3+j+25)*foliage.length)]))
    }
   })
-  crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns);return group
+  crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;group.add(trunks,crowns)
+  if(!proposed){
+   const trunksVisible=instanceVisibility(trunks,items.map(t=>t.id))
+   const crownsVisible=instanceVisibility(crowns,items.flatMap(t=>[t.id,t.id,t.id]))
+   group.setHiddenInventory=hidden=>{trunksVisible(hidden);crownsVisible(hidden)}
+  }
+  return group
  }
  const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
  let result=null, last=null, frames=0
  function update(study,p,s,thermal=null){
-  // The 2021 raster has no mapping to individual inventory tree IDs.
-  // Never pretend those trees were removed just because a cell changed.
-  masked=Boolean(thermal?.losses?.length)
-  el.dataset.canopyExperiment=masked?'raster-only':'off'
+  const mask=thermal?.lossScenario??null
+  if(mask!==lossMask){
+   lossMask=mask;hiddenInventory=inventoryLoss(data.trees,mask)
+   forest.setHiddenInventory?.(hiddenInventory)
+   refinedForest?.setHiddenInventory(hiddenInventory)
+  }
+  masked=Boolean(mask?.removed)
+  el.dataset.canopyExperiment=masked?'inventory-preview':'off'
+  el.dataset.hiddenInventoryTrees=String(hiddenInventory.size)
   if(thermalGroup){disposeTransientLayer(thermalGroup,sharedTreeGeometry);thermalGroup=null}
   if(result)disposeTransientLayer(result,sharedTreeGeometry)
   result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
@@ -656,7 +670,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   lastTick=time
   if(last!==key||(animate&&time-renderedAt>=cadence)){
    if(animate){lifeTime+=changed?0:Math.min(.22,Math.max(0,(time-renderedAt)/1000));el.dataset.motionFrames=String(++motionFrames)}
-   life?.update(lifeTime,mode,el.dataset.camera,renderer.getPixelRatio())
+   life?.update(lifeTime,mode,el.dataset.camera,renderer.getPixelRatio(),Boolean(lossMask&&architecture&&!holographic))
    renderer.render(world,camera);frames++;el.dataset.frames=frames;last=key;renderedAt=time
   }
  })

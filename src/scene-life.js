@@ -174,9 +174,10 @@ export function sceneLife(clock){
  const birds=new T.Group();group.add(birds)
  const flock=flightMeshes(birds)
  let sim=createDistrictFlock(makeRoofIndex([]))
- const update=(time,mode,camera,pixelRatio)=>{
+ const update=(time,mode,camera,pixelRatio,keepGrass=false)=>{
   const aerial=camera==='orbit'||camera==='park',animated=mode==='animated'
-  group.visible=mode!=='off'
+  group.visible=mode!=='off'||keepGrass
+  grass.visible=group.visible
   clock.time.value=time
   clock.strength.value=animated?1:0
   effects.root.visible=birds.visible=animated

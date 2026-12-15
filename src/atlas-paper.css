@@ -163,3 +163,15 @@ html:not([data-workspace=twin]) .barbase .fill.exact {background:var(--atlas-ink
 html:not([data-workspace=twin]) .export select {
   background:var(--atlas-surface);color:var(--atlas-ink);border-color:var(--atlas-outline);
 }
+.loss-task .sim-details, .sim-details.planning-advanced {border-top:1px solid var(--atlas-instrument-line);margin:7px 0;padding:6px 0}
+.sim-details summary {cursor:pointer;font-weight:600;font-size:12px}
+.sim-details:not([open]) {display:block}
+.loss-task .sim-details[open] {display:grid;gap:6px}
+.loss-task .sim-details p {font-size:12px;line-height:1.4}
+.loss-task #loss-status {font:500 12px/1.35 var(--atlas-text);color:var(--atlas-warm-light);border-color:var(--atlas-instrument-line)}
+.loss-task #loss-status:empty {display:none}
+.loss-presets {display:flex;gap:6px}
+.loss-presets button {flex:1;min-height:34px;background:var(--atlas-instrument);border:1px solid var(--atlas-instrument-line);color:var(--atlas-surface);border-radius:2px}
+.loss-presets button:hover {border-color:var(--atlas-warm-light)}
+#loss-results .loss-metrics {margin:8px 0 12px}
+#loss-results #loss-clear {margin-top:5px}

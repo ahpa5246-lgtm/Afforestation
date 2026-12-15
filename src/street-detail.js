@@ -1,3 +1,4 @@
+import {instanceVisibility} from './canopy-display.js'
 import {architectureCrowns} from './city-finishes-spec.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -143,6 +144,7 @@ function instances(root,geom,items,mat,shadow=false){
   if(c)batch.setColorAt(i,new T.Color(c))
  })
  batch.computeBoundingSphere();batch.castShadow=shadow;batch.receiveShadow=true;root.add(batch)
+ return batch
 }
 function civicFurniture(root,parkPaths){
  const wood=[],metal=[],stone=[],posts=[],foliage=[],liners=[]
@@ -280,12 +282,14 @@ function style(name){
 export function detailedForest(trees,animate=m=>m){
  const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[]
  group.name='Street-scale crowns at recorded tree locations'
+ let owner
  const up=new T.Vector3(0,1,0)
  const addBranch=(a,b,w,c)=>{
   const u=new T.Vector3(...a),v=new T.Vector3(...b),delta=v.clone().sub(u)
-  thick.push({p:u.add(v).multiplyScalar(.5).toArray(),s:[w,delta.length(),w],q:new T.Quaternion().setFromUnitVectors(up,delta.normalize()),c})
+  thick.push({p:u.add(v).multiplyScalar(.5).toArray(),s:[w,delta.length(),w],q:new T.Quaternion().setFromUnitVectors(up,delta.normalize()),c,owner})
  }
  trees.forEach((tree,i)=>{
+  owner=tree.id
   const [x,z]=tree.p
   const near=Math.hypot(x,z+12)<120
   const r=Number.isFinite(tree.dbh)?T.MathUtils.clamp(1.1+tree.dbh*.037,1.35,4.6):2.2
@@ -309,13 +313,13 @@ export function detailedForest(trees,animate=m=>m){
      const a=angle+k*2.399, f=.39+.60*seedFloat(i*191+j*29+k), u=scale*f
      const yy=center[1]+(seedFloat(i*74+j*16+k)-.58)*h*.26
      sprays.push({p:[center[0]+Math.cos(a)*u,yy,center[2]+Math.sin(a)*u],
-      s:[scale*.233,scale*.105,scale*.33],q:[.21*Math.sin(a),a,.30],c:v.colors[(i+j+k)%4]})
+      s:[scale*.233,scale*.105,scale*.33],q:[.21*Math.sin(a),a,.30],c:v.colors[(i+j+k)%4],owner})
     }
-    outer.push({p:[center[0]+Math.cos(angle)*w*.32,center[1]-.13,center[2]+Math.sin(angle)*w*.32],s:[scale*.48,scale*.56,scale*.47],q:[angle,angle,0],c:v.colors[(i+j+2)%4]})
+    outer.push({p:[center[0]+Math.cos(angle)*w*.32,center[1]-.13,center[2]+Math.sin(angle)*w*.32],s:[scale*.48,scale*.56,scale*.47],q:[angle,angle,0],c:v.colors[(i+j+2)%4],owner})
    }
-   ;(near?nearby:main).push({p:center,s:[scale,h*.16,scale*.91],q:[.3*Math.sin(angle),angle,.18],c:v.colors[(i+j)%4]})
+   ;(near?nearby:main).push({p:center,s:[scale,h*.16,scale*.91],q:[.3*Math.sin(angle),angle,.18],c:v.colors[(i+j)%4],owner})
   }
-  ;(near?nearby:main).push({p:[x-.12,h*.94+.3,z+.16],s:[w*.57,h*.17,w*.52],q:[0,mark,0],c:v.colors[(i+1)%4]})
+  ;(near?nearby:main).push({p:[x-.12,h*.94+.3,z+.16],s:[w*.57,h*.17,w*.52],q:[0,mark,0],c:v.colors[(i+1)%4],owner})
  })
  const bark=displayTexture((ctx,s)=>{
   ctx.fillStyle='#d5cec3';ctx.fillRect(0,0,s,s)
@@ -325,11 +329,17 @@ export function detailedForest(trees,animate=m=>m){
    ctx.fillRect(x,y,1+seedFloat(i+19)*2,5+seedFloat(i+23)*33)
   }
  })
- instances(group,unitBranch,thick,standard('#ffffff',{map:bark,bumpMap:bark,bumpScale:.12}),true)
+ const filters=[]
+ const render=(geom,parts,mat,shadow)=>{
+  const batch=instances(group,geom,parts,mat,shadow)
+  if(batch)filters.push(instanceVisibility(batch,parts.map(node=>node.owner)))
+ }
+ render(unitBranch,thick,standard('#ffffff',{map:bark,bumpMap:bark,bumpScale:.12}),true)
  const foliage=animate(standard('#ffffff',{map:leafDetail()}))
- instances(group,unitCrown,nearby,foliage,true)
- instances(group,twigCrown,main,foliage,true)
- instances(group,twigCrown,outer,foliage,false)
- instances(group,leafSpray,sprays,foliage,false)
+ render(unitCrown,nearby,foliage,true)
+ render(twigCrown,main,foliage,true)
+ render(twigCrown,outer,foliage,false)
+ render(leafSpray,sprays,foliage,false)
+ group.setHiddenInventory=hidden=>filters.forEach(f=>f(hidden))
  return group
 }

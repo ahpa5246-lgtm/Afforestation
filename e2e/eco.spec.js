@@ -10,6 +10,7 @@ test('thermal inspector runs the actual backend, changes the map and refuses a $
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').click()
  await page.locator('#top').click()
+ await page.locator('#planting-advanced summary').click()
  await page.locator('#heat-weather').selectOption('warm')
  await page.locator('#heat-run').click()
  await expect(page.locator('#heat-status')).toContainText(/SOLWEIG verified|No tested layout/,{timeout:105000})

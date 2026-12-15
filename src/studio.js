@@ -25,43 +25,44 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
  const format=m=>fmt.format(m)+' m²'
  function clear(){
   if(!shown)return
-  shown=false;$('loss-clear').textContent='Show overlay';redraw()
+  shown=false;$('loss-clear').textContent='Show simulation';redraw()
  }
  function paint(){
   if(!result)return
   const d=result
   const stats=[
-   [format(d.canopy.removed),'Historical canopy removed'],
-   [signed(d.impact.total.deltaMean)+'°C','Mean UTCI change'],
-   [format(d.impact.total.entered32),'Newly at or above 32°C UTCI'],
-   [format(d.impact.total.entered38),'Newly at or above 38°C UTCI'],
-   [format(d.before.severe)+' → '+format(d.after.severe),'Total at or above 38°C UTCI'],
-   [format(d.impact.total.warmer1),'At least 1°C higher UTCI']
+   [signed(d.impact.total.deltaMean)+'°C','Average change in outdoor heat stress'],
+   [format(d.canopy.removed),'Tree cover removed']
   ]
   $('loss-metrics').replaceChildren(...stats.map(([v,name])=>{
    const box=document.createElement('div'), a=document.createElement('strong'), b=document.createElement('small')
    a.textContent=v;b.textContent=name;box.append(a,b);return box
   }))
+  $('loss-method').textContent=d.engine+' · same weather before and after · model, not a forecast.'
   const p=d.impact.paths,s=d.impact.square
-  $('loss-impact').textContent=`Mean UTCI change: ${signed(s.deltaMean)}°C inside the square and ${signed(p.deltaMean)}°C on the nearby modeled footpath cells. Areas are not people counts.`
-  $('loss-hotspots').replaceChildren(...[[s,'Peek at the square'],[p,'Peek at the footpaths']].filter(([seg])=>seg.point).map(([seg,where])=>{
+  $('loss-impact').textContent='Average heat-stress change (UTCI): '+signed(s.deltaMean)+'°C in the square and '+signed(p.deltaMean)+'°C on nearby paths. '+format(d.impact.total.entered38)+' of studied ground crosses the 38°C UTCI threshold for very strong heat stress.' 
+  $('loss-hotspots').replaceChildren(...[[s,'Show the square'],[p,'Show nearby paths']].filter(([seg])=>seg.point).map(([seg,where])=>{
    const button=document.createElement('button')
    button.type='button';button.textContent=`${where} · peak ${signed(seg.peak)}°C ↗`
-   button.addEventListener('click',()=>{activate();focus(seg.point);if(matchMedia('(max-width: 700px)').matches)showInspector(false)})
+   button.addEventListener('click',()=>{$('loss-view').value='delta';activate();focus(seg.point);if(matchMedia('(max-width: 700px)').matches)showInspector(false)})
    return button
   }))
  }
  function activate(){
   if(!result)return
-  shown=true;$('loss-clear').textContent='Hide overlay';showLoss()
+  shown=true;$('loss-clear').textContent='Return to the original map';showLoss()
  }
  $('loss-view').addEventListener('change',activate)
+ for(const b of document.querySelectorAll('[data-loss-quick]'))b.addEventListener('click',()=>{
+  const slider=$('loss-percent')
+  slider.value=b.dataset.lossQuick;slider.dispatchEvent(new Event('input',{bubbles:true}))
+ })
  $('loss-clear').addEventListener('click',()=>shown?clear():activate())
  for(const id of ['loss-percent','loss-weather','loss-pattern']){
   $(id).addEventListener('input',()=>{
    $('loss-percent-label').value=$('loss-percent').value+'%'
    abort?.abort();abort=null;clear();result=null;resultNode.hidden=true
-   $('loss-run').disabled=!snapshot;status.textContent='Inputs changed. Rerun to refresh the map.'
+   $('loss-run').disabled=!snapshot;status.textContent='Run again to see the new result.'
   })
  }
  form.addEventListener('submit',async event=>{
@@ -70,7 +71,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
   clear();result=null;resultNode.hidden=true
   const controller=new AbortController();abort=controller
   const timer=setTimeout(()=>controller.abort('timeout'),60000)
-  $('loss-run').disabled=true;status.textContent='Recomputing pedestrian heat with SOLWEIG…'
+  $('loss-run').disabled=true;status.textContent='Comparing heat before and after…'
   try{
    const url=new URL('api/canopy-loss',new URL(import.meta.env.BASE_URL,location.href))
    const res=await fetch(url,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},
@@ -79,14 +80,14 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
    const body=await res.json()
    if(!res.ok)throw Error(body.error||'Simulation unavailable.')
    if(abort!==controller)return
-   result=body;resultNode.hidden=false
-   status.textContent=body.percent===0?'0% removed · baseline and experiment are identical.':`${body.engine} · ${body.percent}% canopy loss · not a forecast.`
+   result=body;$('loss-view').value='trees';resultNode.hidden=false
+   status.textContent=body.percent===0?'No trees removed. Both maps are identical.':body.percent+'% tree-cover loss modeled.'
    paint()
    if(canPresent()){
     activate()
     const tray=$('decision-inspector')
     tray.scrollTop+=Math.max(0,resultNode.getBoundingClientRect().top-tray.getBoundingClientRect().top-210)
-   }else $('loss-clear').textContent='Show overlay'
+   }else $('loss-clear').textContent='Show simulation'
   }catch(error){if(abort===controller)status.textContent=controller.signal.aborted?'Simulation timed out. Try again shortly.':error.message}
   finally{clearTimeout(timer);if(abort===controller){abort=null;$('loss-run').disabled=false}}
  })
@@ -101,7 +102,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
  return {
   close(){setTab(null)},escape(){if(!active)return false;setTab(null,true);return true},clear,
   active(){return shown},
-  init(data){snapshot=data;$('loss-run').disabled=false;status.textContent='Pick a loss pattern and weather preset.'},
+  init(data){snapshot=data;$('loss-run').disabled=false;status.textContent=''},
   sync(mode){
    for(const node of items)node.disabled=mode==='photo'||node.dataset.layer==='canopy'&&mode!=='analysis'
    $('dock-holo').disabled=mode!=='architecture'
@@ -113,12 +114,15 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
   },
   scene(){
    if(!shown||!result)return null
-   const d=result,v=$('loss-view').value, mode=v==='delta'?'delta':v==='removed'?'removed':'absolute'
-   const stat=v==='before'?d.before:d.after
+   const d=result,v=$('loss-view').value
+   const before=v==='before'||v==='before-trees', treesOnly=v==='trees'||v==='before-trees'
+   const mode=treesOnly?'tree-view':v==='delta'?'delta':v==='removed'?'removed':'absolute'
+   const stat=before?d.before:d.after
    return {study:{points:[],shaded:[],noSun:false},sun:sunAt(snapshot.origin,d.forcing.date,d.forcing.hour),
-    plan:{picks:[],covered:new Set(),mean:stat.mean},name:v==='before'?'Canopy baseline':v==='removed'?'Removed canopy':d.percent+'% canopy loss',
-    thermal:{points:mode==='removed'?d.canopy.cells:d.points,grid:mode==='delta'?d.change:stat.grid,kind:mode,
-      losses:v==='before'?null:d.canopy.cells},loss:true}
+    plan:{picks:[],covered:new Set(),mean:stat.mean},name:before?'Before tree loss':d.percent+'% tree-cover loss',
+    thermal:{points:treesOnly?[]:mode==='removed'?d.canopy.cells:d.points,grid:treesOnly?[]:mode==='delta'?d.change:stat.grid,kind:mode,
+      lossScenario:before?null:d.canopy},loss:true}
+
   }
  }
 }

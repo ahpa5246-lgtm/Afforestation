@@ -58,7 +58,7 @@ const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('bu
 let workTool='start', lastAnalysis='start', focusReturn=null, pendingTool=null
 let renderQueued=false, serviceState=null, serviceRequest=null
 const analysisTools=new Set(['start','planting','loss','shade','sketch'])
-const titles={start:'Analyze Carlton',planting:'Planting plan',loss:'Analyze Carlton',shade:'Analyze Carlton',sketch:'Analyze Carlton',
+const titles={start:'Analyze Carlton',planting:'Planting plan',loss:'Tree loss',shade:'Compare shade',sketch:'Try your layout',
  observe:'Observed conditions',photo:'Photomesh settings'}
 function requestRender(){
  if(renderQueued)return
@@ -305,7 +305,8 @@ $('heat-bands').replaceChildren(...heatKey.map(([color,label])=>{
  const item=el('span',label), line=el('i')
  line.style.backgroundColor=color;item.prepend(line);return item
 }))
-const removedMode=heat=>heat?.thermal.kind==='removed'
+const noHeatLegend=heat=>heat?.thermal.kind==='tree-view'
+const removedMode=heat=>heat?.thermal.kind==='removed'||noHeatLegend(heat)
 function renderScene(){
  if(!current||page!=='twin')return
  const heat=sketch.scene()||studio.scene()||env.scene(), shadeMode=$('twin-mode').value
@@ -317,7 +318,7 @@ function renderScene(){
  $('reset-analysis').hidden=!hasResult
  $('report-open').hidden=!hasResult||Boolean(heat?.sketch)||(!heat&&(runDirty||study.noSun))
  $('short-results').hidden=!hasResult||removedMode(heat)
- $('heat-key').hidden=!heat||visualMode==='photo'
+ $('heat-key').hidden=!heat||visualMode==='photo'||noHeatLegend(heat)
  const difference=heat?.thermal.kind==='delta'
  const removed=heat?.thermal.kind==='removed'
  $('heat-key').dataset.preview=String(Boolean(heat?.neural))
@@ -337,7 +338,7 @@ function renderScene(){
  $('twin-area').textContent=heat?'See thermal results':study.noSun?'Not available':fmt(p.area)+' m²'
  $('short-mode').textContent=title
  $('short-area').textContent=heat?(difference?signedDelta(meanDelta):p.mean.toFixed(1))+'°C':study.noSun?'—':fmt(p.area)+' m²'
- $('short-sites').textContent=baseline?'Municipal snapshots':heat?.loss?'Controlled experiment':runDirty&&!heat?'Last applied shade scenario':fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
+ $('short-sites').textContent=baseline?'Municipal snapshots':heat?.loss?'Same weather · model only':runDirty&&!heat?'Last applied shade scenario':fmt(p.picks.length)+(p.picks.length===1?' proposed site':' proposed sites')
  $('twin-time').textContent=heat?'Thermal overlay uses controlled weather, not current station conditions.':current.params.date+' · '+current.clock+' AEST. Shade cells are modeled separately from renderer lighting.'
  if(visualMode!=='photo')scene?.update(study,p,sun,heat?.thermal)
  else photo?.setPlan(p,study)

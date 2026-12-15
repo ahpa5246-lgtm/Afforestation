@@ -29,11 +29,11 @@
     </figure>
     <nav class="hub-goals" aria-label="Planning goals">
      <p class="hub-overline">FROM EVIDENCE TO ACTION</p>
-     <a data-hub-goal="observe" href="#twin" data-open-task="observe"><i data-icon="compass" aria-hidden="true"></i><span><b>Observe</b><small>Check local data and conditions</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="understand" href="#twin" data-open-task="loss"><i data-icon="sun" aria-hidden="true"></i><span><b>Understand</b><small>Test what canopy loss changes</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="observe" href="#twin" data-open-task="observe"><i data-icon="compass" aria-hidden="true"></i><span><b>Observe</b><small>See weather and air readings</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="understand" href="#twin" data-open-task="loss"><i data-icon="sun" aria-hidden="true"></i><span><b>Understand</b><small>See what happens if tree cover shrinks</small></span><strong aria-hidden="true">↗</strong></a>
      <a data-hub-goal="intervene" href="#twin" data-open-task="planting"><i data-icon="leaf" aria-hidden="true"></i><span><b>Intervene</b><small>Plant within budget and water limits</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="compare" href="#plans"><i data-icon="chart-bar" aria-hidden="true"></i><span><b>Compare</b><small>Compare shade across planting plans</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="decide" href="#evidence"><i data-icon="shield-check" aria-hidden="true"></i><span><b>Decide</b><small>Review results before a site survey</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="compare" href="#plans"><i data-icon="chart-bar" aria-hidden="true"></i><span><b>Compare</b><small>See which plan adds more shade</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="decide" href="#evidence"><i data-icon="shield-check" aria-hidden="true"></i><span><b>Decide</b><small>Review the plan and its limits</small></span><strong aria-hidden="true">↗</strong></a>
     </nav>
    </div>
    <section class="hub-data" aria-label="Municipal snapshot">
@@ -48,7 +48,7 @@
  <section data-page="twin" aria-labelledby="twin-title" hidden>
   <div class="mission-head">
    <div class="workspace-title"><h1 id="twin-title">Carlton <span>·</span> Melbourne</h1><p>Argyle Square study area</p></div>
-   <div class="mission-meta"><a class="planting-entry" href="#twin" data-open-task="planting"><span data-icon="leaf"></span> Plan planting</a><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Analysis grid</button></div></div>
+   <div class="mission-meta"><a class="planting-entry" href="#twin" data-open-task="planting"><span data-icon="leaf"></span> Find places to plant</a><div class="switcher" aria-label="Data view"><button id="architecture-mode" aria-pressed="true">City model</button><button id="visual-mode" aria-pressed="false">Photomesh</button><button id="analysis-mode" aria-pressed="false">Analysis grid</button></div></div>
   </div>
   <div class="twin-grid">
    <div class="mission-stage">
@@ -98,12 +98,12 @@
     <div class="inspector-head"><h2 id="inspector-heading">Analyze Carlton</h2><button id="inspector-close" class="tray-close" type="button" aria-label="Close inspector">×</button></div>
     <p id="workspace-map-context" class="map-context"><b>On map</b> <span id="inspector-map-name">Existing district</span></p>
     <div id="tool-picker" class="task-picker" aria-label="Choose an analysis">
-     <button type="button" data-task="planting" aria-pressed="false"><span data-icon="leaf"></span><strong>Plan planting</strong><small>Budget, water and heat relief</small></button>
-     <button type="button" data-task="sketch" aria-pressed="false"><span data-icon="layers-intersect"></span><strong>Sketch planting</strong><small>Neural preview for a manual layout</small></button>
-     <button type="button" data-task="loss" aria-pressed="false"><span data-icon="sun"></span><strong>Canopy loss</strong><small>What changes if trees are lost?</small></button>
-     <button type="button" data-task="shade" aria-pressed="false"><span data-icon="map-2"></span><strong>Compare shade</strong><small>Daylight and candidate layouts</small></button>
+     <button type="button" data-task="planting" aria-pressed="false"><span data-icon="leaf"></span><strong>Plant trees</strong><small>Set a budget and water limit</small></button>
+     <button type="button" data-task="sketch" aria-pressed="false"><span data-icon="layers-intersect"></span><strong>Try your layout</strong><small>Pick the planting sites yourself</small></button>
+     <button type="button" data-task="loss" aria-pressed="false"><span data-icon="sun"></span><strong>Tree loss</strong><small>See how losing cover changes heat</small></button>
+     <button type="button" data-task="shade" aria-pressed="false"><span data-icon="map-2"></span><strong>Compare shade</strong><small>Check two layouts at the same time</small></button>
     </div>
-    <p id="task-start" class="hint">Choose an analysis to configure it. Current observations are separate in Observe.</p>
+    <p id="task-start" class="hint">What do you want to test?</p>
     <p id="task-service" class="service-note" role="status" hidden>This copy has no connection to the review service. The city and solar shade still work. <a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/melbourne-operations-review/docs/ENVIRONMENTAL_PILOT.md">Start the review service</a> for thermal runs and observations.</p>
     <div id="task-connection" class="service-note" hidden><span id="task-connection-state" role="status"></span> <button id="task-retry" type="button" class="button outline">Retry connection</button></div>
     <section data-task-panel="photo" class="task-panel" hidden><p id="mesh-state" class="feed-status" role="status">Connecting to the municipal feed</p><div id="visual-guide" class="hint">Photogrammetry shows the city as captured. Switch to Analysis grid for the simplified geometry and shade layers.</div>
@@ -121,7 +121,7 @@
      </section>
      <section class="env-drawer task-panel" id="env-thermal" data-task-panel="planting" hidden aria-label="Planting experiment">
       <form id="heat-form" class="heat-form">
-       <p class="plan-lead">Choose the problem and limits. Compare sites before committing to a survey.</p>
+       <p class="plan-lead">Set your spending and water limits. See where planting could help.</p>
        <label for="heat-focus">Planning priority</label>
        <select id="heat-focus"><option value="heat">Summer heat</option><option value="drought">Dry sites &amp; low rainfall</option><option value="water">Limited irrigation</option><option value="air">Air pollution · evidence only</option><option value="canopy">Expand canopy</option></select>
        <section class="brief-evidence" aria-labelledby="brief-evidence-title">
@@ -133,12 +133,12 @@
         <div class="heat-caps"><label for="heat-budget">Budget · AUD<input type="number" id="heat-budget" min="0" max="30000" value="8000" required></label>
         <label for="heat-water">Water · L/week<input type="number" id="heat-water" min="0" max="3500" value="900" required></label></div>
         <label class="stock-label" for="heat-stock">Planting stock</label><select id="heat-stock"><option value="nursery">Nursery saplings</option><option value="seed">Direct seed · not modelled</option></select>
-        <button class="button green" id="heat-run" type="submit" disabled>Compare planting plans</button>
-        <div id="planting-advanced" class="planning-advanced">
+        <button class="button green" id="heat-run" type="submit" disabled>Find places to plant</button>
+        <details id="planting-advanced" class="planning-advanced sim-details"><summary>Tree size and weather</summary>
          <label id="heat-profile-label" for="heat-profile">Canopy profile</label><select id="heat-profile"><option value="mixed">Allow all profiles</option><option value="0">Compact · $480 / 70 L</option><option value="1">Medium · $750 / 110 L</option><option value="2">Broad · $1,100 / 155 L</option></select>
          <label for="heat-weather">Heat map preset</label><select id="heat-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
          <p id="heat-forcing" class="hint"></p>
-        </div>
+        </details>
        </div>
       </form>
       <p id="heat-status" class="hint" role="status">Waiting for the location data.</p>
@@ -163,7 +163,7 @@
     </section>
     <section id="task-sketch" class="task-panel sketch-task" data-task-panel="sketch" hidden aria-labelledby="sketch-title">
      <h3 id="sketch-title" class="task-title">Planting sketch</h3>
-     <p class="hint">Try up to six trees on the study grid. Preview the pattern of daytime heat-stress change, then verify the same layout with physics.</p>
+     <p class="hint">Pick up to six sites. Preview the heat map or run the full simulation.</p>
      <p id="sketch-capability" class="hint" role="status">Loading candidate sites…</p><button id="sketch-retry" type="button" class="button outline" hidden>Reload candidate sites</button>
      <div class="sketch-fields">
       <label>Weather preset<select id="sketch-case"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select></label>
@@ -173,7 +173,7 @@
      </div>
      <ul id="sketch-sites" aria-label="Sites in your sketch"></ul>
      <p id="sketch-usage" class="hint"></p>
-     <div class="sketch-actions"><button type="button" id="sketch-preview" class="button green" disabled>Neural preview</button><button type="button" id="sketch-verify" class="button outline" disabled>Run SOLWEIG</button></div>
+     <div class="sketch-actions"><button type="button" id="sketch-preview" class="button green" disabled>Quick preview</button><button type="button" id="sketch-verify" class="button outline" disabled>Run full simulation</button></div>
      <p id="sketch-status" class="hint" role="status"></p>
      <section id="sketch-output" hidden>
       <div class="sketch-actions">
@@ -184,28 +184,36 @@
      </section>
      <p class="hint">A controlled simulation, not a reading or forecast. Neural outputs are not exported or used for recommendations.</p>
     </section>
-     <section class="task-panel loss-task" id="dock-loss" data-task-panel="loss" aria-label="Canopy loss lab" hidden>
-      <h3 class="task-title">Canopy loss</h3>
-      <p>Remove part of the 2021 mapped canopy and rerun the same weather over Carlton.</p>
+     <section class="task-panel loss-task" id="dock-loss" data-task-panel="loss" aria-label="Tree loss" hidden>
+      <h3 class="task-title">What if we lose trees?</h3>
+      <p>Choose how much tree cover to remove. See which parts of the study area would feel hotter.</p>
       <form id="loss-form">
-       <label for="loss-percent">Canopy removed <output id="loss-percent-label" for="loss-percent">30%</output></label><input id="loss-percent" type="range" min="0" max="100" step="5" value="30">
-       <label for="loss-pattern">Where to remove it</label><select id="loss-pattern"><option value="square">Near Argyle Square first</option><option value="east">Eastern edge first</option></select>
-       <label for="loss-weather">Fixed weather</label><select id="loss-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
-       <button id="loss-run" type="submit" class="button green" disabled>Simulate loss <span data-icon="arrow-up-right"></span></button>
+       <label for="loss-percent">Tree cover lost <output id="loss-percent-label" for="loss-percent">30%</output></label>
+       <input id="loss-percent" type="range" min="0" max="100" step="5" value="30">
+       <div class="loss-presets" aria-label="Quick choices"><button type="button" data-loss-quick="0">0%</button><button type="button" data-loss-quick="50">50%</button><button type="button" data-loss-quick="100">100%</button></div>
+       <details class="sim-details"><summary>Weather and where loss starts</summary>
+        <label for="loss-pattern">Where loss starts</label><select id="loss-pattern"><option value="square">Near Argyle Square first</option><option value="east">Eastern edge first</option></select>
+        <label for="loss-weather">Test weather</label><select id="loss-weather"><option value="hot">Hot, sunny afternoon</option><option value="warm">Warm, breezy afternoon</option></select>
+       </details>
+       <button id="loss-run" type="submit" class="button green" disabled>See what changes <span data-icon="arrow-up-right"></span></button>
       </form>
-      <p id="loss-status" class="studio-status" role="status">Waiting for city data.</p>
+      <p id="loss-status" class="studio-status" role="status">Loading the study area…</p>
       <div id="loss-results" hidden>
-       <label for="loss-view">Map layer</label><select id="loss-view"><option value="delta">Change in heat stress</option><option value="before">2021 canopy baseline</option><option value="after">After canopy loss</option><option value="removed">Canopy removed</option></select>
-       <p class="hint">Tree markers remain inventory references. The experiment removes cells from the 2021 canopy raster, not individual trees.</p>
+       <h3 class="task-title">What changed</h3>
        <div class="loss-metrics" id="loss-metrics"></div>
-       <section class="loss-impact"><h3>Exposure on foot</h3><p id="loss-impact"></p><div id="loss-hotspots"></div></section>
-       <details class="loss-people"><summary>Who could be more affected?</summary><p>Older adults, young children, people with chronic conditions, and outdoor workers can be more vulnerable to extreme heat. The map identifies where walking exposure could change, not where these groups live.</p><p>No people, health cases, time spent outdoors, or indoor conditions are modeled. This is not a health prediction.</p><a href="https://www.health.vic.gov.au/environmental-health/extreme-heat-information-for-clinicians">Victoria Department of Health guidance</a></details>
-       <button id="loss-export" type="button" class="button outline">Export exposure grid</button>
-       <button id="loss-clear" type="button" class="button outline">Hide overlay</button>
+       <label for="loss-view">Show on the map</label>
+       <select id="loss-view"><option value="trees">Trees after loss</option><option value="before-trees">Trees before loss</option><option value="delta">Where it feels hotter</option><option value="before">Heat before loss</option><option value="after">Heat after loss</option><option value="removed">Where tree cover was removed</option></select>
+       <p class="hint">Only the study area changes. Displayed trees are illustrative; calculations use the 2021 tree-cover map.</p>
+       <details class="sim-details"><summary>Heat figures and export</summary>
+        <p id="loss-impact"></p><div id="loss-hotspots"></div>
+        <p id="loss-method" class="hint"></p>
+        <button id="loss-export" type="button" class="button outline">Download map data</button>
+       </details>
+       <button id="loss-clear" type="button" class="button outline">Return to the original map</button>
       </div>
      </section>
     <section id="task-shade" data-task-panel="shade" class="task-panel" hidden>
-    <h3 class="task-title">Solar shade</h3><p class="hint">A geometric daylight comparison, not a heat or health model.</p>
+    <h3 class="task-title">Solar shade</h3><p class="hint">Shows added shade, not how much cooler it will feel.</p>
     <fieldset class="toggles" id="analysis-layers" hidden><legend>Toggle analytical layers</legend>
     <label><input type="checkbox" data-layer="observed" checked> Modeled existing shade</label><label><input type="checkbox" data-layer="proposal" checked> New trees and shade</label>
     </fieldset>
@@ -231,7 +239,7 @@
 
  </section>
  <section data-page="plans" aria-labelledby="plans-title" hidden>
-  <div class="page-head"><div><span class="kicker">SCENARIO WORKBENCH / 02</span><h1 id="plans-title">Solar shade comparison<span>.</span></h1><p>Compare geometric shade at the same date, time, budget and irrigation cap. This does not estimate heat stress.</p></div><a class="button outline" href="#twin" data-open-task="shade">See layouts on the map <span data-icon="arrow-up-right"></span></a></div>
+  <div class="page-head"><div><span class="kicker">SCENARIO WORKBENCH / 02</span><h1 id="plans-title">Solar shade comparison<span>.</span></h1><p>See which planting layout adds more shade for the same date, budget and water limit.</p></div><a class="button outline" href="#twin" data-open-task="shade">See layouts on the map <span data-icon="arrow-up-right"></span></a></div>
   <div class="lab-grid"><form class="inspector form" id="controls">
    <div class="kicker"><span data-icon="sun"></span> CONSTRAINTS</div><h2>Set the conditions</h2>
    <label for="date">Study date <small>AEST · UTC+10</small></label><input id="date" required type="date" value="2026-01-21" min="2000-01-01" max="2099-12-31">
@@ -249,7 +257,7 @@
   </div></div>
  </section>
  <section data-page="evidence" aria-labelledby="evidence-title" hidden>
-  <div class="page-head"><div><span class="kicker">SOURCE LEDGER / 03</span><h1 id="evidence-title">Evidence<span>.</span></h1><p>What the city measured, what the model assumes, and what still needs a site visit.</p></div><a class="button outline" href="https://github.com/ahpa5246-lgtm/Afforestation">Source repository <span data-icon="git-branch"></span></a></div>
+  <div class="page-head"><div><span class="kicker">SOURCE LEDGER / 03</span><h1 id="evidence-title">Evidence<span>.</span></h1><p>See where the data came from and what still needs a site visit.</p></div><a class="button outline" href="https://github.com/ahpa5246-lgtm/Afforestation">Source repository <span data-icon="git-branch"></span></a></div>
   <section class="hub-decision-card" aria-labelledby="decision-summary-title">
    <div><p class="kicker">DECISION CHECKPOINT / SHADE MODEL</p><h2 id="decision-summary-title">Before you choose a site</h2>
     <p id="hub-decision-note">Waiting for the current shade comparison.</p>

@@ -30,6 +30,7 @@ test('live planting report matches the map and GIS export, including alternative
  await page.locator('#heat-run').click()
  await expect(page.locator('#heat-result')).toBeVisible({timeout:50000})
  await page.locator('#heat-view').selectOption('uniform')
+ await page.locator('#planting-advanced summary').click()
  await page.locator('#heat-weather').selectOption('warm')
  const downloadGeo=page.waitForEvent('download')
  await page.locator('#heat-export').click()

@@ -7,7 +7,7 @@ import numpy as np
 import solweig
 
 from thermal import (CASES, CELL, CDSM, COLS, DEM, DSM, LIMIT, POINTS, ROWS,
-                     SEVERE, SITE, XX, ZZ, solve, thermal_field)
+                     SEVERE, SITE, X0, Z0, SIZE, XX, ZZ, solve, thermal_field)
 
 PATTERNS = {'square': (0, -23), 'east': (70, -24)}
 CELL_AREA = CELL**2
@@ -78,4 +78,5 @@ def experiment(case, percent, pattern):
             'change':[b-a for a,b in zip(base,changed)],
             'impact':impact(POINTS,base,changed),
             'canopy':{'snapshot':2021,'before':int(np.count_nonzero(CDSM))*CELL_AREA,
-                      'removed':len(points)*CELL_AREA,'cells':points}}
+                      'removed':len(points)*CELL_AREA,'cells':points,
+                      'extent':[X0-1,Z0-1,X0-1+SIZE*CELL,Z0-1+SIZE*CELL]}}

@@ -87,7 +87,7 @@ export function lossReport({result:d,view,dataset}){
  const patterned=d.pattern==='square'?'Square-first':'Eastern-edge-first'
  return {
   type:'canopy-loss',headline:'Canopy-loss risk brief',label:`${d.percent}% canopy loss · ${patterned}`,district,disposition:'Controlled counterfactual',
-  scope:weatherText(d.forcing),snapshot:dataset.accessed,layer:{delta:'Change from existing',before:'Historical baseline',after:'After canopy loss',removed:'Canopy removed'}[view],
+  scope:weatherText(d.forcing),snapshot:dataset.accessed,layer:{delta:'Change from existing',before:'Historical baseline',after:'After canopy loss',trees:'Illustrated trees after loss','before-trees':'Illustrated trees before loss',removed:'Canopy removed'}[view],
   summary:d.percent===0?'No canopy removed. Baseline and experiment are identical.':`${area(d.impact.total.entered38)} newly reaches 38°C UTCI in the sampled area. ${area(a.severe)} is at or above that threshold after the loss.`,
   reason:'The same weather, buildings and assumptions are used on both maps. Only the mapped historical canopy changes.',
   detail:`${area(d.impact.total.entered32)} also newly reaches 32°C UTCI in this preset. Square and footpath means describe different places, not different groups of people.`,

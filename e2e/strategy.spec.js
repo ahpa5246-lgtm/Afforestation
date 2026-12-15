@@ -18,6 +18,7 @@ test('dual-weather decisions, same-layout delta overlay and GeoJSON',async({page
  expect(picked.water).toBeLessThanOrEqual(900)
  const current=await page.locator('#heat-view').inputValue()
  await page.getByRole('button',{name:'Hide heat overlay'}).click()
+ await page.locator('#planting-advanced summary').click()
  await page.locator('#heat-weather').selectOption('warm')
  await expect(page.locator('#heat-view')).toHaveValue(current)
  await expect(page.locator('#heat-metrics')).toContainText(picked.cases.warm.mean.toFixed(1))
