@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {shouldRotate,meshPulse} from './hub-policy.js'
+import {shouldRotate,FRONT_MESH} from './hub-policy.js'
 
 const v=(x,y,z)=>new T.Vector3(x,y,z)
 const mix=(a,b,t)=>a+(b-a)*t
@@ -29,40 +29,40 @@ function limb(points,thick,seed){
  g.setIndex(tri);g.computeVertexNormals()
  return g
 }
-function treeMaterial(uniform,leaf=false){
+function treeMaterial(leaf=false){
  const m=new T.MeshStandardMaterial({color:'#ffffff',vertexColors:!leaf,roughness:leaf?.82:.96,side:T.DoubleSide})
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,uniform)
-  s.vertexShader='varying vec3 vWoodLocal;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  s.vertexShader='varying vec3 vWoodLocal; varying vec3 vMeshFieldWorld;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vWoodLocal = position;
     #ifdef USE_INSTANCING
       vWoodLocal = (instanceMatrix * vec4(position, 1.0)).xyz;
-    #endif`)
+    #endif
+    vMeshFieldWorld = (modelMatrix * vec4(vWoodLocal, 1.0)).xyz;`)
   s.fragmentShader=`varying vec3 vWoodLocal;
-    uniform float uMeshPulse;
+    varying vec3 vMeshFieldWorld;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 point3 = vWoodLocal;
     float parchment = sin(point3.x*45. + sin(point3.y*12.) + point3.z*29.)*.045
            + sin(point3.y*7. + point3.x*23. + point3.z*13.)*.070;
     outgoingLight *= 1.0 + parchment;
-    // Object-space coordinates: the region is carried by the rotating branches and leaves.
-    float plane = dot(point3, vec3(.82,.08,.57));
-    float edge = mix(4.25, 1.12, uMeshPulse);
-    float region = smoothstep(edge-.45,edge+.45,plane);
-    vec3 grid = abs(fract(point3*3.0-.5)-.5)/max(fwidth(point3*3.), vec3(.01));
+    // Shade the same rendering geometry inside a stationary field, not on a time pulse.
+    vec3 field = vMeshFieldWorld;
+    float plane = dot(field, vec3(${FRONT_MESH.x},${FRONT_MESH.y},${FRONT_MESH.z}));
+    float region = smoothstep(${FRONT_MESH.from},${FRONT_MESH.to},plane);
+    vec3 grid = abs(fract(field*3.0-.5)-.5)/max(fwidth(field*3.), vec3(.01));
     float line = 1.-smoothstep(.28,1.75,min(min(grid.x,grid.y),grid.z));
-    float cell = step(.81,fract(sin(dot(floor(point3*3.), vec3(41.7, 78.3, 11.1)))*19257.1));
+    float cell = step(.81,fract(sin(dot(floor(field*3.), vec3(41.7, 78.3, 11.1)))*19257.1));
     vec3 ink = vec3(.61,.035,.024);
     vec3 neon = vec3(1.,.35,.26);
-    float strength = region*uMeshPulse;
+    float strength = region;
     vec3 inked = outgoingLight*.16 + ink*(.48+.19*cell) + (line*.46+cell*.08)*neon;
     outgoingLight = mix(outgoingLight,inked,strength*.86);
     #include <opaque_fragment>`)
  }
- m.customProgramCacheKey=()=>leaf?'arboretum-leaf-v1':'arboretum-bark-v1'
+ m.customProgramCacheKey=()=>leaf?'arboretum-leaf-v2':'arboretum-bark-v2'
  return m
 }
-function buildTree(uniform){
+function buildTree(){
  const r=random(),wood=[],crown=[]
  const push=(pts,s,e)=>wood.push(limb(pts,[s,e],Math.floor(r()*10000)))
  push([[0,-.1,0],[.12,.8,.06],[-.23,2.2,.17],[-.51,3.7,.02],[-.24,5.15,-.24],[.28,6.9,-.42],[.70,8.65,-.16]],.65,.055)
@@ -92,7 +92,7 @@ function buildTree(uniform){
  const group=new T.Group()
  const trunk=mergeGeometries(wood)
  wood.forEach(x=>x.dispose())
- group.add(new T.Mesh(trunk,treeMaterial(uniform)))
+ group.add(new T.Mesh(trunk,treeMaterial()))
  const shell=new T.IcosahedronGeometry(1,2)
  const corners=shell.attributes.position, rr=random(214)
  for(let i=0;i<corners.count;i++){
@@ -101,7 +101,7 @@ function buildTree(uniform){
   corners.setXYZ(i,x*d,y*d,z*d)
  }
  shell.computeVertexNormals()
- const leaves=new T.InstancedMesh(shell,treeMaterial(uniform,true),crown.length*12)
+ const leaves=new T.InstancedMesh(shell,treeMaterial(true),crown.length*12)
  const pose=new T.Object3D()
  const colors=['#253f33','#32503a','#486349','#587248','#718651','#8c9157','#5c754a'].map(hex=>new T.Color(hex))
  let count=0
@@ -122,7 +122,7 @@ function buildTree(uniform){
  const leafShape=new T.BufferGeometry()
  leafShape.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.52,.37,.09,-.37,.77,.15,0,1,.02,.35,.74,.1,.55,.34,.07,0,.47,.23],3))
  leafShape.setIndex([0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6]);leafShape.computeVertexNormals()
- const sprays=new T.InstancedMesh(leafShape,treeMaterial(uniform,true),crown.length*21)
+ const sprays=new T.InstancedMesh(leafShape,treeMaterial(true),crown.length*21)
  count=0
  for(const [center,s] of crown)for(let i=0;i<21;i++){
   const a=rr()*Math.PI*2,d=s*(.49+rr()*.8)
@@ -147,22 +147,19 @@ export function mountHubTree(host){
   const l=new T.DirectionalLight(color,intensity);l.position.set(...at);world.add(l)
  }
  light('#ffe2ae',3.05,[-4,11,5]);light('#98d5c8',1.43,[5,7,-7]);light('#b2bdc5',.32,[7,2,5])
- const u={uMeshPulse:{value:meshPulse(0)}}
- const tree=buildTree(u)
+ const tree=buildTree()
  tree.rotation.y=-.19;world.add(tree)
  host.append(renderer.domElement)
- let active=false,visible=true,paused=false,reduced=false,handle=0,last=0,rotation=0
+ let active=false,visible=true,reduced=false,handle=0,last=0,rotation=0
  function draw(){
   if(!active||!visible||document.hidden||!host.clientWidth)return
-  u.uMeshPulse.value=meshPulse(rotation)
-  host.dataset.meshBlend=u.uMeshPulse.value.toFixed(4)
   renderer.render(world,camera)
   host.dataset.render='webgl'
   host.dataset.treeAngle=tree.rotation.y.toFixed(4)
  }
  function tick(now){
   handle=0
-  if(!shouldRotate(active,visible&&!document.hidden,paused,reduced))return
+  if(!shouldRotate(active,visible&&!document.hidden,reduced))return
   if(last&&now-last<32){handle=requestAnimationFrame(tick);return}
   const dt=last?Math.min(.087,(now-last)/1000):0;last=now
   rotation=(rotation+dt*.29)%(2*Math.PI);tree.rotation.y=rotation-.19
@@ -171,7 +168,7 @@ export function mountHubTree(host){
  function refresh(){
   if(handle)cancelAnimationFrame(handle);handle=0;last=0
   draw()
-  if(shouldRotate(active,visible&&!document.hidden,paused,reduced))handle=requestAnimationFrame(tick)
+  if(shouldRotate(active,visible&&!document.hidden,reduced))handle=requestAnimationFrame(tick)
  }
  function resize(){
   const width=host.clientWidth,height=host.clientHeight
@@ -189,6 +186,6 @@ export function mountHubTree(host){
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();host.dataset.render='static';visible=false;refresh()})
  renderer.domElement.addEventListener('webglcontextrestored',()=>{visible=true;resize();refresh()})
  return {
-  state(on,hold,reduce){active=on;paused=hold;reduced=reduce;resize();refresh()}
+  state(on,reduce){active=on;reduced=reduce;resize();refresh()}
  }
 }

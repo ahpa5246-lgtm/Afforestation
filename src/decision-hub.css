@@ -28,7 +28,7 @@ html[data-workspace=overview] #workspace {max-width:1600px;padding:0 clamp(12px,
  border-bottom:1px solid #bfae75;color:#f5eedc;line-height:1.25;font-size:14px;font-weight:650;text-decoration:none;
 }
 .decision-hub a.hub-map:hover {color:#f2cf87}
-.hub-specimen {position:relative;display:grid;grid-template-rows:1fr auto auto;align-self:stretch;min-width:0;margin:0;min-height:480px;isolation:isolate}
+.hub-specimen {position:relative;display:grid;grid-template-rows:1fr auto;align-self:stretch;min-width:0;margin:0;min-height:480px;isolation:isolate}
 .hub-tree {position:absolute;inset:8px -14px 38px;z-index:-1}
 .hub-tree::before {
  content:"";position:absolute;inset:0;z-index:-1;
@@ -41,13 +41,7 @@ html[data-workspace=overview] #workspace {max-width:1600px;padding:0 clamp(12px,
 
 
 
-.hub-specimen-controls {display:flex;justify-content:center;gap:3px;grid-row:2;z-index:2}
-.hub-specimen-controls button {
- background:#171f1bef;color:#c9c8b9;border:1px solid #6a6c58;padding:6px 10px;
- min-height:33px;font:550 11px/1.2 'IBM Plex Sans',Arial,sans-serif;
-}
-.hub-specimen-controls button:hover {background:#334031;color:white}
-.hub-specimen figcaption {grid-row:3;margin:7px 0 17px;text-align:center;color:#b3b3a4;font-size:10px;letter-spacing:.025em}
+.hub-specimen figcaption {grid-row:2;margin:7px 0 17px;text-align:center;color:#b3b3a4;font-size:10px;letter-spacing:.025em}
 .hub-goals {position:relative;z-index:1;align-self:center}
 .hub-goals .hub-overline {margin:0 0 10px;color:#c7c3a4}
 .decision-hub .hub-goals a {
