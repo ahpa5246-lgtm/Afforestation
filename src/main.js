@@ -1,5 +1,8 @@
 import './style.css'
 import './atlas-paper.css'
+import './decision-hub.css'
+import {routeForHub} from './hub-policy.js'
+import {prepareHub} from './decision-hub-ui.js'
 import {installRangeControls} from './range-controls.js'
 installRangeControls(document)
 import {setupReport} from './report.js'
@@ -14,7 +17,7 @@ const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:
 const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',currencyDisplay:'code',maximumFractionDigits:0})
 const fmt=n=>n.toLocaleString('en-AU')
 const signedDelta=n=>Math.abs(n)<.005?'0.00':(n>0?'+':'')+n.toFixed(2)
-const routes=['overview','twin','plans','evidence']
+const hub=prepareHub(document.getElementById('decision-hub'))
 const names={existing:'Existing district',baseline:'Uniform placement',optimized:'Shade-aware plan',exact:'Verified solver plan'}
 const icons=import.meta.glob('./vendor/*.svg',{eager:true,query:'?raw',import:'default'})
 for(const slot of document.querySelectorAll('[data-icon]')){
@@ -186,7 +189,8 @@ function labels(){
  $('obudget').value=cash.format(budget);$('owater').value=fmt(water)+' L/wk'
 }
 function switchPage(focus=false){
- page=routes.includes(location.hash.slice(1))?location.hash.slice(1):'twin'
+ page=routeForHub(location.hash)
+ hub.show(page==='overview')
  document.documentElement.dataset.workspace=page
  if(page!=='twin')setInspector(false,false)
  document.querySelectorAll('[data-page]').forEach(v=>v.hidden=v.dataset.page!==page)
@@ -203,6 +207,7 @@ function switchPage(focus=false){
  else {scene?.setActive(false);photo?.setActive(false);tourButton(false)}
 }
 addEventListener('hashchange',()=>switchPage(true))
+document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();$('workspace').focus()})
 const calmPreference=matchMedia('(prefers-reduced-motion: reduce)')
 let customMotion=false
 const dragPreference=$('invert-walk-drag')
@@ -348,7 +353,17 @@ function renderScene(){
  }
 }
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
+function decisionSummary(){
+ if(!current)return
+ const {study,plans}=current,p=plans.optimized
+ const usable=!study.noSun&&!runDirty
+ for(const [key,value] of Object.entries({count:p.picks.length,cost:cash.format(p.cost),water:fmt(p.water)+' L/wk',shade:fmt(p.area)+' m²'})){
+  $('hub-decision-'+key).textContent=usable?value:'—'
+ }
+ $('hub-decision-note').textContent=runDirty?'The inputs changed. Run the comparison again before reviewing a result.':study.noSun?'No daylight in this scenario. Choose a daylight hour to compare added shade.':'Last applied shade-aware plan. This is a model result, not measured cooling or a planting approval.'
+}
 function display(){
+ decisionSummary()
  const {study,plans}=current, peak=Math.max(1,...Object.values(plans).map(p=>p.area))
  $('bars').replaceChildren();$('strategy-table').replaceChildren()
  $('trace-sun').textContent=study.noSun?'No daylight for this time':current.clock+' AEST · '+fmt(study.points.length)+' eligible sample cells'
@@ -378,6 +393,7 @@ function run(){
  labels()
  if(!current)return
  stopProof();runDirty=true
+ decisionSummary()
  const hadProof=Boolean(current.plans.exact)
  delete current.plans.exact
  proofControls()

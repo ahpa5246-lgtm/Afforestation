@@ -6,7 +6,7 @@ test('Carlton street details are sourced and remain separate from analytical vie
  const failures=[]
  page.on('pageerror',e=>failures.push(e.message))
  page.on('console',e=>{if(e.type()==='error'&&/shader|webgl|three|GL_INVALID/i.test(e.text()))failures.push(e.text())})
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(page.locator('#scene')).toHaveAttribute('data-street-furniture','113',{timeout:20000})
  await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.32')
  await page.getByRole('button',{name:'Map',exact:true}).click()
@@ -48,7 +48,7 @@ test('Carlton street details are sourced and remain separate from analytical vie
 
 test('Lygon camera stays usable at phone width',async({page})=>{
  await page.setViewportSize({width:390,height:744})
- await page.goto('/')
+ await page.goto('/#twin')
  await page.getByRole('button',{name:'Lygon',exact:true}).click()
  await expect(page.locator('#scene canvas')).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)

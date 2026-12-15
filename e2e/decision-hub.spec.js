@@ -1,0 +1,23 @@
+import {test,expect} from '@playwright/test'
+test.use({reducedMotion:'reduce'})
+test('briefing keeps five goal links usable with the tree renderer unavailable',async({page})=>{
+ await page.route('**/assets/decision-hub-tree-*.js',route=>route.abort())
+ await page.goto('/')
+ await expect(page.getByRole('heading',{name:'A cooler city, by design.'})).toBeVisible()
+ await expect(page.locator('#hub-tree img')).toBeVisible()
+ await expect(page.getByRole('navigation',{name:'Planning goals'}).getByRole('link')).toHaveCount(5)
+ await page.locator('[data-hub-goal=compare]').click()
+ await expect(page.locator('#bars')).toContainText('500 m²')
+ await page.getByRole('link',{name:'Briefing',exact:true}).click()
+ await page.locator('[data-hub-goal=decide]').click()
+ await expect(page.locator('#hub-decision-shade')).toHaveText('500 m²')
+ await expect(page.locator('#hub-decision-note')).toContainText('not measured cooling')
+})
+test('decision checkpoint suppresses an unapplied budget',async({page})=>{
+ await page.goto('/#plans')
+ await expect(page.locator('#bars')).toContainText('500 m²')
+ await page.locator('#budget').evaluate(el=>{el.value='250';el.dispatchEvent(new Event('input',{bubbles:true}))})
+ await page.getByRole('link',{name:'Evidence',exact:true}).first().click()
+ await expect(page.locator('#hub-decision-shade')).toHaveText('—')
+ await expect(page.locator('#hub-decision-note')).toContainText('inputs changed')
+})

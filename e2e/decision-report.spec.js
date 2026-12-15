@@ -5,7 +5,7 @@ function openReport(page){return page.locator('#report-open').click()}
 const report=p=>p.getByRole('dialog',{name:'Decision report'})
 
 test('solar report follows the visible layout and returns focus to the map',async({page})=>{
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(page.locator('#report-open')).toBeHidden()
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="shade"]').click()
@@ -24,7 +24,7 @@ test('solar report follows the visible layout and returns focus to the map',asyn
 test('live planting report matches the map and GIS export, including alternative selection',async({page})=>{
  test.skip(!server,'Set ECO_URL to the environmental review service')
  test.setTimeout(90000)
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').click()
  await page.locator('#heat-run').click()
@@ -68,7 +68,7 @@ test('mobile canopy loss brief stays within the viewport and clears with its map
  test.skip(!server,'Set ECO_URL to the environmental review service')
  test.setTimeout(90000)
  await page.setViewportSize({width:390,height:844})
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="loss"]').click()
  await page.locator('#loss-run').click()

@@ -18,6 +18,7 @@ test('normal sign-in form and actual budgeted plan work without holding one long
  await expect(username).toHaveValue('review')
  await pass.fill(password)
  await page.getByRole('button',{name:'Open VerdantIQ'}).click()
+ await page.getByRole('link',{name:'City workspace',exact:true}).click()
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').click()
  await page.locator('#heat-budget').fill('2')

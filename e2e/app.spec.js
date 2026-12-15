@@ -5,7 +5,7 @@ const digest=b=>createHash('sha256').update(b).digest('hex')
 test('command deck, independent shade layers, planning and provenance remain usable without live tiles',async({page})=>{
  const exceptions=[];page.on('pageerror',e=>exceptions.push(e.message))
  await page.route('https://tiles.arcgis.com/**',r=>r.abort())
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(page.getByRole('heading',{name:'Carlton · Melbourne'})).toBeVisible()
  await expect(page.locator('#architecture-mode')).toHaveAttribute('aria-pressed','true')
  await expect(page.locator('#scene')).toHaveAttribute('data-architecture-features','984')
@@ -91,7 +91,7 @@ test('command deck, independent shade layers, planning and provenance remain usa
  await expect(inspector).toBeHidden()
  await page.getByRole('link',{name:'Briefing',exact:true}).focus()
  await page.keyboard.press('Enter')
- await expect(page.getByRole('heading',{name:'Plan the next trees in Carlton.'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'A cooler city, by design.'})).toBeVisible()
  expect(exceptions).toEqual([])
 })
 test('missing analytical snapshot is not reported as success',async({page})=>{

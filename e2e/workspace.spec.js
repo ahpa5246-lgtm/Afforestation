@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 const online=process.env.ECO_URL
 
 test('existing district is the default, and the static build explains which tools need the review service',async({page})=>{
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(page.locator('#short-mode')).toHaveText('Existing district')
  await expect(page.locator('#short-results')).toBeHidden()
  await expect(page.locator('#reset-analysis')).toBeHidden()
@@ -35,7 +35,7 @@ test('a completed background analysis does not replace a map that the user has m
   await held
   await route.fulfill({response})
  })
- await page.goto(online)
+ await page.goto(new URL('#twin',online).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="loss"]').click()
  await page.locator('#loss-run').click()
@@ -64,7 +64,7 @@ test('temporary service failures offer a retry without asking visitors to launch
   attempts++
   return route.fulfill({status:attempts===1?503:200,json:{solweig:attempts!==1}})
  })
- await page.goto('/')
+ await page.goto('/#twin')
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').click()
  await expect(page.locator('#task-connection-state')).toHaveText(/did not respond/)
@@ -81,7 +81,7 @@ test('mobile sketch retries the candidate request and restores focus after locat
   attempts++
   return route.fulfill(attempts===1?{status:503,json:{error:'Candidate request failed.'}}:{json:{available:true,sites:[[4,8]],maxTrees:6}})
  })
- await page.goto('/')
+ await page.goto('/#twin')
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="sketch"]').click()
  await expect(page.locator('#sketch-capability')).toHaveText('Candidate request failed.')
@@ -95,7 +95,7 @@ test('mobile sketch retries the candidate request and restores focus after locat
 })
 
 test('closing Photomesh settings returns keyboard focus to its Layers tool',async({page})=>{
- await page.goto('/')
+ await page.goto('/#twin')
  await page.locator('#visual-mode').click()
  const layers=page.getByRole('button',{name:'Scene layers'})
  await layers.click()
@@ -116,7 +116,7 @@ test('editing the sketch while a response is pending prevents the previous overl
   await held
   await route.fulfill({json:result}).catch(()=>{})
  })
- await page.goto('/')
+ await page.goto('/#twin')
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="sketch"]').click()
  await page.locator('#sketch-add').click()

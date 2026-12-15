@@ -3,7 +3,7 @@ test.use({reducedMotion:'reduce'})
 test.setTimeout(100000)
 const stage=page=>page.locator('#scene')
 async function ready(page){
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(stage(page)).toHaveAttribute('data-walk-mode','overview',{timeout:30000})
  await expect(stage(page)).toHaveAttribute('data-painted-sky','true')
 }

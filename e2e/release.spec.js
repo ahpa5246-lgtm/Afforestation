@@ -51,7 +51,7 @@ test('proof, edits and exported scenario agree on time, budget, irrigation and c
  await expect(en(page,'export')).toBeDisabled()
 })
 test('selecting a proposal moves the rendered camera; every analysis layer toggles',async({page})=>{
- await page.goto('/')
+ await page.goto('/#twin')
  const scene=en(page,'scene')
  await expect(scene).toHaveAttribute('data-architecture-features','984',{timeout:25000})
  await en(page,'inspector-toggle').click()
@@ -76,7 +76,7 @@ test('selecting a proposal moves the rendered camera; every analysis layer toggl
 test('local building data and solver failures do not disable the rest of the platform',async({page})=>{
  await page.route('**/data/carlton-architecture.json',r=>r.abort())
  await page.route('**/*.wasm',r=>r.abort())
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(en(page,'loader')).toContainText('City model unavailable')
  await en(page,'analysis-mode').click()
  await expect(en(page,'scene')).toHaveAttribute('data-frames',/^[1-9]/)
@@ -93,7 +93,7 @@ test('without WebGL, switching map modes keeps a clear fallback and plans still 
    return /^webgl/i.test(type)?null:native.call(this,type,...options)
   }
  })
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(en(page,'loader')).toContainText('The 3D view needs WebGL 2')
  await en(page,'analysis-mode').click()
  await expect(en(page,'loader')).toContainText('The 3D view needs WebGL 2')

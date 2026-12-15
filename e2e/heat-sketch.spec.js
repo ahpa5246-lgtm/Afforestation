@@ -4,7 +4,7 @@ test.skip(!server,'Set ECO_URL for the trained neural and physics sketch workflo
 test.setTimeout(85000)
 
 test('neural sketch uses edited candidate sites and is never a decision report',async({page})=>{
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="sketch"]').click()
  await expect(page.locator('#sketch-capability')).toContainText('Neural preview available')
@@ -48,7 +48,7 @@ test('mobile fallback shows that an unqualified neural model is not a preview',a
    await r.fulfill({json:{...cfg,available:false}})
   }else await r.continue()
  })
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="sketch"]').click()
  await expect(page.locator('#sketch-capability')).toContainText('No qualified neural model')

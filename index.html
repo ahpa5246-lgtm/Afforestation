@@ -13,9 +13,47 @@
 </header>
 <main id="workspace" tabindex="-1">
  <section data-page="overview" aria-labelledby="overview-title">
-  <div class="page-head"><div><span class="kicker">CARLTON / PLANNING AREA</span><h1 id="overview-title">Plan the next trees in Carlton<span>.</span></h1><p>Set a planting budget and a weekly water limit. Compare proposed trees, where they fit, and how much heat stress remains.</p></div><a class="button green" href="#twin" data-open-task="planting">Open planting workspace</a></div>
-  <section class="overview-strip" aria-label="Verified data sources"><div><span class="kicker">THE PILOT</span><h2>Argyle Square</h2><p>One neighborhood in Carlton, Melbourne.</p></div><div><strong id="hero-trees">—</strong><span>Tree records</span></div><div><strong id="hero-buildings">—</strong><span>Building footprint records</span></div><div><strong id="hero-layers">—</strong><span>Municipal data layers</span></div></section>
-  <div class="start-grid"><a href="#twin"><span data-icon="map-2"></span><h3>Explore the district</h3><p>Find existing canopy and proposed trees in an interactive 3D reconstruction.</p></a><a href="#twin" data-open-task="planting"><span data-icon="chart-bar"></span><h3>Compare planting plans</h3><p>Test heat relief and irrigation trade-offs in two controlled weather scenarios.</p></a><a href="#evidence"><span data-icon="shield-check"></span><h3>Check the evidence</h3><p>Inspect where the data came from and what would still need a field survey.</p></a></div>
+  <div class="decision-hub" id="decision-hub">
+   <div class="hub-index"><span><i></i> DISTRICT STUDY / 01</span><span><b>CARLTON</b> · MELBOURNE, AU</span></div>
+   <div class="hub-stage">
+    <div class="hub-intro">
+     <p class="hub-overline">URBAN CANOPY STUDIO</p>
+     <h1 id="overview-title">A cooler<br> city, <em>by design.</em></h1>
+     <p>Find where trees could make a difference in Carlton. Test the trade-offs before you plant.</p>
+     <a href="#twin" class="hub-map">Open city map <span aria-hidden="true">↗</span></a>
+    </div>
+    <figure class="hub-specimen" aria-labelledby="hub-specimen-caption">
+     <span class="hub-specimen-tag" aria-hidden="true">FIG. 01 / LIVING CANOPY</span>
+     <div class="hub-tree" id="hub-tree" aria-hidden="true">
+      <img src="/assets/canopy-field-study.svg" width="640" height="560" alt="">
+     </div>
+     <span class="hub-scale" aria-hidden="true">CANOPY<br><i></i><br>ROOT ZONE</span>
+     <div class="hub-specimen-controls" aria-label="Illustration display">
+      <button type="button" data-hub-tone="auto" aria-pressed="true" aria-label="Cycle view">Auto</button>
+      <button type="button" data-hub-tone="natural" aria-pressed="false" aria-label="Natural view">Canopy</button>
+      <button type="button" data-hub-tone="scan" aria-pressed="false" aria-label="Blue survey grid">Scan</button>
+      <button type="button" data-hub-tone="heat" aria-pressed="false" aria-label="Red heat grid">Heat</button>
+      <button type="button" id="hub-pause" hidden aria-label="Pause tree rotation" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
+     </div>
+     <figcaption id="hub-specimen-caption">Artistic illustration · not a sensor reading</figcaption>
+    </figure>
+    <nav class="hub-goals" aria-label="Planning goals">
+     <p class="hub-overline">FROM EVIDENCE TO ACTION</p>
+     <a data-hub-goal="observe" href="#twin" data-open-task="observe"><i data-icon="compass" aria-hidden="true"></i><span><b>Observe</b><small>Check local data and conditions</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="understand" href="#twin" data-open-task="loss"><i data-icon="sun" aria-hidden="true"></i><span><b>Understand</b><small>Test what canopy loss changes</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="intervene" href="#twin" data-open-task="planting"><i data-icon="leaf" aria-hidden="true"></i><span><b>Intervene</b><small>Plant within budget and water limits</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="compare" href="#plans"><i data-icon="chart-bar" aria-hidden="true"></i><span><b>Compare</b><small>Compare shade across planting plans</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="decide" href="#evidence"><i data-icon="shield-check" aria-hidden="true"></i><span><b>Decide</b><small>Review results before a site survey</small></span><strong aria-hidden="true">↗</strong></a>
+    </nav>
+   </div>
+   <section class="hub-data" aria-label="Municipal snapshot">
+    <div class="hub-site"><span>STUDY DISTRICT</span><b>Argyle Square</b></div>
+    <div><strong id="hero-trees">—</strong><span>Registered trees</span></div>
+    <div><strong id="hero-buildings">—</strong><span>Building records</span></div>
+    <div><strong id="hero-layers">—</strong><span>Municipal layers</span></div>
+    <a href="#evidence">Data sources <span aria-hidden="true">↗</span></a>
+   </section>
+  </div>
  </section>
  <section data-page="twin" aria-labelledby="twin-title" hidden>
   <div class="mission-head">
@@ -222,6 +260,13 @@
  </section>
  <section data-page="evidence" aria-labelledby="evidence-title" hidden>
   <div class="page-head"><div><span class="kicker">SOURCE LEDGER / 03</span><h1 id="evidence-title">Evidence<span>.</span></h1><p>What the city measured, what the model assumes, and what still needs a site visit.</p></div><a class="button outline" href="https://github.com/ahpa5246-lgtm/Afforestation">Source repository <span data-icon="git-branch"></span></a></div>
+  <section class="hub-decision-card" aria-labelledby="decision-summary-title">
+   <div><p class="kicker">DECISION CHECKPOINT / SHADE MODEL</p><h2 id="decision-summary-title">Before you choose a site</h2>
+    <p id="hub-decision-note">Waiting for the current shade comparison.</p>
+    <a href="#plans">Check the alternatives ↗</a>
+   </div>
+   <dl aria-label="Last applied shade-aware plan"><div><dt>New trees</dt><dd id="hub-decision-count">—</dd></div><div><dt>Estimated cost</dt><dd id="hub-decision-cost">—</dd></div><div><dt>Assumed irrigation</dt><dd id="hub-decision-water">—</dd></div><div><dt>Modeled added shade</dt><dd id="hub-decision-shade">—</dd></div></dl>
+  </section>
   <div class="evidence-strip"><div><b>Observed inputs</b><p>Footprints, road corridors, tree inventory and historic canopy come from the city.</p></div><div><b>Modeled outputs</b><p>Solar shade, pedestrian heat stress and canopy-loss scenarios are modeled, not observed.</p></div><div><b>Not field-verified</b><p>No planting approval, site visit or measured cooling outcome. Regional air estimates come from CAMS; VerdantIQ does not simulate street-level pollution or issue hazard forecasts.</p></div></div>
   <section class="audit" aria-labelledby="audit-title"><div class="kicker">REPRODUCED CHECKS / DEFAULT SNAPSHOT</div><h2 id="audit-title">Independent verification</h2><div class="audit-grid"><div><b>0.218°</b><span>Maximum solar elevation difference vs. NREL SPA, 40 Carlton timestamps</span></div><div><b>2,448 / 2,448</b><span>Archived records matched the four bounded municipal exports</span></div><div><b>500 m²</b><span>Exact solar-shade optimum on the current screened grid at the default settings</span></div><div><b>11</b><span>Candidate centres clear municipal hardscape and a 1 m screening margin</span></div></div><p class="hint">An independent geometry check matched 250,040 off-boundary shade classifications in 120 controlled cases. The solar-position, record and geometry comparisons are archived. Current model outputs still do not establish planting feasibility. See the verification report for fixtures and limits.</p></section>
   <div class="evidence-body"><section><h2>Dataset ledger</h2><div class="table-wrap"><table><thead><tr><th scope="col">City of Melbourne layer</th><th scope="col">Records</th><th scope="col">License</th></tr></thead><tbody id="sources"></tbody></table></div><p id="snapshot-date" class="hint"></p></section>

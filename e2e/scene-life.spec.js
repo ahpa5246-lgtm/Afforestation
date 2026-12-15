@@ -13,7 +13,7 @@ test('default Orbit geometry actually animates and the Layers switch freezes it'
    return get.call(this,type,type==='webgl2'?{...options,preserveDrawingBuffer:true}:options)
   }
  })
- await page.goto('/')
+ await page.goto('/#twin')
  const scene=page.locator('#scene')
  const capture=()=>scene.locator('canvas').evaluate(el=>el.toDataURL('image/png'))
  await expect(scene).toHaveAttribute('data-camera','orbit')
@@ -47,7 +47,7 @@ test('default Orbit geometry actually animates and the Layers switch freezes it'
 test('reduced motion uses still geometry by default on mobile',async({page})=>{
  await page.setViewportSize({width:390,height:744})
  await page.emulateMedia({reducedMotion:'reduce'})
- await page.goto('/')
+ await page.goto('/#twin')
  await page.getByRole('button',{name:'Street',exact:true}).click()
  const scene=page.locator('#scene')
  await expect(scene).toHaveAttribute('data-scene-motion','still')

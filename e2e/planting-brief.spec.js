@@ -7,7 +7,7 @@ test.setTimeout(180000)
 test.use({reducedMotion:'reduce'})
 
 test('dry-site goal produces a sourced nursery schedule and matching export',async({page})=>{
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('.planting-entry').click()
  await expect(page.locator('#inspector-heading')).toHaveText('Planting plan')
  await page.locator('#heat-focus').selectOption('drought')
@@ -45,7 +45,7 @@ test('mobile seed and air checks cannot masquerade as planting recommendations',
  let strategies=0
  page.on('request',r=>{if(r.url().endsWith('/api/strategy'))strategies++})
  await page.route('**/api/environment',r=>r.fulfill({json:{air:{state:'stale',pm25:7,at:'2026-11-22T17:00:00Z'}}}))
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('.planting-entry').click()
  await page.locator('#heat-stock').selectOption('seed')
  await expect(page.locator('#heat-run')).toBeDisabled()

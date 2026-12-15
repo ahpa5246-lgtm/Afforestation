@@ -6,7 +6,7 @@ async function pos(node){return (await node.getAttribute('data-walk-point')).spl
 async function head(node){return Number(await node.getAttribute('data-walk-heading'))}
 function progress(a,b,h){return (b[0]-a[0])*Math.sin(h)-(b[1]-a[1])*Math.cos(h)}
 async function openView(page,name){
- await page.goto('/')
+ await page.goto('/#twin')
  await expect(scene(page)).toHaveAttribute('data-walk-mode','overview',{timeout:30000})
  await page.getByRole('button',{name,exact:true}).press('Enter')
  await expect(scene(page)).toHaveAttribute('data-camera',name.toLowerCase())

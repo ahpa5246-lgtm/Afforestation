@@ -9,7 +9,7 @@ test('stale, degraded and missing observations remain separate from simulation c
    {state:status,pm25:7,at:old,name:'Verified reference station',coordinates:[144.96,-37.82],feedError:status==='recent'},
   weather:{state:'recent',name:'Weather reference station',at:old,temp:18,rh:70,wind:0,feedError:true}
  }}))
- await page.goto('/')
+ await page.goto('/#twin')
  await page.locator('#dock-observe').click()
  await expect(page.locator('#env-feed-tag')).toHaveText('PM₂.₅ STALE')
  await expect(page.locator('#env-air')).toContainText('archived')
@@ -44,7 +44,7 @@ test('regional model, measured station and modeled weather retain independent la
   weather:{kind:'model',source:failed?'met-no':'open-meteo',state:'recent',at,temp:20.5,rh:51,wind:0},
   regionalAir:failed?{state:'unavailable',feedError:true}:{kind:'model',state:'recent',at,pm25:0,pm10:14.9,gridKm:45}
  }}))
- await page.goto('/')
+ await page.goto('/#twin')
  await page.locator('#dock-observe').click()
  await expect(page.locator('#env-air')).toHaveText('7 · archived reading')
  await expect(page.locator('#env-air-meta')).toContainText('from Argyle Square')

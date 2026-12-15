@@ -5,7 +5,7 @@ test.skip(!server,'Set ECO_URL to the running review service')
 test('dual-weather decisions, same-layout delta overlay and GeoJSON',async({page})=>{
  const api=[]
  page.on('response',r=>{if(r.url().endsWith('/api/strategy')&&r.ok())api.push(r)})
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').click()
  await page.locator('#heat-run').click()
@@ -45,7 +45,7 @@ test('dual-weather decisions, same-layout delta overlay and GeoJSON',async({page
 })
 test('mobile inspector stays inside the scene and exposes keyboard-friendly controls',async({page})=>{
  await page.setViewportSize({width:390,height:844})
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').press('Enter')
  await expect(page.locator('#heat-budget')).toBeVisible()

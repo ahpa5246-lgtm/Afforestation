@@ -5,7 +5,7 @@ test.skip(!server,'Set ECO_URL to the environmental review service')
 test.setTimeout(120000)
 
 test('left tool rail runs the climate model, overlays removed canopy and exports the grid',async({page})=>{
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.getByRole('button',{name:'Scene layers'}).click()
  await expect(page.locator('#dock-layers')).toBeVisible()
  await page.getByRole('button',{name:'Holographic survey'}).click()
@@ -57,7 +57,7 @@ test('left tool rail runs the climate model, overlays removed canopy and exports
 
 test('mobile rail and planning inspector do not fight for the viewport',async({page})=>{
  await page.setViewportSize({width:390,height:844})
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="loss"]').click()
  await expect(page.locator('#dock-loss')).toBeVisible()

@@ -4,7 +4,7 @@ test.setTimeout(180000)
 test.skip(!server,'Point ECO_URL to the running Python review API to execute live SOLWEIG browser checks')
 
 test('thermal inspector runs the actual backend, changes the map and refuses a $2 plan',async({page})=>{
- await page.goto(server)
+ await page.goto(new URL('#twin',server).href)
  await page.locator('#dock-observe').click()
  await expect(page.locator('#env-feed-tag')).toHaveAttribute('data-state',/recent|stale|unavailable/,{timeout:50000})
  await page.locator('#inspector-toggle').click()

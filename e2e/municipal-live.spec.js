@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('official municipal surfaces appear in the command deck',async({page})=>{
  test.skip(process.env.TEST_MUNICIPAL_MESH!=='1','Optional networked smoke: TEST_MUNICIPAL_MESH=1')
  test.setTimeout(120000)
- await page.goto('/')
+ await page.goto('/#twin')
  await page.getByRole('button',{name:'Photomesh',exact:true}).click()
  await page.getByRole('button',{name:'Scene layers'}).click()
  await page.locator('#dock-photo').click()
