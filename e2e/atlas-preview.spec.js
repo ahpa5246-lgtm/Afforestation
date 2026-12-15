@@ -1,14 +1,12 @@
 import {test,expect} from '@playwright/test'
 test('atlas controls and instrument ranges are scoped and operable',async({page})=>{
- await page.goto('/')
+ await page.goto('/#plans')
  await expect(page.locator('#atlas-tools')).toBeHidden()
- await page.locator('#inspector-toggle').click()
- await page.locator('[data-task="shade"]').click()
  await expect(page.locator('#water')).toBeVisible()
  await page.locator('#water').fill('1000')
  await expect(page.locator('#water')).toHaveValue('1000')
  expect(await page.locator('#water').evaluate(el=>parseFloat(el.style.getPropertyValue('--range-fill')))).toBeCloseTo(1000/3500*100)
- await page.locator('#inspector-close').click()
+ await page.goto('/#twin')
  await page.locator('#visual-mode').click()
  await expect(page.locator('#atlas-tools')).toBeVisible()
  await expect(page.locator('#atlas-palette')).toHaveValue('atlas')
