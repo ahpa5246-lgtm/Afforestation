@@ -1,3 +1,5 @@
+import {visibleInventory} from './street-geometry.js'
+import {streetMarkings} from './street-markings.js'
 import {inventoryLoss,instanceVisibility} from './canopy-display.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -81,8 +83,8 @@ export async function createScene(el,data,onStreet=()=>{}){
  const skyFill=new T.HemisphereLight('#e3f3ff','#829078',1.90);world.add(sun,skyFill)
  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:10,far:1150})
  sun.shadow.bias=-.00025;sun.shadow.normalBias=.32
- const ground=mesh(new T.BoxGeometry(565,10,565),solid('#697e5a'));ground.position.y=-5;ground.receiveShadow=true;world.add(ground)
- const darkground=mesh(new T.BoxGeometry(577,8,577),solid('#2c4940'));darkground.position.y=-13;world.add(darkground)
+ const ground=mesh(new T.BoxGeometry(565,10,565),solid('#b3a487'));ground.position.y=-5;ground.receiveShadow=true;world.add(ground)
+ const darkground=mesh(new T.BoxGeometry(577,8,577),solid('#65534a'));darkground.position.y=-13;world.add(darkground)
  const plaza=polygon([plot],.35)
  const m=mesh(plaza,solid('#80a65c'));m.receiveShadow=true;world.add(m)
  const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
@@ -96,8 +98,9 @@ export async function createScene(el,data,onStreet=()=>{}){
   if(street)return
   finishes=dioramaKit();el.dataset.dioramaSurfaces=String(Object.keys(finishes).length)
   street=streetscape(finishes);street.group.visible=false;world.add(street.group)
-  const unmatched=new Set(roadInventory.carriagewayConflicts)
-  refinedForest=detailedForest(data.trees.filter(t=>!unmatched.has(t.id)),mat=>withWind(mat,livingClock,'crown'))
+  const details=streetMarkings(roadInventory);street.group.add(details.group);street.presentation=details.group
+  el.dataset.streetMarkings=details.count;el.dataset.signalSites=details.sites
+  refinedForest=detailedForest(registeredStreetTrees,mat=>withWind(mat,livingClock,'crown'))
   life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
   el.dataset.grassBlades=String(life.grass);el.dataset.scenicBirds=String(life.birds)
   el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
@@ -108,11 +111,11 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
-  el.dataset.streetTrees=data.trees.length
+  el.dataset.streetTrees=registeredStreetTrees.length
   el.dataset.streetFurniture=String(street.furniture)
   el.dataset.roadRecords=roadInventory.records
   el.dataset.medianTrees=roadInventory.medianTrees.length
-  el.dataset.unmatchedRoadTrees=roadInventory.carriagewayConflicts.length
+  el.dataset.unmatchedRoadTrees=data.trees.length-registeredStreetTrees.length
  }
  const oldCanopy=new T.Group();world.add(oldCanopy);groupsByLayer.canopy=oldCanopy
  layer(oldCanopy,data.canopy.map(b=>polygon(b.rings,.39)),solid('#73935e',{transparent:true,opacity:.57,depthWrite:false}))
@@ -159,7 +162,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   installStreet();life.setBuildings(city.buildings);walkSpace=buildWalkSpace(city.buildings)
   if(!daylight)daylight=daylightProbe(renderer)
   const placements={};let detailSlots=0
-  const byTone=facadeFinishes.map(()=>[]), courses=byTone.map(()=>[]), gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[]
+  const byTone=facadeFinishes.map(()=>[]), courses=byTone.map(()=>[]), gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[], roofMetal=[]
   const surface=(positions,walls=false)=>{
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -174,6 +177,12 @@ export async function createScene(el,data,onStreet=()=>{}){
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g
   }
   const quad=(buffer,a,b,c,d)=>buffer.push(...a,...b,...c,...a,...c,...d)
+  const addRooftopBox=(x,y,z,sx,sy,sz)=>{
+   const source=new T.BoxGeometry(sx,sy,sz).translate(x,y+sy/2,z)
+   const box=source.toNonIndexed();source.dispose()
+   for(const n of box.attributes.position.array)roofMetal.push(n)
+   box.dispose()
+  }
   let sloped=0
   for(const b of city.buildings){
    const form=roofFor(b), base=b.y+.3, wallHeight=form?.eave??b.h
@@ -202,11 +211,23 @@ export async function createScene(el,data,onStreet=()=>{}){
     for(const [a,b] of form.ridges)ridges.push(a[0],a[1]+base+.016,a[2],b[0],b[1]+base+.016,b[2])
    }
    if(!form)roofCaps[index].push(polygon(b.rings,base+wallHeight+.021))
+   if(form&&seed%3!==0&&wallHeight>4.4){
+    // A ridge midpoint locates a small masonry chimney on the silhouette.
+    const ridge=form.ridges.find(([a,b])=>Math.hypot(a[0]-b[0],a[2]-b[2])>2.4)
+    if(ridge){
+     const [a,b]=ridge,t=.29+.10*(seed%4), x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t
+     if(Math.hypot(x,z)<190){
+      const y=base+a[1]+(b[1]-a[1])*t-.24
+      addRooftopBox(x,y,z,.53,1.18,.64)
+      addRooftopBox(x,y+1.05,z,.64,.16,.75)
+     }
+    }
+   }
    const outline=new T.EdgesGeometry(g,28)
    for(const coordinate of outline.attributes.position.array)edges.push(coordinate)
    outline.dispose()
    // Illustrative façade assemblies. Nothing here enters the analytical model.
-   if(wallHeight<2.65||b.y+b.h<3||Math.hypot(...b.rings[0][0])>235)continue
+   if(wallHeight<2.65||b.y+b.h<3||Math.max(...b.rings[0][0].map(Math.abs))>285)continue
    const ring=b.rings[0], tower=b.h>16
    const winding=Math.sign(ring.slice(1).reduce((sum,[x,z],i)=>sum+ring[i][0]*z-x*ring[i][1],0))
    for(let j=1;j<ring.length;j++){
@@ -235,6 +256,21 @@ export async function createScene(el,data,onStreet=()=>{}){
     }
     if(close){
      const cap=base+wallHeight
+     if(!form&&wallHeight>4.5&&len>5.5){
+      // Finished raised parapet, distinct from the solid extruded footprint.
+      const lip=tower?.085:.14
+      pane(cornice,.04,len-.04,cap-.07,cap+.24,lip)
+      quad(cornice,point(.04,cap+.24,-.16),point(len-.04,cap+.24,-.16),point(len-.04,cap+.24,lip),point(.04,cap+.24,lip))
+      pane(deepFrames,.04,len-.04,cap+.02,cap+.24,-.16)
+     }
+     // Small front-door and recessed sill pockets at street level, non-analytical.
+     if(!market&&!tower&&b.y<.6&&len>4.8&&wallHeight>3.8&&j%2===1){
+      const door=Math.min(len-1.15,1.1+seed%3*.48)
+      pane(storefront,door-.49,door+.49,base+.07,base+2.22,.045)
+      boxBand(cornice,door-.62,door+.62,base+2.22,base+2.35,.04,.14)
+      boxBand(trim,door-.59,door-.49,base+.09,base+2.29,.025,.12)
+      boxBand(trim,door+.49,door+.59,base+.09,base+2.29,.025,.12)
+     }
      const lip=tower?.11:.24
      boxBand(cornice,.035,len-.035,cap-.255,cap-.11,.008,lip)
      if(!tower&&wallHeight>5.7)boxBand(cornice,.05,len-.05,cap-.60,cap-.53,.008,lip*.55)
@@ -330,6 +366,8 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.facadeFinishes=String(byTone.filter(g=>g.length>0).length)
   el.dataset.facadeBandTriangles=String(courses.reduce((n,g)=>n+g.length,0)/9)
   for(let i=0;i<glazing.length;i++)add(glazing[i],detailGlass(['#344953','#536d7d','#7492a2'][i]))
+  add(roofMetal,solid('#885444',{roughness:.95}),true)
+  el.dataset.rooftopDetails=String(roofMetal.length/108)
   add(trim,solid('#f7e6c8',{side:T.DoubleSide}))
   add(sills,solid('#bda88f',{side:T.DoubleSide}))
   add(deepFrames,solid('#76675b',{side:T.DoubleSide}))
@@ -354,6 +392,7 @@ export async function createScene(el,data,onStreet=()=>{}){
  }
  function syncLighting(){
   skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
+  renderer.toneMappingExposure=architecture&&!holographic&&!thermalGroup?1.29:1.15
   el.dataset.cityFill=String(skyFill.intensity)
  }
  function syncLayers(){
@@ -364,7 +403,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   sculptLayer.visible=architecture&&!holo
   world.environment=architecture&&!holo?daylight?.texture??null:null
   world.environmentIntensity=.47
-  if(street){street.group.visible=architecture;street.setSurvey(holo)}
+  if(street){street.group.visible=architecture;street.setSurvey(holo);street.presentation.visible=!holo}
   el.dataset.roadSurvey=architecture&&street?(holo?'holographic':'mapped'):'off'
   if(refinedForest)refinedForest.visible=architecture&&state.trees
   forest.visible=!(architecture&&refinedForest)&&state.trees
@@ -415,7 +454,8 @@ export async function createScene(el,data,onStreet=()=>{}){
   }
   return group
  }
- const forest=trees(data.trees,false);groupsByLayer.trees=forest;world.add(forest)
+ const registeredStreetTrees=visibleInventory(data.trees,roadInventory)
+ const forest=trees(registeredStreetTrees,false);groupsByLayer.trees=forest;world.add(forest)
  let result=null, last=null, frames=0
  function update(study,p,s,thermal=null){
   const mask=thermal?.lossScenario??null
@@ -489,11 +529,11 @@ export async function createScene(el,data,onStreet=()=>{}){
  marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=4;world.add(marker)
  const originalLeft=controls.mouseButtons.LEFT,originalRight=controls.mouseButtons.RIGHT,originalOne=controls.touches.ONE,originalTwo=controls.touches.TWO
  let gesture=null,pair=null,route=null,previousWalkTick=0,invertDrag=false
- const canWalk=()=>Boolean(architecture&&!holographic&&!thermalGroup&&walkSpace)
+ const canWalk=()=>Boolean(architecture&&!holographic&&walkSpace)
  function syncNavigation(){
   const enabled=canWalk()
   el.dataset.walkMode=enabled?(camera===streetCamera?'street':'overview'):'off'
-  el.dataset.paintedSky=String(Boolean(architecture&&!holographic&&!thermalGroup))
+  el.dataset.paintedSky=String(Boolean(architecture&&!holographic))
   canvasEl.tabIndex=enabled?0:-1
   controls.mouseButtons.LEFT=enabled?null:originalLeft
   controls.mouseButtons.RIGHT=enabled?null:originalRight

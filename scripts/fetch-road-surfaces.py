@@ -1,4 +1,4 @@
-"""Capture the City of Melbourne road-surface inventory, clipped to central Carlton."""
+"""Capture the City of Melbourne road-surface inventory, clipped to the rendered Carlton platform."""
 import urllib.request, urllib.parse, json, math, gzip, argparse
 from datetime import date
 from shapely import make_valid
@@ -10,7 +10,7 @@ from collections import Counter
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/road-segments-with-surface-type'
 ORIGIN=(144.965761,-37.803148)
-HALF=168
+HALF=282.5
 LAT_M=111000
 DX=111320*math.cos(math.radians(ORIGIN[1]))
 def get(endpoint,params=None):
@@ -46,8 +46,8 @@ def polygons(g):
 
 def kind(r):
  t=r['type']
- if t=='Road Median': return 'medianGravel' if r['surfacematerial']=='Granitic Gravel' else 'medianPaved'
- return {'Road Carriageway':'carriageway','Road Footway':'footway','Road Kerb':'kerb','Road Channel':'gutter'}.get(t)
+ if t=='Road Median': return {'Granitic Gravel':'medianGravel','Turf':'medianGrass'}.get(r['surfacematerial'],'medianPaved')
+ return {'Road Carriageway':'carriageway','Road Footway':'footway','Road Kerb':'kerb','Road Channel':'gutter','Road Tram Formation':'tram','Road Nature Strip':'nature'}.get(t)
 
 def pack(g):
  def ring(r):return [[round(x,2),round(z,2)] for x,z in r.coords]
@@ -71,8 +71,8 @@ def snapshot(rows):
  # The broad road reserve remains a fallback outside the classified snapshot.
  roads=[make_valid(Polygon(p['rings'][0],p['rings'][1:])) for p in analytic['roads']]
  outside=unary_union(roads).difference(bounds).simplify(.05,preserve_topology=True)
- median=unary_union([groups[k] for k in ('medianGravel','medianPaved')])
- lane_interior=groups['carriageway'].buffer(-.27)
+ median=unary_union([groups[k] for k in ('medianGravel','medianPaved','medianGrass')])
+ lane_interior=unary_union([groups['carriageway'],groups['tram']]).buffer(-.27)
  conflict=[]; median_trees=[]
  for tree in analytic['trees']:
   point=Point(tree['p'])

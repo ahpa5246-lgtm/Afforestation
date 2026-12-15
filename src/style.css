@@ -187,7 +187,7 @@ html[data-workspace=twin] .seal{border-radius:7px;background:#27352b;border-colo
 }
 
 /* Painterly backdrop is a visual layer, not part of the geographical render. */
-.mission-stage #scene[data-painted-sky=true]{background:#77b5dd url('/assets/carlton-brush-sky.svg') center 53%/cover no-repeat}
+.mission-stage #scene[data-painted-sky=true]{background:white url('/assets/carlton-paper-sky.svg') center center/cover no-repeat}
 #scene[data-walk-mode=street] canvas,#scene[data-walk-mode=overview] canvas{cursor:crosshair}
 #scene[data-walk-status=dragging] canvas{cursor:grabbing}
 #scene canvas:focus-visible{outline:2px solid #d9fff7;outline-offset:-3px}

@@ -209,7 +209,7 @@ function civicFurniture(root,parkPaths){
 export function streetscape(finishes){
  const group=new T.Group();group.name='Municipal footpaths and illustrative piazza'
  const surveyColors={carriageway:'#112934',gutter:'#477981',medianGravel:'#376554',medianPaved:'#547268',
-  footway:'#285164',kerb:'#7cabb7',outer:'#1b3447',park:'#376171',plaza:'#416777'}
+  medianGrass:'#376554',tram:'#223644',nature:'#376554',footway:'#285164',kerb:'#7cabb7',outer:'#1b3447',park:'#376171',plaza:'#416777'}
  const mapped=[]
  const register=(node,key)=>{
   if(node)mapped.push([node,node.material,new T.MeshBasicMaterial({color:surveyColors[key]})])
@@ -222,10 +222,10 @@ export function streetscape(finishes){
   if(inPark){locatedPaths.push(rings);if(!isPlaza)parkPaths.push(makePolygon(rings,.386))}
  }
  const pave=paving()
- const y={carriageway:.231,gutter:.236,medianGravel:.273,medianPaved:.278,footway:.284}
+ const y={carriageway:.231,gutter:.236,medianGravel:.273,medianPaved:.278,medianGrass:.279,tram:.248,nature:.275,footway:.284}
  for(const key of Object.keys(y)){
-  const colors={carriageway:'#606574',gutter:'#9b8a76',medianGravel:'#a69575',medianPaved:'#c6ae8e',footway:'#d2b999'}
-  const maps={carriageway:finishes.asphalt,gutter:finishes.paving,medianGravel:finishes.asphalt,medianPaved:finishes.paving,footway:finishes.paving}
+  const colors={carriageway:'#69656a',gutter:'#9b8a76',medianGravel:'#a69575',medianPaved:'#c6ae8e',medianGrass:'#829961',tram:'#66666a',nature:'#87976a',footway:'#dfcaaa'}
+  const maps={carriageway:finishes.asphalt,gutter:finishes.paving,medianGravel:finishes.asphalt,medianPaved:finishes.paving,medianGrass:finishes.grass,tram:finishes.paving,nature:finishes.grass,footway:finishes.paving}
   register(stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
    standard(colors[key],maps[key]||{})),key)
  }

@@ -10,15 +10,15 @@ export const trimDepth=(near,tower)=>near?(tower?.115:.24):0
 
 // Design finishes, not material attributes from the municipal footprint records.
 export const facadeFinishes=Object.freeze([
- {wall:'#cf6343',roof:'#b24e37',surface:'brick'},
- {wall:'#93b9bf',roof:'#536d86',accent:'#c6d0cd',surface:'concrete',metal:true},
+ {wall:'#d16a47',roof:'#a6392a',surface:'brick'},
+ {wall:'#d4bcaa',roof:'#825044',accent:'#c6d0cd',surface:'concrete',metal:true},
  {wall:'#ead2a8',roof:'#bb6347',surface:'paving'},
- {wall:'#bf583c',roof:'#9f555b',surface:'brick'},
- {wall:'#dfbc93',roof:'#a6644a',accent:'#e6d6b8',surface:'limestone'},
- {wall:'#8da384',roof:'#517260',accent:'#cbd6bb',surface:'render',metal:true},
- {wall:'#cd8795',roof:'#ae6671',accent:'#ecd2d0',surface:'render'},
- {wall:'#a2b9cc',roof:'#677890',accent:'#d1dbd7',surface:'concrete',metal:true},
- {wall:'#efdbb7',roof:'#a26048',accent:'#efe0c1',surface:'limestone'},
+ {wall:'#b64f39',roof:'#9f555b',surface:'brick'},
+ {wall:'#e5bf92',roof:'#a6644a',accent:'#e6d6b8',surface:'limestone'},
+ {wall:'#a5b291',roof:'#5b715d',accent:'#cbd6bb',surface:'render',metal:true},
+ {wall:'#cf8993',roof:'#ae6671',accent:'#ecd2d0',surface:'render'},
+ {wall:'#c6a8b9',roof:'#74648b',accent:'#d1dbd7',surface:'concrete',metal:true},
+ {wall:'#efdbac',roof:'#a26048',accent:'#efe0c1',surface:'limestone'},
 ])
 const cool=[1,5,7], warm=[4,6,8]
 export function facadeFinishIndex(seed){

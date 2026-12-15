@@ -175,3 +175,8 @@ html:not([data-workspace=twin]) .export select {
 .loss-presets button:hover {border-color:var(--atlas-warm-light)}
 #loss-results .loss-metrics {margin:8px 0 12px}
 #loss-results #loss-clear {margin-top:5px}
+
+#architecture-key{display:block;max-width:min(420px,calc(100% - 30px));right:auto;padding:6px 9px}
+#architecture-key summary{cursor:pointer;min-height:26px;align-content:center}
+#architecture-key .city-source-body{display:grid;gap:6px;font-weight:500;line-height:1.5;padding:3px 0}
+#architecture-key .city-source-body span{max-width:36ch}
