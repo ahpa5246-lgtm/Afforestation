@@ -1,3 +1,4 @@
+import {architectureCrowns} from './city-finishes-spec.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import paths from '../eco/footpaths.json'
@@ -271,10 +272,10 @@ export function streetscape(finishes){
 }
 function style(name){
  const s=(name||'').toLowerCase()
- if(/gum|eucalyptus|corymbia|angophora/.test(s))return {rise:2.25,width:.84,colors:['#526a49','#667a50','#7c8650','#6a845e'],bark:'#9f8d71'}
- if(/plane|platanus|elm|ulmus/.test(s))return {rise:2.0,width:1.04,colors:['#526a3b','#688745','#80965a','#526e48'],bark:'#827762'}
- if(/pine|cedar|cypress|pinus|cedrus/.test(s))return {rise:2.6,width:.77,colors:['#354f45','#40634c','#4f7051','#648269'],bark:'#79664d'}
- return {rise:1.94,width:.95,colors:['#536e45','#658747','#79944e','#577752'],bark:'#75654b'}
+ if(/gum|eucalyptus|corymbia|angophora/.test(s))return {rise:2.25,width:.84,colors:architectureCrowns[0],bark:'#9f8d71'}
+ if(/plane|platanus|elm|ulmus/.test(s))return {rise:2.0,width:1.04,colors:architectureCrowns[1],bark:'#827762'}
+ if(/pine|cedar|cypress|pinus|cedrus/.test(s))return {rise:2.6,width:.77,colors:architectureCrowns[2],bark:'#79664d'}
+ return {rise:1.94,width:.95,colors:architectureCrowns[3],bark:'#75654b'}
 }
 export function detailedForest(trees,animate=m=>m){
  const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[]

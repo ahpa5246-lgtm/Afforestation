@@ -52,7 +52,7 @@ export function grassGustMaterial(material,clock){
 }
 function bladeGeometry(){
  const p=[],colors=[],indices=[]
- const base=new T.Color('#41582e'),tip=new T.Color('#c2cd7a')
+ const base=new T.Color('#394d2b'),tip=new T.Color('#9caa66')
  for(let i=0;i<=5;i++){
   const y=i/5,w=.53*(1-y)**.83+.009,z=.72*y*y
   for(const [u,r] of [[-w,0],[0,.16*(1-y)],[w,0]]){
@@ -76,7 +76,7 @@ function parkGrass(clock){
  }),clock,'grass')
  const mesh=new T.InstancedMesh(bladeGeometry(),material,specs.length)
  mesh.name='Rooted curved blades outside mapped paving'
- const pose=new T.Object3D(), dull=new T.Color('#bfcab4'), green=new T.Color('#e8f1bd')
+ const pose=new T.Object3D(), dull=new T.Color('#afbea1'), green=new T.Color('#cad79e')
  specs.forEach(({x,z,h,w,yaw,tone},i)=>{
   pose.position.set(x,.354,z);pose.rotation.set(0,yaw,0);pose.scale.set(w,h,h*.52);pose.updateMatrix()
   mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,dull.clone().lerp(green,tone))

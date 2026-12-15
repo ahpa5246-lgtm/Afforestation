@@ -10,7 +10,7 @@ import {sceneLife,withWind,grassGustMaterial} from './scene-life.js'
 import {detailGlass,daylightProbe} from './city-finishes.js'
 import {loadSculptKit,placeSculptKit} from './sculpt-kit.js'
 import {chooseWindow,frontDepth,mouldingOrigin} from './sculpt-spec.js'
-import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses} from './city-finishes-spec.js'
+import {wallUV,trimDepth,facadeFinishes,facadeFinishIndex,facadeCourses,architectureLawn} from './city-finishes-spec.js'
 import {motionMode} from './scene-motion.js'
 import {cityFill} from './scene-lighting.js'
 import {buildWalkSpace,isWalkDrag,walkingDelta,streetDrag,lookAngles,scrollLook,touchPair} from './city-walk.js'
@@ -101,7 +101,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
 
   refinedForest.visible=false;world.add(refinedForest)
-  architectGrass=grassGustMaterial(solid('#83a551',finishes.grass),livingClock)
+  architectGrass=grassGustMaterial(solid(architectureLawn,finishes.grass),livingClock)
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
