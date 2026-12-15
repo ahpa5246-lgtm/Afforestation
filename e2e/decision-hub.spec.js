@@ -21,3 +21,22 @@ test('decision checkpoint suppresses an unapplied budget',async({page})=>{
  await expect(page.locator('#hub-decision-shade')).toHaveText('—')
  await expect(page.locator('#hub-decision-note')).toContainText('inputs changed')
 })
+
+test('the red grid clears during rotation, and pauses on the same tree',async({page})=>{
+ await page.goto('/')
+ const tree=page.locator('#hub-tree')
+ await expect(tree).toHaveAttribute('data-render','webgl',{timeout:20000})
+ await expect(tree.locator('canvas')).toHaveCount(1)
+ await expect(tree).toHaveAttribute('data-mesh-blend',/^0\.68/)
+ await expect(page.getByRole('button',{name:'Pause tree rotation'})).toBeHidden()
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ const a=await tree.getAttribute('data-tree-angle')
+ await expect.poll(()=>tree.getAttribute('data-tree-angle')).not.toBe(a)
+ await expect.poll(async()=>Number(await tree.getAttribute('data-mesh-blend')),{timeout:19000}).toBeLessThan(.04)
+ await page.getByRole('button',{name:'Pause tree rotation'}).click()
+ const frozen=[await tree.getAttribute('data-tree-angle'),await tree.getAttribute('data-mesh-blend')]
+ await page.waitForTimeout(360)
+ expect([await tree.getAttribute('data-tree-angle'),await tree.getAttribute('data-mesh-blend')]).toEqual(frozen)
+ await page.getByRole('button',{name:'Resume tree rotation'}).click()
+ await expect.poll(()=>tree.getAttribute('data-tree-angle')).not.toBe(frozen[0])
+})

@@ -1,6 +1,6 @@
 # Living Canopy briefing
 
-The home screen uses one original Three.js specimen to link five user goals to existing tasks. English UI copy matches the tool's existing language. City, Photomesh and analysis paths remain available without interacting with the sculpture. Mesh color and the animated grids are visual notation only. The quantitative checkpoint uses the last applied shade-aware result and suppresses stale inputs or no-daylight figures. It is not thermal, pollution, or field-validation evidence.
+The home screen uses one original Three.js specimen to link five user goals to existing tasks. English UI copy matches the tool's existing language. City, Photomesh and analysis paths remain available without interacting with the sculpture. The single red grid is rendered directly on the tree in object space. Its intensity and boundary follow the rotation phase smoothly, rather than switching between preset modes. It is visual notation only. The quantitative checkpoint uses the last applied shade-aware result and suppresses stale inputs or no-daylight figures. It is not thermal, pollution, or field-validation evidence.
 
 ## References translated into design choices
 

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {shouldRotate} from './hub-policy.js'
+import {shouldRotate,meshPulse} from './hub-policy.js'
 
 const v=(x,y,z)=>new T.Vector3(x,y,z)
 const mix=(a,b,t)=>a+(b-a)*t
@@ -39,21 +39,23 @@ function treeMaterial(uniform,leaf=false){
       vWoodLocal = (instanceMatrix * vec4(position, 1.0)).xyz;
     #endif`)
   s.fragmentShader=`varying vec3 vWoodLocal;
-    uniform float uSweep; uniform float uTone; uniform float uPlane;
+    uniform float uMeshPulse;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 point3 = vWoodLocal;
     float parchment = sin(point3.x*45. + sin(point3.y*12.) + point3.z*29.)*.045
            + sin(point3.y*7. + point3.x*23. + point3.z*13.)*.070;
     outgoingLight *= 1.0 + parchment;
-    float plane = point3.x * cos(uPlane) + point3.z * sin(uPlane) + point3.y*.15;
-    float region = smoothstep(uSweep-.25, uSweep+.25, plane);
+    // Object-space coordinates: the region is carried by the rotating branches and leaves.
+    float plane = dot(point3, vec3(.82,.08,.57));
+    float edge = mix(4.25, 1.12, uMeshPulse);
+    float region = smoothstep(edge-.45,edge+.45,plane);
     vec3 grid = abs(fract(point3*3.0-.5)-.5)/max(fwidth(point3*3.), vec3(.01));
     float line = 1.-smoothstep(.28,1.75,min(min(grid.x,grid.y),grid.z));
     float cell = step(.81,fract(sin(dot(floor(point3*3.), vec3(41.7, 78.3, 11.1)))*19257.1));
-    vec3 ink = mix(vec3(.024,.24,.38),vec3(.62,.084,.055), step(1.5,uTone));
-    vec3 neon = mix(vec3(.17,.84,1.),vec3(1.,.43,.26), step(1.5,uTone));
-    float strength = region * step(.5,uTone);
-    vec3 inked = outgoingLight*.25 + ink*(.60+.19*cell) + (line*.32+cell*.09)*neon;
+    vec3 ink = vec3(.61,.035,.024);
+    vec3 neon = vec3(1.,.35,.26);
+    float strength = region*uMeshPulse;
+    vec3 inked = outgoingLight*.16 + ink*(.48+.19*cell) + (line*.46+cell*.08)*neon;
     outgoingLight = mix(outgoingLight,inked,strength*.86);
     #include <opaque_fragment>`)
  }
@@ -145,24 +147,15 @@ export function mountHubTree(host){
   const l=new T.DirectionalLight(color,intensity);l.position.set(...at);world.add(l)
  }
  light('#ffe2ae',3.05,[-4,11,5]);light('#98d5c8',1.43,[5,7,-7]);light('#b2bdc5',.32,[7,2,5])
- const u={uSweep:{value:1},uTone:{value:1},uPlane:{value:.2}}
+ const u={uMeshPulse:{value:meshPulse(0)}}
  const tree=buildTree(u)
  tree.rotation.y=-.19;world.add(tree)
- const rings=new T.Group()
- for(const [r,opacity] of [[1.8,.30],[2.7,.18],[3.58,.12]]){
-  const geo=new T.RingGeometry(r,r+.010,90);geo.rotateX(-Math.PI/2)
-  rings.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:'#bdbb8d',transparent:true,opacity,side:T.DoubleSide})))
- }
- world.add(rings)
  host.append(renderer.domElement)
- let active=false,visible=true,paused=false,reduced=false,mode='auto',handle=0,last=0,time=0
+ let active=false,visible=true,paused=false,reduced=false,handle=0,last=0,rotation=0
  function draw(){
   if(!active||!visible||document.hidden||!host.clientWidth)return
-  const phase=(time*.046)%1
-  u.uTone.value=mode==='heat'?2:mode==='scan'?1:mode==='auto'?(phase>.57?2:1):0
-  u.uSweep.value=mode==='auto'?1.67+Math.cos(phase*Math.PI*4)*1.29:1.85
-  u.uPlane.value=.25+Math.sin(time*.19)*.46
-  host.dataset.scan=u.uTone.value===2?'heat':u.uTone.value===1?'scan':'off'
+  u.uMeshPulse.value=meshPulse(rotation)
+  host.dataset.meshBlend=u.uMeshPulse.value.toFixed(4)
   renderer.render(world,camera)
   host.dataset.render='webgl'
   host.dataset.treeAngle=tree.rotation.y.toFixed(4)
@@ -172,7 +165,7 @@ export function mountHubTree(host){
   if(!shouldRotate(active,visible&&!document.hidden,paused,reduced))return
   if(last&&now-last<32){handle=requestAnimationFrame(tick);return}
   const dt=last?Math.min(.087,(now-last)/1000):0;last=now
-  time+=dt;tree.rotation.y+=dt*.20
+  rotation=(rotation+dt*.29)%(2*Math.PI);tree.rotation.y=rotation-.19
   draw();handle=requestAnimationFrame(tick)
  }
  function refresh(){
@@ -196,7 +189,6 @@ export function mountHubTree(host){
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();host.dataset.render='static';visible=false;refresh()})
  renderer.domElement.addEventListener('webglcontextrestored',()=>{visible=true;resize();refresh()})
  return {
-  state(on,hold,reduce){active=on;paused=hold;reduced=reduce;resize();refresh()},
-  tone(next){mode=next;draw()}
+  state(on,hold,reduce){active=on;paused=hold;reduced=reduce;resize();refresh()}
  }
 }
