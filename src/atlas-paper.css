@@ -1,0 +1,165 @@
+/* Limestone Atlas. UI roles are separate from geographic and analytical layers. */
+:root {
+  color-scheme: light;
+  --atlas-limestone: #f6f1e6;
+  --atlas-surface: #fffbf2;
+  --atlas-sand: #ede5d8;
+  --atlas-ink: #242229;
+  --atlas-quiet: #615960;
+  --atlas-divider: #cec2b6;
+  --atlas-outline: #8d7974;
+  --atlas-rose: #a4313e;
+  --atlas-rose-hover: #852733;
+  --atlas-rose-soft: #f3e2e1;
+  --atlas-on-rose: #fffaf1;
+  --atlas-graphic: #242229;
+  --atlas-instrument: #34313b;
+  --atlas-instrument-line: #766c79;
+  --atlas-water: #37677c;
+  --atlas-warm-light: #ffe1db;
+  --atlas-focus: #36667b;
+  --focus: var(--atlas-focus);
+  background: var(--atlas-limestone);
+}
+
+html:not([data-workspace=twin]) {
+  --paper: var(--atlas-limestone);
+  --white: var(--atlas-surface);
+  --ink: var(--atlas-ink);
+  --muted: var(--atlas-quiet);
+  --line: var(--atlas-divider);
+  --green: var(--atlas-rose);
+}
+html:not([data-workspace=twin]) body {background: var(--atlas-limestone)}
+html[data-workspace=twin] {
+  --atlas-slate: var(--atlas-graphic);
+  --atlas-edge: var(--atlas-instrument-line);
+  --atlas-paper: var(--atlas-limestone);
+  --paper: var(--atlas-limestone);
+  --ink: var(--atlas-ink);
+  --muted: var(--atlas-quiet);
+  --white: var(--atlas-surface);
+  --line: var(--atlas-divider);
+  --green: var(--atlas-rose);
+}
+html[data-workspace=twin] body {background: var(--atlas-limestone)}
+html:not([data-workspace=twin]) .header,
+html[data-workspace=twin] .header {
+  background: var(--atlas-graphic);
+  border-bottom: 3px solid var(--atlas-rose);
+}
+.header .brand, .header .location,
+html[data-workspace=twin] .header .brand-iq,
+html:not([data-workspace=twin]) .header .brand-iq {color: var(--atlas-surface)}
+.header .seal, html[data-workspace=twin] .seal {
+  background: var(--atlas-instrument); color: var(--atlas-warm-light);
+  border-color: var(--atlas-instrument-line);
+}
+html[data-workspace=twin] .header nav a,
+html:not([data-workspace=twin]) .header nav a {color: var(--atlas-surface)}
+html[data-workspace=twin] .header nav a:hover,
+html:not([data-workspace=twin]) .header nav a:hover {background: var(--atlas-instrument);color: var(--atlas-surface)}
+html[data-workspace=twin] .header nav a[aria-current=page],
+html:not([data-workspace=twin]) .header nav a[aria-current=page] {background:var(--atlas-limestone);color:var(--atlas-ink)}
+.header :focus-visible {outline-color:#f6baa9}
+html:not([data-workspace=twin]) .page-head h1,
+html:not([data-workspace=twin]) .overview-strip h2,
+html:not([data-workspace=twin]) .comparison h2,
+html:not([data-workspace=twin]) .evidence-body h2,
+html:not([data-workspace=twin]) .overview-strip strong,
+html[data-workspace=twin] .mission-head .workspace-title h1 {color:var(--atlas-ink)}
+html:not([data-workspace=twin]) .page-head h1 span,
+html:not([data-workspace=twin]) .kicker,
+html[data-workspace=twin] .mission-head h1 span,
+.start-grid svg {color:var(--atlas-rose)}
+.start-grid a:hover {border-color:var(--atlas-rose);background:var(--atlas-rose-soft)}
+footer, .workspace-status {color:var(--atlas-quiet);background:var(--atlas-limestone);border-color:var(--atlas-divider)}
+main a:not(.button,.planting-entry,.start-grid a) {color:var(--atlas-water)}
+html:not([data-workspace=twin]) .green,
+html[data-workspace=twin] #heat-run,
+html[data-workspace=twin] #decision-inspector .button.green,
+html[data-workspace=twin] .planting-entry {
+  background:var(--atlas-rose);color:var(--atlas-on-rose);border-color:var(--atlas-rose);
+}
+html:not([data-workspace=twin]) .green:hover,
+html[data-workspace=twin] #heat-run:hover:not(:disabled),
+html[data-workspace=twin] #decision-inspector .button.green:hover:not(:disabled),
+html[data-workspace=twin] .planting-entry:hover {background:var(--atlas-rose-hover);color:var(--atlas-on-rose)}
+html:not([data-workspace=twin]) .outline {color:var(--atlas-ink);border-color:var(--atlas-outline)}
+html:not([data-workspace=twin]) .outline:hover {background:var(--atlas-rose-soft)}
+html:not([data-workspace=twin]) input[type=date] {background:var(--atlas-surface);color:var(--atlas-ink);border-color:var(--atlas-outline)}
+html:not([data-workspace=twin]) th,
+html:not([data-workspace=twin]) .barbase {background:var(--atlas-sand)}
+html:not([data-workspace=twin]) .form small,
+html:not([data-workspace=twin]) .form output,
+html:not([data-workspace=twin]) .instrument-bounds {color:var(--atlas-quiet)}
+html:not([data-workspace=twin]) .evidence-strip > div {
+  background:var(--atlas-surface);color:var(--atlas-ink);border-color:var(--atlas-divider);
+  border-top:3px solid var(--atlas-water);
+}
+html:not([data-workspace=twin]) .evidence-strip > div:nth-child(2) {border-top-color:var(--atlas-outline)}
+html:not([data-workspace=twin]) .evidence-strip > div:nth-child(3) {border-top-color:var(--atlas-rose)}
+html:not([data-workspace=twin]) .evidence-strip p {color:var(--atlas-quiet)}
+html:not([data-workspace=twin]) .result-tag {background:var(--atlas-rose-soft);color:var(--atlas-rose-hover)}
+.mission-stage {border-color:var(--atlas-outline)}
+html[data-workspace=twin] .mission-stage .hud,
+html[data-workspace=twin] .studio-rail,
+html[data-workspace=twin] .mission-meta .switcher {color:var(--atlas-surface)}
+html[data-workspace=twin] .studio-rail button,
+html[data-workspace=twin] .mission-meta .switcher button:not([aria-pressed=true]),
+html[data-workspace=twin] .mission-stage .mapkey a {color:var(--atlas-surface)}
+html[data-workspace=twin] .mission-meta .switcher button[aria-pressed=true],
+html[data-workspace=twin] .mission-stage .camera button[aria-pressed=true],
+html[data-workspace=twin] .studio-rail button[aria-expanded=true] {background:var(--atlas-rose);color:var(--atlas-on-rose)}
+html[data-workspace=twin] .studio-rail button:hover:not([aria-expanded=true]),
+html[data-workspace=twin] .mission-meta .switcher button:hover:not([aria-pressed=true]) {background:var(--atlas-instrument)}
+html[data-workspace=twin] #decision-inspector {
+  --ink:var(--atlas-surface);--muted:#e3d6d4;--line:var(--atlas-instrument-line);
+  color-scheme:dark;color:var(--atlas-surface);
+}
+html[data-workspace=twin] #decision-inspector a {color:var(--atlas-warm-light)}
+html[data-workspace=twin] #decision-inspector .map-context b,
+html[data-workspace=twin] #decision-inspector .recommend-card small {color:var(--atlas-warm-light)}
+html[data-workspace=twin] #decision-inspector .env-drawer,
+html[data-workspace=twin] #decision-inspector select,
+html[data-workspace=twin] #decision-inspector input[type=number],
+html[data-workspace=twin] #decision-inspector .brief-evidence,
+html[data-workspace=twin] #decision-inspector .recommend-card,
+html[data-workspace=twin] #decision-inspector .task-picker button,
+html[data-workspace=twin] #decision-inspector .heat-results div,
+html[data-workspace=twin] #decision-inspector .loss-metrics div {
+  background:var(--atlas-instrument);color:var(--atlas-surface);border-color:var(--atlas-instrument-line);
+}
+html[data-workspace=twin] #decision-inspector .task-picker [aria-pressed=true] {
+  background:var(--atlas-rose);color:var(--atlas-on-rose);border-color:#e5a197;
+}
+#decision-inspector #brief-evidence-value {color:var(--atlas-surface)}
+#decision-inspector #brief-evidence-badge {color:var(--atlas-warm-light)}
+#decision-inspector :focus-visible, .studio-rail :focus-visible, .switcher :focus-visible, .mission-stage .hud :focus-visible {outline-color:#ffc6ba}
+html[data-workspace=twin] .studio-panel,
+html[data-workspace=twin] .studio-group label,
+html[data-workspace=twin] .studio-group button {
+  background:var(--atlas-surface);color:var(--atlas-ink);border-color:var(--atlas-outline);
+}
+html[data-workspace=twin] .studio-group button[aria-pressed=true],
+.atlas-layer-grid button[aria-pressed=true] {background:var(--atlas-rose);color:var(--atlas-on-rose);border-color:var(--atlas-rose)}
+html[data-workspace=twin] .atlas-tools {color:var(--atlas-ink)!important;background:var(--atlas-limestone)!important;border-color:var(--atlas-outline)!important;border-top-color:var(--atlas-rose)!important}
+.atlas-tools select, .atlas-tool-heading button, .atlas-layer-grid button {border-color:var(--atlas-outline);color:var(--atlas-ink);background:var(--atlas-surface)}
+.atlas-layer-grid button[aria-pressed=true] {background:var(--atlas-rose);color:var(--atlas-on-rose)}
+.atlas-tools label,.atlas-tools small,.atlas-location b {color:var(--atlas-quiet)}
+.instrument-range {--range-active:var(--atlas-rose);--range-rest:#aa9e96;--range-thumb:var(--atlas-surface)}
+.instrument-range:has(#water) {--range-active:var(--atlas-water)}
+.instrument-range:has(#hour),.instrument-range:has(#loss-percent) {--range-active:var(--atlas-rose)}
+.instrument-range input:focus-visible {outline-color:var(--atlas-focus)}
+#decision-inspector .instrument-range input:focus-visible {outline-color:#ffc6ba}
+html:not([data-workspace=twin]) .audit {background:var(--atlas-sand);color:var(--atlas-ink);border-color:var(--atlas-divider)}
+html:not([data-workspace=twin]) .audit-grid>div {border-color:var(--atlas-divider)}
+html:not([data-workspace=twin]) .audit-grid b {color:var(--atlas-rose-hover)}
+html:not([data-workspace=twin]) .audit .hint,
+html:not([data-workspace=twin]) .audit-grid span {color:var(--atlas-quiet)}
+html:not([data-workspace=twin]) .barbase .fill.baseline {background:var(--atlas-water)}
+html:not([data-workspace=twin]) .barbase .fill.optimized {background:var(--atlas-rose)}
+html:not([data-workspace=twin]) .barbase .fill.exact {background:var(--atlas-ink)}
+html:not([data-workspace=twin]) .export select {
+  background:var(--atlas-surface);color:var(--atlas-ink);border-color:var(--atlas-outline);
+}

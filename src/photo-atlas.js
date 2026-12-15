@@ -9,8 +9,8 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
  float relief=pow(max(l,.002),.53);
  float green=smoothstep(.015,.12,src.g-max(src.r,src.b));
  float warm=smoothstep(.025,.18,src.r-src.b)*(1.-green);
- vec3 shadow=vec3(.27,.31,.32), light=vec3(.91,.86,.70);
- vec3 foliage=vec3(.17,.37,.12), clay=vec3(.72,.39,.32);
+ vec3 shadow=vec3(.31,.30,.32), light=vec3(.96,.90,.80);
+ vec3 foliage=vec3(.25,.39,.18), clay=vec3(.73,.44,.43);
  if(u_atlasStyle>1.5&&u_atlasStyle<2.5){
   shadow=vec3(.28,.23,.23);light=vec3(.98,.84,.68);foliage=vec3(.25,.40,.16);clay=vec3(.79,.31,.24);
  }else if(u_atlasStyle>2.5){
@@ -42,8 +42,8 @@ export function installAtlas(C,viewer,container,origin,dataset){
   if(instances.length)layers.set(key,scene.groundPrimitives.add(new C.GroundPrimitive({geometryInstances:instances,appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true}),classificationType:C.ClassificationType.CESIUM_3D_TILE,show:flags[key],allowPicking:false})))
  }
  // Bounded, source-backed overlays only. Never recolor the analysis grid.
- polygonLayer('roads',dataset?.roads,'#74859a',.42)
- polygonLayer('canopy',dataset?.canopy,'#56804d',.38)
+ polygonLayer('roads',dataset?.roads,'#74818e',.36)
+ polygonLayer('canopy',dataset?.canopy,'#577449',.32)
  const trees=new C.CustomDataSource('Municipal tree inventory'),labels=new C.CustomDataSource('Atlas place labels')
  viewer.dataSources.add(trees);viewer.dataSources.add(labels)
  layers.set('trees',trees);layers.set('labels',labels)
@@ -51,7 +51,7 @@ export function installAtlas(C,viewer,container,origin,dataset){
   const e=trees.entities.add({id:'atlas-tree-'+t.id,name:t.name||'Municipal tree record',position:position(t.p),point:{pixelSize:7,color:color('#d1a171'),outlineColor:color('#25362b'),outlineWidth:1,heightReference:C.HeightReference.CLAMP_TO_3D_TILE,distanceDisplayCondition:new C.DistanceDisplayCondition(0,650)}})
   e.properties={atlasTree:true,treeName:t.name||'Tree record',species:t.species||'Species not recorded',recordId:String(t.id)}
  }
- labels.entities.add({position:C.Cartesian3.fromDegrees(...origin),label:{text:'ARGYLE SQUARE · CARLTON',font:'700 15px sans-serif',showBackground:true,backgroundColor:color('#252e3a',.9),fillColor:color('#fff9ea'),pixelOffset:new C.Cartesian2(0,-22),heightReference:C.HeightReference.CLAMP_TO_3D_TILE,distanceDisplayCondition:new C.DistanceDisplayCondition(100,3500)}})
+ labels.entities.add({position:C.Cartesian3.fromDegrees(...origin),label:{text:'ARGYLE SQUARE · CARLTON',font:'700 15px sans-serif',showBackground:true,backgroundColor:color('#242229',.9),fillColor:color('#fff9ea'),pixelOffset:new C.Cartesian2(0,-22),heightReference:C.HeightReference.CLAMP_TO_3D_TILE,distanceDisplayCondition:new C.DistanceDisplayCondition(100,3500)}})
  function sync(){for(const [key,layer] of layers)layer.show=Boolean(flags[key]&&!suspended);scene.requestRender()}
  sync()
  const handler=new C.ScreenSpaceEventHandler(scene.canvas)

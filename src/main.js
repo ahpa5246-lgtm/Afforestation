@@ -1,4 +1,5 @@
 import './style.css'
+import './atlas-paper.css'
 import {installRangeControls} from './range-controls.js'
 installRangeControls(document)
 import {setupReport} from './report.js'
