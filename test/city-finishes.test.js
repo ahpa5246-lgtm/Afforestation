@@ -34,7 +34,7 @@ test('municipal furniture keeps bounded local points and unique inventory IDs',(
  assert.equal(data.features.length,Object.values(data.counts).reduce((a,b)=>a+b))
  assert.ok(data.counts.seat>=35&&data.counts.bin>=25)
  for(const [id,type,x,z] of data.features){
-  assert.ok(type in data.counts&&Math.abs(x)<=168&&Math.abs(z)<=168)
+  assert.ok(type in data.counts&&Math.abs(x)<=data.half&&Math.abs(z)<=data.half)
   assert.ok(!ids.has(id));ids.add(id)
  }
 })

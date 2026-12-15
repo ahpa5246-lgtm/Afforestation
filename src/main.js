@@ -246,6 +246,7 @@ function showMode(){
  $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · municipal geometry':'Analysis grid · survey geometry'
  $('architecture-mode').setAttribute('aria-pressed',String(useCity))
  $('architecture-key').hidden=!useCity||!cityData
+ $('street-label-control').hidden=!useCity
  dragPreference.closest('label').hidden=!useCity
  $('scene-motion-label').hidden=!useCity
  $('scene-motion-note').hidden=!useCity

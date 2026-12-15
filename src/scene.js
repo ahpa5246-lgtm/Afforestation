@@ -1,3 +1,4 @@
+import {groundDetails} from './ground-details.js'
 import {visibleInventory} from './street-geometry.js'
 import {streetMarkings} from './street-markings.js'
 import {inventoryLoss,instanceVisibility} from './canopy-display.js'
@@ -48,6 +49,7 @@ function shape(rings){
 function polygon(rings,y){
  const g=new T.ShapeGeometry(shape(rings));g.rotateX(-Math.PI/2);g.translate(0,y,0);return g
 }
+const factsSentence=(street,ground)=>`${street.racks} mapped bike racks · ${ground.grates} grates with recorded dimensions · snapshot ${ground.source.retrieved}.`
 function layer(root,gs,m,shadows=false){
  if(!gs.length)return
  const g=mergeGeometries(gs,false)
@@ -67,7 +69,7 @@ export async function createScene(el,data,onStreet=()=>{}){
  })
  let camera=mapCamera
  world.fog=new T.Fog('#9db5bc',640,1470)
- const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true};const groupsByLayer={};let active=true
+ const state={buildings:true,trees:true,canopy:true,observed:true,proposal:true,labels:false};const groupsByLayer={};let active=true
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
  renderer.localClippingEnabled=true
  let daylight=null
@@ -91,7 +93,7 @@ export async function createScene(el,data,onStreet=()=>{}){
  const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
  let lossMask=null, hiddenInventory=new Set()
  const livingClock={time:{value:0},strength:{value:0}}
- let street,refinedForest,architectGrass,life,finishes
+ let street,groundDetail,refinedForest,architectGrass,life,finishes
  let windEnabled=false,lifeTime=0,motionFrames=0,renderedAt=0,lastTick=0,previousMode=''
 
  function installStreet(){
@@ -100,6 +102,10 @@ export async function createScene(el,data,onStreet=()=>{}){
   street=streetscape(finishes);street.group.visible=false;world.add(street.group)
   const details=streetMarkings(roadInventory);street.group.add(details.group);street.presentation=details.group
   el.dataset.streetMarkings=details.count;el.dataset.signalSites=details.sites
+  groundDetail=groundDetails(roadInventory);street.group.add(groundDetail.group)
+  el.dataset.grates=groundDetail.grates;el.dataset.streetLabels=groundDetail.streetLabels
+  const note=el.closest('.mission-stage')?.querySelector('#field-inventory-count')
+  if(note)note.textContent=factsSentence(street,groundDetail)
   refinedForest=detailedForest(registeredStreetTrees,mat=>withWind(mat,livingClock,'crown'))
   life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
   el.dataset.grassBlades=String(life.grass);el.dataset.scenicBirds=String(life.birds)
@@ -162,7 +168,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   installStreet();life.setBuildings(city.buildings);walkSpace=buildWalkSpace(city.buildings)
   if(!daylight)daylight=daylightProbe(renderer)
   const placements={};let detailSlots=0
-  const byTone=facadeFinishes.map(()=>[]), courses=byTone.map(()=>[]), gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[], roofMetal=[]
+  const byTone=facadeFinishes.map(()=>[]), courses=byTone.map(()=>[]), gables=byTone.map(()=>[]), roofSurfaces=byTone.map(()=>[]), roofCaps=byTone.map(()=>[]), edges=[], ridges=[], glazing=[[],[],[]], trim=[], sills=[], frontage=[], storefront=[], canvas=[[],[],[]], rails=[], deepFrames=[], cornice=[], kick=[], roofMetal=[], shopMedallions=[], rainPipes=[]
   const surface=(positions,walls=false)=>{
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -281,6 +287,12 @@ export async function createScene(el,data,onStreet=()=>{}){
      for(const [lo,hi,d] of facadeCourses(close,spec.surface,wallHeight,storey,opening))
       boxBand(courses[index],.05,len-.05,base+lo,base+hi,.016,d)
     }
+    if(close&&!tower&&b.y<.7&&wallHeight>4.8&&len>4.7&&j%2===1){
+     const mid=Math.min(1.08,len*.16)
+     boxBand(rainPipes,mid-.085,mid+.085,base+.12,base+wallHeight-.19,.007,.16)
+     for(let h=base+1.18;h<base+wallHeight-.25;h+=2.2)
+      boxBand(rainPipes,mid-.126,mid+.126,h,h+.055,.013,.178)
+    }
     if(market){
      const top=base+2.35, low=base+.23, start=.37,end=len-.37, pieces=Math.min(18,Math.max(4,Math.ceil(len/.65)))
      pane(frontage,start,end,low,top+.37,.09)
@@ -294,6 +306,12 @@ export async function createScene(el,data,onStreet=()=>{}){
       if(sculptEdge&&!tower)insert('heritage_pier',a-.16,low-.01,1.15,top-low+.26,1.4)
       pane(frontage,a+.07,a+.115,low+.05,top-.11,.13)
       pane(frontage,(a+b)/2-.025,(a+b)/2+.025,low+.07,top-.11,.13)
+      boxBand(frontage,a+.035,b-.02,top-.40,top-.33,.085,.15)
+      boxBand(shopMedallions,a+.045,b-.025,low+.04,low+.18,.085,.16)
+      if(entrance&&b-a>.75){
+       for(const [off,y] of [[.20,low+.7],[.21,low+.73]])
+        boxBand(shopMedallions,b-off-.035,b-off+.035,y,y+.082,.07,.176)
+      }
      }
      const d=Math.min(1.23, .55+len*.05)
      for(let i=0;i<pieces;i++){
@@ -374,6 +392,8 @@ export async function createScene(el,data,onStreet=()=>{}){
   add(cornice,solid('#ebcc9f',{side:T.DoubleSide}))
   add(kick,solid('#77736b',{...finishes.paving,side:T.DoubleSide}),false,true)
   add(frontage,solid('#443d35',{side:T.DoubleSide}))
+  add(shopMedallions,solid('#be9561',{side:T.DoubleSide,metalness:.25,roughness:.51}))
+  add(rainPipes,solid('#705956',{side:T.DoubleSide,roughness:.65}))
   add(storefront,detailGlass('#35484c'))
   add(rails,solid('#4c4740',{side:T.DoubleSide,metalness:.28,roughness:.54}))
   el.dataset.architecturalRelief=String((deepFrames.length+cornice.length+kick.length)/9)
@@ -390,7 +410,13 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.slopedRoofs=sloped
   syncLayers()
  }
+ function syncGroundLabels(){
+  if(!groundDetail)return
+  groundDetail.labels.visible=architecture&&state.labels&&!holographic&&!thermalGroup&&['orbit','top'].includes(el.dataset.camera)
+  el.dataset.streetNames=String(groundDetail.labels.visible)
+ }
  function syncLighting(){
+  syncGroundLabels()
   skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
   renderer.toneMappingExposure=architecture&&!holographic&&!thermalGroup?1.29:1.15
   el.dataset.cityFill=String(skyFill.intensity)
@@ -403,7 +429,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   sculptLayer.visible=architecture&&!holo
   world.environment=architecture&&!holo?daylight?.texture??null:null
   world.environmentIntensity=.47
-  if(street){street.group.visible=architecture;street.setSurvey(holo);street.presentation.visible=!holo}
+  if(street){street.group.visible=architecture;street.setSurvey(holo);street.presentation.visible=!holo;groundDetail.group.visible=!holo}
   el.dataset.roadSurvey=architecture&&street?(holo?'holographic':'mapped'):'off'
   if(refinedForest)refinedForest.visible=architecture&&state.trees
   forest.visible=!(architecture&&refinedForest)&&state.trees

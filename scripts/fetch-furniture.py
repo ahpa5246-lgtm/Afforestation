@@ -12,9 +12,9 @@ HOST = 'https://data.melbourne.vic.gov.au'
 API = f'{HOST}/api/explore/v2.1/catalog/datasets/{SLUG}'
 LICENSE = 'https://creativecommons.org/licenses/by/4.0/legalcode'
 LON, LAT = 144.965761, -37.803148
-DX, DZ, HALF = 111320*cos(radians(LAT)), 111000, 168
+DX, DZ, HALF = 111320*cos(radians(LAT)), 111000, 282.5
 KINDS = {'seat':'seat', 'litter bin':'bin', 'bollard':'bollard', 'bicycle rail':'rack',
-         'hoop':'rack', 'floral crate/planter box':'planter', 'picnic setting':'picnic',
+         'bicycle rails':'rack', 'hoop':'rack', 'floral crate/planter box':'planter', 'picnic setting':'picnic',
          'drinking fountain':'fountain'}
 
 def load(url):

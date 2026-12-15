@@ -147,7 +147,7 @@ function instances(root,geom,items,mat,shadow=false){
  return batch
 }
 function civicFurniture(root,parkPaths){
- const wood=[],metal=[],stone=[],posts=[],foliage=[],liners=[]
+ const wood=[],metal=[],stone=[],posts=[],foliage=[],liners=[],racks=[]
  const edges=paths.polygons.flatMap(([ring])=>ring.slice(1).map((end,i)=>[ring[i],end]))
  const nearEdge=(x,z)=>{
   let d=36,yaw=0
@@ -193,8 +193,8 @@ function civicFurniture(root,parkPaths){
    part(posts,0,0,.48,.105,.95,.105,'#879197')
    part(posts,0,-.07,.98,.186,.10,.17,'#a4adae')
   }else if(type==='rack'){
-   for(const a of [-.23,.23])part(posts,a,0,.325,.035,.65,.035,'#7d8889')
-   part(metal,0,0,.65,.55,.062,.064,'#7d8889')
+   part(racks,0,0,.015,1,1,1,'#91999d')
+   for(const a of [-.24,.24])part(metal,a,0,.02,.11,.036,.11,'#6b7276')
   }else if(type==='picnic'){
    part(wood,0,0,.72,1.45,.07,.69,'#977551')
    for(const b of [-.58,.58])part(wood,0,b,.47,1.45,.065,.25,'#977551')
@@ -202,6 +202,8 @@ function civicFurniture(root,parkPaths){
  })
  const matte=standard('#ffffff'),alloy=standard('#ffffff',{roughness:.46,metalness:.29})
  const tube=new T.CylinderGeometry(1,1,1,10)
+ const hoop=new T.CatmullRomCurve3([[-.24,0,0],[-.24,.36,0],[-.235,.54,0],[-.17,.64,0],[0,.67,0],[.17,.64,0],[.235,.54,0],[.24,.36,0],[.24,0,0]].map(p=>new T.Vector3(...p)))
+ if(racks.length)instances(root,new T.TubeGeometry(hoop,19,.025,7,false),racks,alloy,true)
  instances(root,box,wood,matte,true);instances(root,box,stone,matte,true);instances(root,box,liners,matte)
  instances(root,box,metal,alloy,true);instances(root,tube,posts,alloy,true);instances(root,leafSpray,foliage,matte,true)
  return furniture.features.length
@@ -246,10 +248,10 @@ export function streetscape(finishes){
  register(stitch(group,parkPaths,standard('#c4a880',{map:pave})),'park')
  if(plazaPath){
   const [a,b,c,d]=ringBounds(plazaPath[0]),x=(a+b)/2,z=(c+d)/2
-  register(stitch(group,[makePolygon(plazaPath,.392)],standard('#bd7359',{map:pave})),'plaza')
+  register(stitch(group,[makePolygon(plazaPath,.392)],standard('#c38b72',{...finishes.paving,roughness:.93})),'plaza')
   // Inlaid sundial is an interpretive recreation of the documented motif, not a survey.
   const r=Math.min(b-a,d-c)*.40
-  for(const [ri,ro] of [[r*.76,r*.79],[r*.96,r]]){
+  for(const [ri,ro] of [[r*.71,r*.73],[r*.76,r*.79],[r*.95,r],[r*.25,r*.265]]){
    const g=new T.RingGeometry(ri,ro,72);g.rotateX(-Math.PI/2);g.translate(x,.401,z);band.push(g)
   }
   for(let i=0;i<24;i++){
@@ -258,12 +260,12 @@ export function streetscape(finishes){
   }
 
  }
- stitch(group,band,standard('#dab286'))
+ stitch(group,band,standard('#6a5350'))
  instances(group,box,pieces,standard('#e2b28a'))
  const furnitureCount=civicFurniture(group,locatedPaths)
  let surveyed=false
  const details=group.children.filter(node=>!mapped.some(([surface])=>surface===node))
- return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath),furniture:furnitureCount,
+ return {group,polygons:paths.polygons.length,kerbs:roads.counts.kerb,plaza:Boolean(plazaPath),furniture:furnitureCount,racks:furniture.counts.rack??0,
   setSurvey(on){
    if(surveyed===on)return
    surveyed=on
