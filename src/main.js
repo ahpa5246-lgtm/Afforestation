@@ -1,4 +1,6 @@
 import './style.css'
+import {installRangeControls} from './range-controls.js'
+installRangeControls(document)
 import {setupReport} from './report.js'
 import {heatKey,shadeReport} from './report-data.js'
 import {studioControls} from './studio.js'
@@ -34,7 +36,18 @@ $('photo-scene').addEventListener('tourview',({detail})=>{
  cameraMode=detail
  for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id===detail))
 })
-$('cinema-grade').addEventListener('change',()=>photo?.setGrade($('cinema-grade').value))
+function setAtlasGrade(value){
+ $('cinema-grade').value=value;$('atlas-palette').value=value;photo?.setGrade(value)
+}
+$('cinema-grade').addEventListener('change',()=>setAtlasGrade($('cinema-grade').value))
+$('atlas-palette').addEventListener('change',()=>setAtlasGrade($('atlas-palette').value))
+const atlasFlags={roads:true,canopy:true,trees:false,labels:true}
+for(const b of document.querySelectorAll('[data-atlas-layer]')){
+ b.addEventListener('click',()=>{const k=b.dataset.atlasLayer;atlasFlags[k]=!atlasFlags[k];b.setAttribute('aria-pressed',String(atlasFlags[k]));photo?.setAtlasLayer(k,atlasFlags[k])})
+}
+$('atlas-collapse').addEventListener('click',()=>{const content=$('atlas-tool-content'),open=content.hidden;content.hidden=!open;$('atlas-collapse').setAttribute('aria-expanded',String(open));$('atlas-collapse').textContent=open?'−':'+'})
+$('photo-scene').addEventListener('atlaspick',e=>{$('atlas-coordinates').textContent=e.detail})
+$('photo-scene').addEventListener('atlasbearing',e=>{$('atlas-bearing').textContent=e.detail})
 $('photo-quality').value=matchMedia('(max-width: 700px)').matches?'balanced':'detail'
 $('photo-quality').addEventListener('change',()=>photo?.setQuality($('photo-quality').value))
 const localInputs=()=>({date:$('date').value,hour:+$('hour').value,budget:+$('budget').value,water:+$('water').value})
@@ -245,7 +258,7 @@ function showMode(){
  $('scene').hidden=usePhoto;$('photo-scene').hidden=!usePhoto
  $('visual-mode').setAttribute('aria-pressed',String(usePhoto));$('analysis-mode').setAttribute('aria-pressed',String(visualMode==='analysis'))
  $('analysis-layers').hidden=usePhoto||useCity;$('photo-quality-row').hidden=!usePhoto;$('visual-guide').hidden=!usePhoto;$('skyline').hidden=!usePhoto
- $('mapkey').hidden=!usePhoto;$('photo-tools').hidden=!usePhoto
+ $('mapkey').hidden=!usePhoto;$('photo-tools').hidden=!usePhoto;$('atlas-tools').hidden=!usePhoto
  $('street').hidden=$('lygon').hidden=!useCity
  if((!usePhoto&&cameraMode==='skyline')||(!useCity&&['street','lygon'].includes(cameraMode)))cameraMode='orbit'
  for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
@@ -255,8 +268,8 @@ function showMode(){
   if(!photoTask)photoTask=(async()=>{
    try{
     const {createPhotomesh}=await import('./photomesh.js')
-    photo=await createPhotomesh($('photo-scene'),dataset.origin,(status)=>{photoStatus=status;syncStatus()})
-    photo.setActive(page==='twin'&&visualMode==='photo');photo.setQuality($('photo-quality').value);photo.setGrade($('cinema-grade').value);photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
+    photo=await createPhotomesh($('photo-scene'),dataset.origin,(status)=>{photoStatus=status;syncStatus()},dataset)
+    photo.setActive(page==='twin'&&visualMode==='photo');photo.setQuality($('photo-quality').value);photo.setGrade($('cinema-grade').value);for(const [k,on] of Object.entries(atlasFlags))photo.setAtlasLayer(k,on);photo.view(cameraMode,true);for(const [k,on] of Object.entries(photoLayers))photo.setLayer(k,on);renderScene()
    }catch(e){console.error(e);photoStatus='unavailable';syncStatus()}
   })()
  }else{

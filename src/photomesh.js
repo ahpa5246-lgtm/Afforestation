@@ -1,4 +1,5 @@
 import {installCinema} from './cinema.js'
+import {installAtlas,atlasPalette,atlasShaderText} from './photo-atlas.js'
 // The City of Melbourne publishes these public, WGS84 2020 integrated mesh layers.
 const prefix='https://tiles.arcgis.com/tiles/KGdHCCUjGBpOPPac/arcgis/rest/services/'
 const layerUrl=s=>prefix+s+'_WGS84/SceneServer/layers/0'
@@ -46,7 +47,7 @@ async function primeEmptyIndex(layer){
  }
  await visit(root)
 }
-export async function createPhotomesh(container,origin,onStatus){
+export async function createPhotomesh(container,origin,onStatus,dataset){
  const C=await loadEngine()
  const viewer=new C.Viewer(container,{
   baseLayer:false,globe:false,sceneModePicker:false,baseLayerPicker:false,
@@ -58,14 +59,14 @@ export async function createPhotomesh(container,origin,onStatus){
  scene.backgroundColor=C.Color.fromCssColorString('#101b2c');if(scene.sun)scene.sun.show=false;if(scene.moon)scene.moon.show=false
  scene.fog.enabled=false
  scene.postProcessStages.fxaa.enabled=true
- const cinema=installCinema(C,scene);let grade='survey'
+ const cinema=installCinema(C,scene);let grade='atlas'
+ const atlas=installAtlas(C,viewer,container,origin,dataset)
  // Reflectance-independent presentation: texture already includes sunlight.
  // Do not darken it a second time with synthetic scene lighting.
  const captureShader=new C.CustomShader({
   lightingModel:C.LightingModel.UNLIT,
-  fragmentShaderText:`void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
-   material.diffuse = min(vec3(1.0), material.diffuse * 1.08);
-  }`
+  uniforms:{u_atlasStyle:{type:C.UniformType.FLOAT,value:1}},
+  fragmentShaderText:atlasShaderText
  })
  // The texture already contains captured illumination. Keep the viewport
  // legible at any viewer timezone; the simulation clock is independent.
@@ -91,6 +92,15 @@ export async function createPhotomesh(container,origin,onStatus){
  let tileCount=0, available=0, errors=0,lastStatus='';const drawn=new WeakSet();const tilesets=[];const flags={shade:false,wireframe:false,pins:true,crowns:false};let overlay,pendingPlan,pendingStudy,drawnPlan,drawnStudy
  
  function report(status){if(status!==lastStatus){lastStatus=status;onStatus(status,{tileCount,available,errors})}container.dataset.meshTiles=String(tileCount)}
+ function applyGrade(){
+  const style=flags.shade?0:atlasPalette(grade)
+  captureShader.setUniform('u_atlasStyle',style)
+  scene.backgroundColor=C.Color.fromCssColorString(style===1?'#d7d5c4':style===2?'#e0cdb7':style===3?'#c1c9c4':'#101b2c')
+  const film=cinema.apply(grade,flags.shade)
+  container.dataset.cinemaGrade=flags.shade?'survey':style||film?grade:'survey'
+  atlas.suspend(flags.shade)
+  scene.requestRender()
+ }
  let tourSerial=0,tourTimer
  function stopTour(){
   tourSerial++;clearTimeout(tourTimer);viewer.camera.cancelFlight()
@@ -185,13 +195,13 @@ export async function createPhotomesh(container,origin,onStatus){
  Promise.allSettled(done).then(()=>{if(!available)clearTimeout(deadline)})
  return {
   view(key,immediate){stopTour();setView(key,immediate)},setPlan,setQuality,playTour,stopTour,
-  setGrade(name){grade=name;container.dataset.cinemaGrade=cinema.apply(name,flags.shade)?name:'survey'},
+  setGrade(name){grade=name;applyGrade()},setAtlasLayer(k,on){atlas.setLayer(k,on)},
   setLayer(k,on){flags[k]=on
    if(k==='wireframe')for(const t of tilesets)t.debugWireframe=on
    if(k==='pins')for(const m of markers??[])m.e.show=on
    if(k==='crowns')for(const e of crowns??[])e.show=on
    if(k==='shade'){
-    container.dataset.cinemaGrade=cinema.apply(grade,on)?grade:'survey'
+    applyGrade()
     if(overlay)overlay.show=on
     if(on)drawShade()
    }
@@ -199,6 +209,6 @@ export async function createPhotomesh(container,origin,onStatus){
   },
   focus(index){const t=markers?.[index];if(!t)return;stopTour();viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(t.lon+.00042,t.lat-.00067,126),orientation:{heading:C.Math.toRadians(333),pitch:C.Math.toRadians(-39),roll:0},duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7})},
   setActive(on){if(!on)stopTour();viewer.useDefaultRenderLoop=on;if(on){viewer.resize();scene.requestRender()}},
-  destroy(){stopTour();clearTimeout(deadline);viewer.destroy();captureShader.destroy()},
+  destroy(){stopTour();clearTimeout(deadline);atlas.destroy();viewer.destroy();captureShader.destroy()},
  }
 }
