@@ -1,3 +1,4 @@
+import {cityPaint,paintVisible} from './city-paint.js'
 import {groundDetails} from './ground-details.js'
 import {visibleInventory} from './street-geometry.js'
 import {streetMarkings} from './street-markings.js'
@@ -91,6 +92,8 @@ export async function createScene(el,data,onStreet=()=>{}){
  const m=mesh(plaza,solid('#80a65c'));m.receiveShadow=true;world.add(m)
  const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
  const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
+ const paint=cityPaint()
+ let paintedMaterials=true
  let lossMask=null, hiddenInventory=new Set()
  const livingClock={time:{value:0},strength:{value:0}}
  let street,groundDetail,refinedForest,architectGrass,life,finishes
@@ -100,6 +103,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   if(street)return
   finishes=dioramaKit();el.dataset.dioramaSurfaces=String(Object.keys(finishes).length)
   street=streetscape(finishes);street.group.visible=false;world.add(street.group)
+  paint.apply(street.group,'street')
   const details=streetMarkings(roadInventory);street.group.add(details.group);street.presentation=details.group
   el.dataset.streetMarkings=details.count;el.dataset.signalSites=details.sites
   groundDetail=groundDetails(roadInventory);street.group.add(groundDetail.group)
@@ -112,6 +116,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
 
   refinedForest.visible=false;world.add(refinedForest)
+  paint.apply(refinedForest,'foliage')
   refinedForest.setHiddenInventory(hiddenInventory)
   architectGrass=grassGustMaterial(solid(architectureLawn,finishes.grass),livingClock)
   el.dataset.streetFootpaths=street.polygons
@@ -405,6 +410,7 @@ export async function createScene(el,data,onStreet=()=>{}){
    cityLayer.add(new T.LineSegments(g,new T.LineBasicMaterial({color,transparent:true,opacity})))
   }
   el.dataset.sculptedModules=String(placeSculptKit(sculptLayer,sculptKit,placements))
+  paint.apply(cityLayer,'city')
   el.dataset.sculptSource=sculptKit?'Blender glTF':'basic'
   el.dataset.architectureFeatures=city.buildings.length
   el.dataset.slopedRoofs=sloped
@@ -417,6 +423,8 @@ export async function createScene(el,data,onStreet=()=>{}){
  }
  function syncLighting(){
   syncGroundLabels()
+  paint.mix.value=paintVisible({enabled:paintedMaterials,architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})?1:0
+  el.dataset.cityPaint=paint.mix.value?'on':'off'
   skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
   renderer.toneMappingExposure=architecture&&!holographic&&!thermalGroup?1.29:1.15
   el.dataset.cityFill=String(skyFill.intensity)
@@ -746,5 +754,5 @@ export async function createScene(el,data,onStreet=()=>{}){
   camera.zoom=3.8;controls.target.set(x,3,z);camera.position.set(x+70,48,z+82)
   camera.updateProjectionMatrix();controls.update();last=null
  }
- return {update,view,focus,installArchitecture,setDragInverted(on){invertDrag=Boolean(on);el.dataset.dragForward=invertDrag?'up':'down'},setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}else stopWalk()},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
+ return {update,view,focus,installArchitecture,setPainted(on){paintedMaterials=on;syncLighting();last=null},setDragInverted(on){invertDrag=Boolean(on);el.dataset.dragForward=invertDrag?'up':'down'},setWind(on){windEnabled=on;last=null},setHolo(on){holographic=on;syncLayers();last=null},setArchitecture(on){architecture=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null},setActive(on){active=on;if(on){resize();last=null}else stopWalk()},setLayer(key,on){state[key]=on;if(groupsByLayer[key])groupsByLayer[key].visible=on;syncLayers();renderer.shadowMap.needsUpdate=true;last=null}}
 }

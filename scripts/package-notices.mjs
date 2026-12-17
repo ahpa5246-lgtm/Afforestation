@@ -13,6 +13,7 @@ const notices = {
  'RBush-LICENSE.txt': 'node_modules/rbush/LICENSE',
  'Quickselect-LICENSE.txt': 'node_modules/quickselect/LICENSE',
  'Tabler-LICENSE.txt': 'src/vendor/TABLER-LICENSE.txt',
+ 'Paint-LICENSE.txt': 'src/vendor/PAINT-LICENSE.txt',
 }
 await Promise.all(Object.entries(notices).map(([name, from]) =>
  copyFile(new URL(from, root), new URL(name, out))

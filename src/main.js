@@ -208,6 +208,7 @@ function switchPage(focus=false){
 }
 addEventListener('hashchange',()=>switchPage(true))
 document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();$('workspace').focus()})
+$('city-paint').addEventListener('change',()=>scene?.setPainted($('city-paint').checked))
 const calmPreference=matchMedia('(prefers-reduced-motion: reduce)')
 let customMotion=false
 const dragPreference=$('invert-walk-drag')
@@ -232,6 +233,7 @@ async function startScene(){
     for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id==='street'))
    })
    for(const toggle of document.querySelectorAll('[data-layer]'))scene.setLayer(toggle.dataset.layer,toggle.checked)
+   scene.setPainted($('city-paint').checked)
    scene.setWind($('scene-motion').checked)
    scene.setDragInverted(dragPreference.checked)
    scene.setHolo($('dock-holo').getAttribute('aria-pressed')==='true')
@@ -249,6 +251,7 @@ function showMode(){
  $('street-label-control').hidden=!useCity
  dragPreference.closest('label').hidden=!useCity
  $('scene-motion-label').hidden=!useCity
+ $('city-paint-label').hidden=!useCity
  $('scene-motion-note').hidden=!useCity
  $('mesh-state').hidden=!usePhoto
  if(useCity&&!cityTask)cityTask=(async()=>{
