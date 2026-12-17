@@ -431,6 +431,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   }
   el.dataset.brushCrowns=brushCrowns?'on':'off'
   el.dataset.brushCrownBatches=String(refinedForest?.paintedCrownBatches??0)
+  el.dataset.planeSpecimen=refinedForest?.specimen?.visible?refinedForest.specimen.userData.id:''
   el.dataset.cityPaint=paint.mix.value?'on':'off'
   skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
   // Warm pigment in direct light; a cool bounce keeps shaded crowns legible.
@@ -548,6 +549,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   controls.minDistance=2;controls.maxDistance=600
  }
  function view(name){
+  if(el.dataset.treeStudy){delete el.dataset.treeStudy;refinedForest?.setSpecimenFoliage(true);renderer.shadowMap.needsUpdate=true}
   stopWalk()
   const low=architecture&&['street','lygon'].includes(name)
   chooseCamera(low?streetCamera:mapCamera)
@@ -739,6 +741,20 @@ export async function createScene(el,data,onStreet=()=>{}){
   if(camera!==streetCamera){view('street');onStreet()}
   camera.getWorldDirection(feet);slide(...walkingDelta(dir[0]*1.15,dir[1]*1.15,[feet.x,feet.z]))
  })
+ if(new URLSearchParams(location.search).get('tree-study')==='1'){
+  el.addEventListener('plane-study',({detail})=>{
+   const p=refinedForest?.specimen?.position
+   const shot=({front:[-3,11.1],side:[-10.7,-2.1],back:[3.8,-11.1]})[detail?.angle]
+   if(!architecture||!p||!shot)return
+   view('street')
+   refinedForest.setSpecimenFoliage(detail.foliage!==false)
+   camera.position.set(p.x+shot[0],3.1,p.z+shot[1])
+   controls.target.set(p.x,4.1,p.z)
+   controls.update()
+   el.dataset.treeStudy=detail.angle+(detail.foliage===false?'-branches':'-foliage')
+   renderer.shadowMap.needsUpdate=true;last=null
+  })
+ }
   new ResizeObserver(resize).observe(el);view('orbit');resize()
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  renderer.setAnimationLoop(time=>{

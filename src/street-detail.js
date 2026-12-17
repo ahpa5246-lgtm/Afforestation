@@ -1,3 +1,4 @@
+import {createPlaneSpecimen,isPlaneSpecimen} from './lygon-plane.js'
 import {createBrushCrown,finishBrushCrown} from './brush-crown.js'
 import {instanceVisibility} from './canopy-display.js'
 import {architectureCrowns} from './city-finishes-spec.js'
@@ -360,7 +361,23 @@ export function detailedForest(trees,animate=m=>m){
   render(brushForms[i],deposits,dryPaint,true,painted)
  }
  group.paintedCrownBatches=painted.children.length
- group.setPainted=on=>{painted.visible=on;original.visible=!on}
- group.setHiddenInventory=hidden=>filters.forEach(f=>f(hidden))
+ const record=trees.find(isPlaneSpecimen)
+ const specimen=record?createPlaneSpecimen(T,record):null
+ if(specimen)group.add(specimen)
+ let usePaint=false,hiddenTrees=new Set(), specimenFoliage=true
+ const sync=()=>{
+  painted.visible=usePaint;original.visible=!usePaint
+  const suppress=usePaint&&record&&!hiddenTrees.has(record.id)?new Set([...hiddenTrees,record.id]):hiddenTrees
+  filters.forEach(f=>f(suppress))
+  if(specimen){
+   specimen.visible=usePaint&&!hiddenTrees.has(record.id)
+   specimen.showFoliage(specimenFoliage)
+  }
+ }
+ group.setPainted=on=>{usePaint=on;sync()}
+ group.setHiddenInventory=hidden=>{hiddenTrees=hidden;sync()}
+ group.setSpecimenFoliage=on=>{specimenFoliage=on;sync()}
+ group.specimen=specimen
+ sync()
  return group
 }

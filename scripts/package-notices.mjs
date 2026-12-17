@@ -14,6 +14,7 @@ const notices = {
  'Quickselect-LICENSE.txt': 'node_modules/quickselect/LICENSE',
  'Tabler-LICENSE.txt': 'src/vendor/TABLER-LICENSE.txt',
  'Paint-LICENSE.txt': 'src/vendor/PAINT-LICENSE.txt',
+ 'EZ-TREE-LICENSE.txt': 'src/vendor/EZ-TREE-LICENSE.txt',
 }
 await Promise.all(Object.entries(notices).map(([name, from]) =>
  copyFile(new URL(from, root), new URL(name, out))
