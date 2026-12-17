@@ -1,8 +1,10 @@
-# Competition walkthrough
+# GenHacks walkthrough · under 3 minutes
 
-- **0:00–0:19:** Open City model → Street, then pull back to Park. Identify Argyle Square and distinguish the measured building envelope from the illustrated façades.
-- **0:19–0:47:** In Scenario Engine show the default run (January 21, 14:30 fixed AEST, AUD 8,000, 900 L/week). Compare uniform 456 m² with quick 572 m². Click Prove best layout and show 596 m² as the optimum over the fixed candidate grid and constraints.
-- **0:47–1:24:** Open Shade analysis, choose Verified solver plan, toggle modeled baseline and new shade, then click a candidate to move the camera.
-- **1:24–1:47:** Export the verified plan to GeoJSON. Set budget to zero; the stale proof and export disable. Apply the change and show the empty planting plan.
-- **1:47–2:12:** Show Sources and Evidence. Separate official data, assumptions, and simulation from field validation. Credit the data and dependencies; do not claim cooling or planting approval.
-- Leave the remaining time for transitions and credits. Confirm the current project/submission status with the owner and review the [official requirements](https://genhacks-open.devpost.com/) before submitting anything.
+Open the [public scenario workbench](https://verdantiq-carlton-review.onrender.com/#plans) before recording. The free host may need time to wake. No account is needed.
+
+1. **0:00–0:20 · Frame the decision.** Show Argyle Square in [the Carlton model](https://verdantiq-carlton-review.onrender.com/#twin). Where can we add shade without overspending or using more water than we have?
+2. **0:20–1:10 · Compare under the same limits.** Use **2026-01-21, 14:30 fixed AEST**, **AUD 8,000**, **900 L/week**. Uniform: **8 trees, 460 m²** of added modeled shade. Shade-aware: **7 trees, 500 m²**, AUD 5,950 and 860 L/week. The latter can choose different crown sizes; the medium-only comparison is **460 m² vs 460 m²**. HiGHS confirms 500 m² as the optimum within this model and candidate set, not on the real site.
+3. **1:10–1:55 · Keep the budget, lower water to 350 L/week.** Select **Run comparison**. The shade-aware plan uses **3 trees, 335 L/week, AUD 2,330, and 208 m²** of added modeled shade. On the map, compare the layouts or click a candidate and export the GeoJSON. Zero irrigation returns no new trees.
+4. **1:55–2:30 · Show the evidence and limits.** The city uses Melbourne municipal data and separately shows modeled results. Shade area is not air cooling, improved air quality or planting permission. Cost and water are scenario assumptions; weather and canopy growth are not forecast by this comparison.
+
+[Competition submission requirements](https://genhacks-open.devpost.com/) · [Model and data sources](METHODS.md) · [Validation and scope](VALIDATION.md)

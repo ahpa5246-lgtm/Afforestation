@@ -1,6 +1,10 @@
 # VerdantIQ — Melbourne Operations
 **Where should shade grow?** A 3D urban forestry field lab for Argyle Square in Carlton, Melbourne.
 
+**[Try the live workbench](https://verdantiq-carlton-review.onrender.com/#plans)** · [Explore Carlton in 3D](https://verdantiq-carlton-review.onrender.com/#twin) · [GenHacks demo guide](docs/DEMO.md) · [Validation](docs/VALIDATION.md)
+
+No account needed. The free host may take a moment to wake.
+
 VerdantIQ explores one question: with the same planting and irrigation caps, can choosing trees by their added shade beat spacing them uniformly? Explore the district, change the daylight and resource assumptions, and export a georeferenced proposal. No API keys are needed.
 
 | Default study · 21 Jan 2026 · 14:30 AEST | Added modeled shade | Trees | Est. cost | Assumed water |
@@ -8,6 +12,8 @@ VerdantIQ explores one question: with the same planting and irrigation caps, can
 | Existing city | 0 m² added | 0 | A$0 | 0 L/wk |
 | Uniform placement | 460 m² | 8 | A$6,000 | 880 L/wk |
 | Greedy shade plan | 500 m² | 7 | A$5,950 | 860 L/wk |
+
+With the budget unchanged and irrigation reduced to **350 L/week**, the shade-aware plan recommends **3 trees**, uses **335 L/week**, and adds **208 m²** of modeled shade. At 900 L/week, both methods add **460 m²** when restricted to medium crowns; the mixed-profile result does not isolate the effect of placement.
 
 These are **scenario results**, not field measurements, cooling forecasts, or procurement quotes. The area comes from a 2 m sampling grid. The heuristic is not a proof of global optimality. See [Methods, assumptions, and data provenance](docs/METHODS.md).
 
@@ -21,7 +27,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. To build for any static host, run `npm run build` and serve `dist/`; no backend is required. The pinned municipal snapshot is unpacked automatically.
+Open the URL printed by Vite. To run the 3D and shade workbench on a static host, run `npm run build` and serve `dist/`. Thermal planning and observations need the Python service described in [Hosted review](docs/HOSTED_REVIEW.md). The pinned municipal snapshot is unpacked automatically.
 
 ## Explore
 

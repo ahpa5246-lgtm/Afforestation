@@ -1,6 +1,6 @@
 # Validation: what VerdantIQ can and cannot prove
 
-**This release has computational evidence. It does not have field measurements, approved planting locations, or a verified watering prescription.** The 572 m² example is modeled incremental shade at one instant on one admissible-cell mask. It is not a temperature effect, a realized gain, or a guaranteed park-wide result.
+**This release has computational evidence. It does not have field measurements, approved planting locations, or a verified watering prescription.** The current 500 m² result is modeled incremental shade at one instant on the hardscape-screened candidate mask. It is not a temperature effect, a realized gain, or a guaranteed park-wide result.
 
 ## Reproduce the checks
 
@@ -27,9 +27,11 @@ The first command set uses the committed gzip and the browser's actual model wit
 | Solar angles are in the right frame | 40 timestamps across five dates in Carlton compared with geometric NREL SPA outputs, with wrapped azimuth distance. Largest deltas: 0.218° elevation and 0.291° azimuth | Solar geometry agreement over sampled cases, not actual shade under real clouds |
 | Rasterisation of one building is correct | Analytic 45° example, 10 m prism, 1,890 grid centres off polygon/shadow boundaries | One controlled case on level ground, not general urban geometry or tree translucency |
 | Selected plantings meet the modeled constraints | Recompute new coverage without overlap; independently audit all 81 options and recheck cost, water, spacing and mask | Optimizer obeys the declared constraints, not actual landscape feasibility |
-| Chosen layout is competitive for one modeled case | Full binary optimization on the committed options returns 596 m² at 0% solver gap, versus 572 m² heuristic; 4,096 combinations also enumerated separately on a six-site subset | 596 m² is optimal only over those candidates, options, inputs, grid and objective |
+| Archived run before the hardscape screen | Full binary optimization on the committed options returns 596 m² at 0% solver gap, versus 572 m² heuristic; 4,096 combinations also enumerated separately on a six-site subset | 596 m² is optimal only over those candidates, options, inputs, grid and objective |
 
-**Fair baseline:** within the same Medium profile, farthest-first spacing yielded 456 m² and greedy placement yielded 544 m². The 572 m² mixed-profile result changes both positions and profiles. Do not attribute its entire difference to placement alone.
+**Current fair baseline:** at AUD 8,000 and 900 L/week, both placement methods yield 460 m² with the medium crown profile. The mixed-profile plan and exact solver both yield 500 m². The archived pre-screen run below used a different candidate mask.
+
+**Archived baseline:** within the same Medium profile, farthest-first spacing yielded 456 m² and greedy placement yielded 544 m². The 572 m² mixed-profile result changes both positions and profiles. Do not attribute its entire difference to placement alone.
 
 ## How to verify it on the ground in Melbourne
 

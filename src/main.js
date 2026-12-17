@@ -11,7 +11,7 @@ import {studioControls} from './studio.js'
 import {heatSketch} from './heat-sketch.js'
 import {environmentalControls} from './environment.js'
 import {assertSnapshot} from './snapshot.js'
-import {buildStudy, makeOptions, plan, sunAt} from './model.js'
+import {buildStudy, makeOptions, compareShadePlans, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:0,cost:0,water:0}
 const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',currencyDisplay:'code',maximumFractionDigits:0})
@@ -366,7 +366,7 @@ function decisionSummary(){
 }
 function display(){
  decisionSummary()
- const {study,plans}=current, peak=Math.max(1,...Object.values(plans).map(p=>p.area))
+ const {study,plans,sameProfile}=current, peak=Math.max(1,...Object.values(plans).map(p=>p.area))
  $('bars').replaceChildren();$('strategy-table').replaceChildren()
  $('trace-sun').textContent=study.noSun?'No daylight for this time':current.clock+' AEST · '+fmt(study.points.length)+' eligible sample cells'
  $('trace-plan').textContent=study.noSun?'No daylight case':fmt(plans.baseline.area)+' vs '+fmt(plans.optimized.area)+' m² · estimated new shade'
@@ -379,6 +379,9 @@ function display(){
  }
  $('scenario-tag').textContent=study.noSun?'No daylight':current.clock+' AEST'
  $('export').disabled=runDirty||study.noSun
+ const profileNote=$('same-profile-note')
+ profileNote.hidden=study.noSun||runDirty||!plans.baseline.picks.length
+ if(!profileNote.hidden) profileNote.textContent='With medium crowns only: '+fmt(plans.baseline.area)+' m² uniform vs '+fmt(sameProfile.area)+' m² shade-aware. The main comparison also allows different crown sizes.'
  $('summary').textContent=study.noSun?'The sun is below the horizon. Choose a daylight hour.':study.candidates.length+' modeled candidate sites. Shade is not a temperature or cooling prediction.'
  renderScene()
 }
@@ -387,7 +390,8 @@ function run(){
  const params=localInputs();if(!params.date||!$('date').validity.valid)return
  const sun=sunAt(dataset.origin,params.date,params.hour),study=buildStudy(dataset,sun),opts=makeOptions(study,sun)
  stopProof();runDirty=false
- current={study,sun,params,options:opts,clock:$('otime').value,plans:{existing:empty,baseline:plan(opts,{...params,mode:'baseline'}),optimized:plan(opts,params)}}
+ const {baseline,optimized,sameProfile}=compareShadePlans(opts,params)
+ current={study,sun,params,options:opts,sameProfile,clock:$('otime').value,plans:{existing:empty,baseline,optimized}}
  proofControls();$('proof-status').textContent='Use open-source HiGHS to check whether the quick plan is optimal for this model.'
  display()
 }
@@ -401,6 +405,7 @@ function run(){
  proofControls()
  if(hadProof)display();else requestRender()
  $('export').disabled=true
+ $('same-profile-note').hidden=true
  $('summary').textContent='Inputs changed. Showing the last applied scenario. Run comparison to update the results.'
  $('proof-status').textContent='Run comparison before proving or exporting the updated layout.'
 }))

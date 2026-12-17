@@ -6,7 +6,7 @@
 
 The LP encoding selects one binary variable for each site/profile, rejects spacing conflicts and enforces AUD and weekly water constraints. An additional binary variable controls each unique coverage-membership group; its objective weight is the number of eligible unshaded grid cells it represents. Overlap counts once. The app reports proof only when HiGHS returns Optimal with zero configured absolute and relative MIP gaps, the objective matches the independently recomputed union, and the candidate picks still meet both caps and separation. This is an optimization proof to the solver's numerical tolerances, **not** a claim of field performance. Timeouts and unverifiable output retain the quick solution. Any input edit must be rerun before proof; running a new scenario invalidates and removes the previous verified option.
 
-Default case, Jan 21 at 14:30 AEST, AUD 8,000 and 900 L/week: uniform 456 m², quick plan 572 m², verified modeled optimum 596 m². The objective maximizes new shade, not minimum spending among equally good plans. Available actions: compare, inspect in 3D, and export the verified placements with model scope attached.
+Default case, Jan 21 at 14:30 AEST, AUD 8,000 and 900 L/week: uniform 460 m², quick plan 500 m², verified modeled optimum 500 m². The objective maximizes new shade, not minimum spending among equally good plans. Available actions: compare, inspect in 3D, and export the verified placements with model scope attached.
 
 ## Published data and other components
 

@@ -109,3 +109,14 @@ export function plan(options,{budget,water,mode='optimized',weights=null,uniform
  }
  return {picks,covered,cost,water:demand,area:covered.size*cell*cell}
 }
+
+// Compare the strategies under identical resource caps; keep a same-profile
+// comparator so changes in tree size are not mistaken for placement gains.
+export function compareShadePlans(options,{budget,water}){
+ const caps={budget,water}
+ return {
+  baseline:plan(options,{...caps,mode:'baseline'}),
+  optimized:plan(options,caps),
+  sameProfile:plan(options.filter(o=>o.k===1),caps)
+ }
+}
