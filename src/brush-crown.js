@@ -1,3 +1,4 @@
+import {softenContour} from './painterly-contour.js'
 import {BufferGeometry,Float32BufferAttribute,IcosahedronGeometry,Vector3,Color} from 'three'
 import {sampleBrushSurface} from './vendor/brush-surface.js'
 
@@ -6,7 +7,7 @@ const clamp=(x,min,max)=>Math.min(max,Math.max(min,x))
 const grain=(x,y,z,seed)=>Math.sin(4.5*x+3.7*z+seed*.11)*Math.cos(4.0*y-3.8*z+seed*.07)
 const sweep=new Vector3(.88,.37,.29).normalize()
 const lit=new Vector3(-.68,.69,.23).normalize()
-const rim=[[-.92,-.15],[-.68,-.50],[.43,-.48],[.96,-.22],[.78,.10],[.89,.36],[.28,.56],[-.76,.44]]
+const rim=softenContour([[-.92,-.15],[-.68,-.50],[.43,-.48],[.96,-.22],[.78,.10],[.89,.36],[.28,.56],[-.76,.44]],.24)
 
 export function createBrushCrown(seed=74,budget=54){
  const shell=new IcosahedronGeometry(1,3)
@@ -16,27 +17,33 @@ export function createBrushCrown(seed=74,budget=54){
   const k=.89+grain(x,y,z,seed)*.14+.055*Math.cos(x*9+z*5-y*7)
   shellP.setXYZ(i,x*k,y*k*(y<0?.81:1),z*k)
  }
- shell.computeVertexNormals()
+ // Underpainting normals are continuous across duplicated triangle vertices.
+ // The varying leaf surfaces carry the sharper, directional brushwork.
+ const ns=shell.getAttribute('normal'),radial=new Vector3()
+ for(let i=0;i<shellP.count;i++){
+  radial.fromBufferAttribute(shellP,i)
+  radial.y*=radial.y<0?1.24:1
+  radial.normalize();ns.setXYZ(i,radial.x,radial.y,radial.z)
+ }
  const points=sampleBrushSurface(shell,seed,.51,budget)
  const positions=[],normals=[],pigment=[],strokes=[]
  const direct=(n,other=0)=>clamp(n.dot(lit)*.65+.39+other,0,1)
- const shade=new Color(),face=new Vector3(),edge=new Vector3()
- const A=new Vector3(),B=new Vector3(),C=new Vector3()
- const tint=(tone)=>ink[clamp(Math.floor(tone*ink.length),0,ink.length-1)]
- function emit(a,b,c,base,pale,faceNormal=null,brush=null){
-  if(!faceNormal)face.subVectors(b,a).cross(edge.subVectors(c,a)).normalize()
-  const n=faceNormal||face
-  for(const [index,[point,weight]] of [[a,0],[b,pale],[c,.38*pale]].entries()){
-   positions.push(point.x,point.y,point.z)
-   normals.push(n.x,n.y,n.z)
-   strokes.push(...(brush?.[index]??[0,0,0]))
-   shade.copy(base).multiplyScalar(1+weight);pigment.push(shade.r,shade.g,shade.b)
-  }
+ const shade=new Color(),n=new Vector3()
+ const A=new Vector3()
+ const tint=(tone)=>{
+  const t=clamp(tone,0,1)*(ink.length-1),i=Math.floor(t)
+  return shade.copy(ink[i]).lerp(ink[Math.min(ink.length-1,i+1)],t-i)
  }
- for(let i=0;i<shellP.count;i+=3){
-  A.fromBufferAttribute(shellP,i);B.fromBufferAttribute(shellP,i+1);C.fromBufferAttribute(shellP,i+2)
-  face.subVectors(B,A).cross(edge.subVectors(C,A)).normalize()
-  emit(A,B,C,tint(direct(face,-.19)),.03,face)
+ function vertex(point,normal,tone,brush){
+  positions.push(point.x,point.y,point.z)
+  normals.push(normal.x,normal.y,normal.z)
+  strokes.push(...brush)
+  const c=tint(tone);pigment.push(c.r,c.g,c.b)
+ }
+ for(let i=0;i<shellP.count;i++){
+  A.fromBufferAttribute(shellP,i);n.fromBufferAttribute(ns,i)
+  const wash=grain(A.x,A.y,A.z,seed)*.10
+  vertex(A,n,direct(n,wash-.11),[0,0,0])
  }
  const center=new Vector3(),N=new Vector3(),T=new Vector3(),V=new Vector3()
  for(let j=0;j<points.count;j++){
@@ -48,22 +55,19 @@ export function createBrushCrown(seed=74,budget=54){
   V.copy(N).cross(T)
   const l=p*(.45+.18*r),w=p*(.22+.16*r)
   const polygon=rim.map(([x,y],i)=>center.clone()
-   .addScaledVector(T,x*l*(.88+.23*Math.sin(seed+r*30+i*5)))
-   .addScaledVector(V,y*w*(.84+.24*Math.cos(j+i*13)))
-   .addScaledVector(N,.035+(i%3)*.018+(x+y)*.018))
-  const ridge=center.clone().addScaledVector(T,-l*.26).addScaledVector(V,w*.09).addScaledVector(N,.101+.075*r)
-  const tone=direct(N,(r-.5)*.45)
-  for(let i=0;i<polygon.length;i++){
-   const base=tint(tone+((i===1||i===2||i===3)?.17:-.046))
-   emit(ridge,polygon[i],polygon[(i+1)%polygon.length],base,.12,N,
-    [[-.26,.09,1+r],[...rim[i],1+r],[...rim[(i+1)%rim.length],1+r]])
+   .addScaledVector(T,x*l*(.95+.09*Math.sin(seed+r*30+x*5+y)))
+   .addScaledVector(V,y*w*(.94+.10*Math.cos(j+x*3-y*4)))
+   .addScaledVector(N,.034+(x+y)*.018))
+  const ridge=center.clone().addScaledVector(T,-l*.18).addScaledVector(V,w*.06).addScaledVector(N,.072+.050*r)
+  const tone=direct(N,(r-.5)*.59)
+  const dab=(i)=>{
+   const [u,v]=rim[i]
+   n.copy(N).addScaledVector(T,u*.16).addScaledVector(V,v*.21).normalize()
+   vertex(polygon[i],n,tone+u*.068-v*.15-.032,[u,v,1+r])
   }
-  // A short impasto seam on the lit edge. It is a solid strip, not a billboard.
-  if(tone>.63){
-   const a=ridge.clone().addScaledVector(N,.009)
-   const b=polygon[1].clone().lerp(ridge,.20).addScaledVector(N,.009)
-   const c=polygon[2].clone().lerp(ridge,.37).addScaledVector(N,.009)
-   emit(a,b,c,tint(tone+.14),.16,N)
+  for(let i=0;i<polygon.length;i++){
+   vertex(ridge,N,tone+.093,[-.18,.06,1+r])
+   dab(i);dab((i+1)%polygon.length)
   }
  }
  shell.dispose()

@@ -1,3 +1,4 @@
+import {softenContour} from './painterly-contour.js'
 import {BufferGeometry,Float32BufferAttribute,Color,Vector3,Quaternion} from 'three'
 import {Tree} from './vendor/ez-tree.js'
 import {finishBrushCrown} from './brush-crown.js'
@@ -12,8 +13,8 @@ const mix=(a,b,t)=>a+(b-a)*t
 const noise=i=>{const v=Math.sin(17.81+i*91.183)*43758.5453;return v-Math.floor(v)}
 // Palmately lobed leaf, with gaps between the major lobes. Each outline
 // projects from an existing terminal twig, not from a volume around the tree.
-const rim=[[0,0],[-.27,.12],[-.55,.31],[-.37,.34],[-.63,.69],[-.27,.57],[-.23,.76],
- [0,1], [.13,.77],[.22,.55],[.61,.71],[.38,.35],[.55,.29],[.24,.13]]
+const rim=softenContour([[0,0],[-.27,.12],[-.55,.31],[-.37,.34],[-.63,.69],[-.27,.57],[-.23,.76],
+ [0,1], [.13,.77],[.22,.55],[.61,.71],[.38,.35],[.55,.29],[.24,.13]],.20)
 
 export function buildPlaneGeometry(seed=19178){
  const model=new Tree(),o=model.options
@@ -46,7 +47,7 @@ export function buildPlaneGeometry(seed=19178){
  wood.setAttribute('color',new Float32BufferAttribute(bark,3))
  wood.computeBoundingBox()
  const positions=[],normals=[],colors=[],brush=[]
- const q=new Quaternion(),stem=new Vector3(),norm=new Vector3(),sub=new Vector3()
+ const q=new Quaternion(),stem=new Vector3(),norm=new Vector3(),tone=new Color()
  for(let i=0;i<model.skeleton.leaves.length;i++){
   const twig=model.skeleton.leaves[i]
   q.setFromEuler(twig.orientation)
@@ -60,18 +61,20 @@ export function buildPlaneGeometry(seed=19178){
   }
   const mid=at(.012,.40,.15)
   const edge=rim.map(([x,y],j)=>at(x,y,.085*Math.sin(j*2.1)*y))
-  const face=point(q,0,0,1)
-  const exposure=.47*Math.abs(face.dot(inkLight))+.34*Math.max(0,stem.y/9)+.20*random
+  const face=point(q,0,0,1).normalize()
+  const exposure=.40*Math.abs(face.dot(inkLight))+.29*Math.max(0,stem.y/9)+.23*random
+  const leave=(p,u,v)=>{
+   const f=Math.max(0,Math.min(5,(exposure+u*.072+v*.089)*5))
+   const k=Math.floor(f)
+   tone.copy(pigment[k]).lerp(pigment[Math.min(5,k+1)],f-k)
+   norm.copy(point(q,-u*.19,-(v-.38)*.15,-1)).normalize()
+   positions.push(p.x,p.y,p.z);normals.push(norm.x,norm.y,norm.z)
+   colors.push(tone.r,tone.g,tone.b)
+   brush.push(u,v,1+random)
+  }
   for(let j=0;j<rim.length;j++){
    const k=(j+1)%rim.length
-   norm.subVectors(edge[j],mid).cross(sub.subVectors(edge[k],mid)).normalize()
-   const tone=Math.min(5,Math.max(0,Math.floor(6*exposure+(j<7?.38:-.07))))
-   const color=pigment[tone]
-   for(const [p,[u,v]] of [[mid,[0,.4]],[edge[j],rim[j]],[edge[k],rim[k]]]){
-    positions.push(p.x,p.y,p.z);normals.push(norm.x,norm.y,norm.z)
-    colors.push(color.r,color.g,color.b)
-    brush.push(u,v,1+random)
-   }
+   leave(mid,0,.4);leave(edge[j],...rim[j]);leave(edge[k],...rim[k])
   }
  }
  const leaf=new BufferGeometry()
