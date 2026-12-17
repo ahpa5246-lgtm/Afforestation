@@ -424,8 +424,19 @@ export async function createScene(el,data,onStreet=()=>{}){
  function syncLighting(){
   syncGroundLabels()
   paint.mix.value=paintVisible({enabled:paintedMaterials,architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})?1:0
+  const brushCrowns=Boolean(paint.mix.value&&refinedForest)
+  if(el.dataset.brushCrowns!==(brushCrowns?'on':'off')){
+   refinedForest?.setPainted(brushCrowns)
+   renderer.shadowMap.needsUpdate=true
+  }
+  el.dataset.brushCrowns=brushCrowns?'on':'off'
+  el.dataset.brushCrownBatches=String(refinedForest?.paintedCrownBatches??0)
   el.dataset.cityPaint=paint.mix.value?'on':'off'
   skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
+  // Warm pigment in direct light; a cool bounce keeps shaded crowns legible.
+  sun.color.set(brushCrowns?'#ffd7ab':'#ffe4bc')
+  skyFill.color.set(brushCrowns?'#e5eeff':'#e3f3ff')
+  skyFill.groundColor.set(brushCrowns?'#8b7897':'#829078')
   renderer.toneMappingExposure=architecture&&!holographic&&!thermalGroup?1.29:1.15
   el.dataset.cityFill=String(skyFill.intensity)
  }

@@ -1,3 +1,4 @@
+import {createBrushCrown,finishBrushCrown} from './brush-crown.js'
 import {instanceVisibility} from './canopy-display.js'
 import {architectureCrowns} from './city-finishes-spec.js'
 import * as T from 'three'
@@ -283,6 +284,7 @@ function style(name){
 }
 export function detailedForest(trees,animate=m=>m){
  const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[]
+ const original=new T.Group(), painted=new T.Group();painted.visible=false;group.add(original,painted)
  group.name='Street-scale crowns at recorded tree locations'
  let owner
  const up=new T.Vector3(0,1,0)
@@ -332,16 +334,33 @@ export function detailedForest(trees,animate=m=>m){
   }
  })
  const filters=[]
- const render=(geom,parts,mat,shadow)=>{
-  const batch=instances(group,geom,parts,mat,shadow)
+ const render=(geom,parts,mat,shadow,root=group)=>{
+  const batch=instances(root,geom,parts,mat,shadow)
   if(batch)filters.push(instanceVisibility(batch,parts.map(node=>node.owner)))
  }
  render(unitBranch,thick,standard('#ffffff',{map:bark,bumpMap:bark,bumpScale:.12}),true)
  const foliage=animate(standard('#ffffff',{map:leafDetail()}))
- render(unitCrown,nearby,foliage,true)
+ render(unitCrown,nearby,foliage,true,original)
  render(twigCrown,main,foliage,true)
- render(twigCrown,outer,foliage,false)
- render(leafSpray,sprays,foliage,false)
+ render(twigCrown,outer,foliage,false,original)
+ render(leafSpray,sprays,foliage,false,original)
+ // Smaller and staggered brush masses replace the round display clusters near
+ // the pilot. Rest-space vertices and per-owner masking work with tree wind.
+ const dryPaint=finishBrushCrown(animate(standard('#ffffff',{vertexColors:true,side:T.DoubleSide})))
+ dryPaint.userData.authoredPaint=true
+ const pale=new T.Color('#fff6d2')
+ const brushForms=[createBrushCrown(74,52),createBrushCrown(149,48),createBrushCrown(427,46)]
+ for(let i=0;i<brushForms.length;i++){
+  const deposits=[...nearby,...outer].filter((_,n)=>n%brushForms.length===i).map((part,n)=>{
+   const [a,b,c]=part.s
+   return {...part,s:[a*(1.05+.15*seedFloat(n+17)),b*(1.04+.27*seedFloat(n+71)),c*(1.05+.16*seedFloat(n+33))],
+    q:[(seedFloat(n*8+i)-.5)*.65,part.q[1],.28*(seedFloat(n*9+i)-.5)],
+    c:new T.Color(part.c).lerp(pale,.78)}
+  })
+  render(brushForms[i],deposits,dryPaint,true,painted)
+ }
+ group.paintedCrownBatches=painted.children.length
+ group.setPainted=on=>{painted.visible=on;original.visible=!on}
  group.setHiddenInventory=hidden=>filters.forEach(f=>f(hidden))
  return group
 }

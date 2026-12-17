@@ -10,7 +10,7 @@ export function cityPaint(){
  const mix={value:0}, applied=new WeakSet()
  let paintTexture
  function material(mat,kind){
-  if(!mat?.isMeshStandardMaterial||mat.transparent||applied.has(mat))return
+  if(!mat?.isMeshStandardMaterial||mat.userData.authoredPaint||mat.transparent||applied.has(mat))return
   applied.add(mat)
   const previous=mat.onBeforeCompile
   const key=mat.customProgramCacheKey()
