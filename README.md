@@ -1,4 +1,14 @@
 # VerdantIQ 🌿
+
+**GenHacks submission:** [Open the public workbench](https://verdantiq-carlton-review.onrender.com/#plans) · [Explore Carlton in 3D](https://verdantiq-carlton-review.onrender.com/#twin) · [Current source and setup](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review) · [Demo guide](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/DEMO.md) · [Validation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION.md).
+
+VerdantIQ compares planting layouts for Argyle Square, Carlton, under a planting budget and a weekly irrigation cap. The live demo needs no login. Results are modeled; they do not establish field cooling or planting approval.
+
+---
+
+## Original prototype (archived)
+
+This default branch preserves the earlier prototype. Its historical figures below do **not** describe the live demo.
 **Where should shade grow?** A 3D urban forestry field lab for Argyle Square in Carlton, Melbourne.
 
 VerdantIQ explores one question: with the same planting and irrigation caps, can choosing trees by their added shade beat spacing them uniformly? Explore the district, change the daylight and resource assumptions, and export a georeferenced proposal. No API keys are needed.
