@@ -1,5 +1,5 @@
 import cases from '../eco/cases.json'
-import {airEvidence,airSensor,climateEvidence,decisionPolicy,precinct,speciesSchedule} from './planting-brief.js'
+import {airEvidence,airSensor,climateEvidence,decisionPolicy,planReadiness,precinct,speciesSchedule} from './planting-brief.js'
 import {meanChange,plantingReport} from './report-data.js'
 import {followPlanJob} from './plan-jobs.js'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
@@ -41,7 +41,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  const goal=()=>$('heat-focus').value
  const policy=()=>decisionPolicy(goal(),$('heat-profile').value,$('heat-stock').value)
  function configure(){
-  $('planting-inputs').hidden=goal()==='air'
+  $('planting-inputs').hidden=['air','humidity'].includes(goal())
   $('heat-profile').disabled=goal()==='drought'
   $('heat-profile').hidden=goal()==='drought'
   $('heat-profile-label').hidden=goal()==='drought'
@@ -73,6 +73,13 @@ export function environmentalControls(onScene,canPresent,onLocate) {
     }).finally(()=>{if(briefRequest===controller)briefRequest=null})
    return
   }
+  if(g==='humidity'){
+   badge.textContent='No site measurements'
+   value.textContent='Air humidity is not the same as waterlogged soil.'
+   note.textContent='The weather presets contain relative humidity, but we do not model how planting changes it. Inspect soil and drainage before choosing plants for wet ground.'
+   link.removeAttribute('href');link.textContent=''
+   return
+  }
   if(g==='canopy'){
    badge.textContent='Municipal plan'
    value.textContent='Carlton Urban Forest Precinct Plan 2025–2035'
@@ -88,7 +95,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   }else{
    value.textContent=`${d.rain.value} mm rain · ${d.rain.normal} mm November reference`
    note.textContent=`${d.period}, ${d.station}. `+(g==='drought'?
-    `January 2026 had ${d.rain.summer} mm (ref. ${d.rain.summerNormal} mm). These records cannot establish drought or site moisture. This test uses the compact dry-site profile.`:
+    `January 2026 had ${d.rain.summer} mm (ref. ${d.rain.summerNormal} mm). These records cannot establish drought or site moisture. This run compares compact crowns with lower assumed irrigation; it does not establish drought tolerance.`:
     'Rain is not usable irrigation. Enter the water you can actually supply during establishment.')
    link.href=d.source
   }
@@ -103,13 +110,13 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    const li=document.createElement('li'), name=document.createElement('strong'), latin=document.createElement('i')
    const hint=document.createElement('small'), link=document.createElement('a')
    name.textContent=`${group.count} × ${group.name}`;latin.textContent=group.scientific
-   hint.textContent=group.trait+' ';link.href=group.source;link.textContent=group.credit
+   hint.textContent='Example for this crown size. '+group.trait+' ';link.href=group.source;link.textContent=group.credit
    hint.append(link);li.append(name,latin,hint);return li
   }))
   $('planting-locations').replaceChildren(...sites.map(site=>{
    const li=document.createElement('li'), button=document.createElement('button')
    const name=document.createElement('strong'), note=document.createElement('small')
-   button.type='button';name.textContent=`Site ${site.id} · ${site.name}`
+   button.type='button';name.textContent=`Site ${site.id} · ${profiles[site.profile].name} crown`
    note.textContent=`${site.lat.toFixed(6)}, ${site.lon.toFixed(6)} · ${site.stock}`
    button.append(name,note);button.addEventListener('click',()=>{if(!selected)draw();onLocate(site.p)})
    li.append(button);return li
@@ -155,7 +162,16 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   const severe=base.severe-active.severe
   const severeLabel=severe===0?'Very-strong heat area unchanged.':`${fmt(Math.abs(severe))} m² ${severe>0?'less':'more'} at or above 38°C.`
   $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${signed(mean)}°C UTCI.`
-  $('heat-export').disabled=!count
+  const check=planReadiness(active,result.model,result.opts)
+  const readiness={
+   'modeled-only':`Fits assumed unit costs and water rates. Remaining: AUD ${fmt(check.cashLeft)} and ${fmt(check.waterLeft)} L/week. Field checks and quotes still required.`,
+   'over-limit':'This layout exceeds an input cap. Do not use or export it.',
+   'no-candidates':'No eligible candidate sites for these inputs.',
+   'no-affordable-option':'No candidate fits both the planting budget and the weekly water cap.',
+   'no-layout-selected':'No trees in this displayed layout. A zero-tree result does not mean the problem was solved.'
+  }
+  $('heat-readiness').textContent=readiness[check.status]
+  $('heat-export').disabled=!count||check.status==='over-limit'
   for(const b of $('heat-compare').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.layout===layout))
   $('heat-resources').replaceChildren(...[['AUD',active.cost,result.model.budget],['L/wk',active.water,result.model.water]].map(([unit,used,cap])=>{
    const label=document.createElement('div'), bar=document.createElement('progress')
@@ -177,12 +193,12 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  $('heat-export').addEventListener('click',()=>{
   if(!result||!dataset)return
   const name=$('heat-view').value,r=result.model.result[name]
-  if(!r?.picks.length)return
+  if(!r?.picks.length||planReadiness(r,result.model,result.opts).status==='over-limit')return
   const features=speciesSchedule(r.picks,dataset.origin).sites.map(site=>({type:'Feature',
    geometry:{type:'Point',coordinates:[site.lon,site.lat]},
    properties:{site_id:site.id,profile:profiles[site.profile].name,cost_aud:profiles[site.profile].cost,
    irrigation_l_week:profiles[site.profile].water,species_candidate:site.scientific,
-   planting_stock:site.stock,species_evidence:site.source,site_verified:false}}))
+   planting_stock:site.stock,species_evidence:site.source,species_match_basis:site.matchBasis,site_verified:false}}))
   const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
   const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.goal, solver_objective:result.model.focus,
    cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
@@ -237,7 +253,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    const verified=model.validation?.testMetrics[model.method]
    $('heat-trace').textContent=`${modelType}${model.screened?' screened '+model.screened+' candidate layouts':''}. ${model.engine||'SOLWEIG'} evaluated ${Object.keys(model.result).length} layouts on ${fmt(model.points.length*(model.cellArea||4))} m² in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
    setStatus(model.best==='existing'?(Object.keys(model.result).length===1?model.why:'No tested layout provided combined relief without worsening a metric in either preset.'):
-    'SOLWEIG verified the comparison in both weather presets.')
+    'SOLWEIG compared the layouts in both weather presets; no field validation.')
    draw(canPresent())
   }catch(error){
    if(pending===controller)setStatus(signal.aborted?'The model took too long. Try again once the current run has finished.':error.message)

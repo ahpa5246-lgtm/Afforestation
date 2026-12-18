@@ -125,7 +125,7 @@
       <form id="heat-form" class="heat-form">
        <p class="plan-lead">Set your spending and water limits. See where planting could help.</p>
        <label for="heat-focus">Planning priority</label>
-       <select id="heat-focus"><option value="heat">Summer heat</option><option value="drought">Dry sites &amp; low rainfall</option><option value="water">Limited irrigation</option><option value="air">Air pollution · evidence only</option><option value="canopy">Expand canopy</option></select>
+       <select id="heat-focus"><option value="heat">Summer heat</option><option value="drought">Dry sites &amp; low rainfall</option><option value="water">Limited irrigation</option><option value="air">Air pollution · evidence only</option><option value="humidity">Humidity &amp; wet ground · evidence only</option><option value="canopy">Expand canopy</option></select>
        <section class="brief-evidence" aria-labelledby="brief-evidence-title">
         <div class="brief-evidence-top"><h3 id="brief-evidence-title">Baseline evidence</h3><span id="brief-evidence-badge"></span></div>
         <p id="brief-evidence-value" aria-live="polite"></p><p id="brief-evidence-note"></p>
@@ -150,17 +150,17 @@
        <div class="heat-view-row"><label for="heat-view">Layout on map<select id="heat-view"></select></label>
        <label for="heat-layer">Overlay<select id="heat-layer"><option value="absolute">Heat stress</option><option value="delta">Change vs existing</option></select></label></div>
        <section id="planting-schedule" class="planting-schedule" aria-labelledby="planting-schedule-title" hidden>
-        <h3 id="planting-schedule-title">Planting schedule</h3>
-        <p class="hint">The site screen avoids mapped paving and kerbs plus 1 m. Candidate species and assumed costs still need a site survey and quotes.</p>
+        <h3 id="planting-schedule-title">Candidate sites and species examples</h3>
+        <p class="hint">The site screen avoids mapped paving and kerbs plus 1 m. Species illustrate canopy profiles, not selection from site conditions. Check species, soil, drainage, utilities, establishment water and quotes before planting.</p>
         <ul id="species-totals"></ul>
         <details class="heat-info"><summary>Proposed locations</summary><ol id="planting-locations"></ol></details>
        </section>
        <div class="heat-results" id="heat-metrics"></div><p class="hint" id="heat-gap"></p>
-       <div class="plan-resource" id="heat-resources"></div>
+       <div class="plan-resource" id="heat-resources"></div><p class="hint" id="heat-readiness"></p>
        <div class="heat-actions"><button type="button" id="heat-clear" class="button outline">Hide heat overlay</button><button type="button" id="heat-export" class="button outline">Export plan</button></div>
        <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
       </div>
-      <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Species are candidates matched to generic crown sizes. Irrigation is a resource constraint: this does not simulate soil water, seed survival or pollutant reduction. Results are not field measurements or forecasts.</p></details>
+      <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Species are reference examples paired with generic crown sizes, not evaluated for the site. Irrigation is a resource constraint: this does not simulate soil water, seed survival or pollutant reduction. Results are not field measurements or forecasts.</p></details>
      </section>
     </section>
     <section id="task-sketch" class="task-panel sketch-task" data-task-panel="sketch" hidden aria-labelledby="sketch-title">
@@ -255,6 +255,13 @@
    <div class="table-wrap"><table><caption class="sr">Compare the candidate planting layouts</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Trees</th><th scope="col">Cost</th><th scope="col">Water/week</th></tr></thead><tbody id="strategy-table"></tbody></table></div>
    <p id="summary" class="hint" role="status">Loading the snapshot and model…</p>
    <p id="same-profile-note" class="hint" hidden></p>
+   <section class="planting-schedule" aria-labelledby="walk-shade-title">
+    <h3 id="walk-shade-title">Shade on mapped footways</h3>
+    <p id="walk-shade-result" role="status">Waiting for the scenario.</p>
+    <p class="hint" id="walk-shade-detail"></p>
+    <button type="button" id="walk-export" class="button outline" disabled>Export footway plan</button>
+    <p class="hint"><a href="https://data.melbourne.vic.gov.au/explore/dataset/road-segments-with-surface-type/information/">Municipal footway outlines</a> · 2 m sample grid around Argyle Square, not walking counts or predicted cooling.</p>
+   </section>
    <div class="exact-controls"><button id="prove" type="button" class="button green" disabled>Prove best layout</button><p id="proof-status" class="hint" role="status">Use open-source HiGHS to check whether the quick plan is optimal for this model.</p></div>
    <div class="export"><label for="export-mode">Plan to export</label><select id="export-mode"><option value="optimized">Shade-aware plan</option><option value="baseline">Uniform placement</option><option value="existing">Existing district</option><option id="exact-export-option" value="exact" disabled>Verified solver plan</option></select><button id="export" type="button" class="button outline" disabled><span data-icon="file-download"></span> Download GeoJSON</button></div>
   </div></div>

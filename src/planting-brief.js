@@ -14,6 +14,7 @@ export const speciesPalette=[
  {scientific:'Eucalyptus sideroxylon',name:'Red ironbark',source:'https://aprd.boroondara.vic.gov.au/services/environment-sustainability-and-climate-action/trees/choosing-suitable-tree-species',credit:'City of Boroondara',trait:'Listed as climate resilient with a 12 m canopy. Verify space at mature size.'},
 ]
 export function decisionPolicy(goal,profile,stock){
+ if(goal==='humidity')return {focus:null,profile,blocked:'No humidity or drainage treatment plan: air humidity and waterlogged soil are different. This model has no site drainage or soil-moisture measurements.'}
  if(goal==='air')return {focus:null,profile,blocked:'No planting plan for air pollution alone: there is no validated street-scale dispersion or pollutant-removal model.'}
  if(stock!=='nursery')return {focus:null,profile,blocked:'Direct seeding is not costed. Local germination, survival and time to canopy are unknown. Select nursery saplings to compare layouts.'}
  if(goal==='drought')return {focus:'water',profile:'0',blocked:null}
@@ -22,7 +23,7 @@ export function decisionPolicy(goal,profile,stock){
 export function speciesSchedule(picks,[lon,lat]){
  const sites=picks.map(([x,z,k],i)=>({...speciesPalette[k],id:i+1,p:[x,z],profile:k,
   lon:lon+x/(111320*Math.cos(lat*Math.PI/180)),lat:lat-z/111000,
-  stock:'Nursery sapling',siteVerified:false}))
+  stock:'Nursery sapling',siteVerified:false,matchBasis:'illustrative-profile-only'}))
  const groups=speciesPalette.flatMap((spec,k)=>{
   const count=sites.filter(s=>s.profile===k).length
   return count?[{...spec,count}]:[]
@@ -34,4 +35,15 @@ export function airEvidence(sensor){
   return {status:'No verified reading',severity:'Not determined'}
  return {status:sensor.state==='stale'?'Archived sensor':sensor.feedError?'Last available sensor':'Recent sensor',
   value:sensor.pm25,at:sensor.at,severity:'Not determined'}
+}
+
+
+export function planReadiness(layout,caps,options){
+ const cashLeft=caps.budget-layout.cost,waterLeft=caps.water-layout.water
+ let status='modeled-only'
+ if(cashLeft<0||waterLeft<0)status='over-limit'
+ else if(!layout.picks.length){
+  status=!options.length?'no-candidates':options.some(o=>o.profile.cost<=caps.budget&&o.profile.water<=caps.water)?'no-layout-selected':'no-affordable-option'
+ }
+ return {status,cashLeft,waterLeft}
 }

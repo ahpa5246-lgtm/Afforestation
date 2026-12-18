@@ -1,0 +1,35 @@
+import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
+
+test('footway comparison uses current caps and exports a labeled plan',async({page})=>{
+ await page.goto('/#plans')
+ const result=page.locator('#walk-shade-result')
+ await expect(result).toContainText(/\d+ m² uniform vs \d+ m² best tested/)
+ await expect(page.locator('#walk-shade-detail')).toContainText('remains sunlit')
+ const button=page.getByRole('button',{name:'Export footway plan'})
+ await expect(button).toBeEnabled()
+ const event=page.waitForEvent('download')
+ await button.click()
+ const doc=JSON.parse(await readFile(await (await event).path(),'utf8'))
+ expect(doc.scenario.mode).toBe('footway')
+ expect(doc.scenario.estimated_cost_aud).toBeLessThanOrEqual(8000)
+ expect(doc.scenario.assumed_water_l_week).toBeLessThanOrEqual(900)
+ expect(doc.scenario.new_shade_m2).toBeGreaterThanOrEqual(doc.scenario.uniform_shade_m2)
+ expect(doc.features.length).toBeGreaterThan(0)
+ await page.getByLabel('Irrigation cap').fill('0')
+ await expect(button).toBeDisabled()
+ await expect(result).toContainText('Inputs changed')
+ await page.getByRole('button',{name:'Run comparison'}).click()
+ await expect(result).toContainText('0 m² uniform vs 0 m² best tested')
+ await expect(button).toBeDisabled()
+})
+
+test('humidity distinguishes relative humidity from drainage without requesting a planting plan',async({page})=>{
+ await page.goto('/#twin')
+ await page.locator('.planting-entry').click()
+ await page.locator('#heat-focus').selectOption('humidity')
+ await expect(page.locator('#brief-evidence-value')).toContainText('not the same as waterlogged soil')
+ await expect(page.locator('#heat-status')).toContainText('No humidity or drainage treatment plan')
+ await expect(page.locator('#heat-run')).toBeHidden()
+ await expect(page.locator('#heat-result')).toBeHidden()
+})

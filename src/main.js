@@ -11,7 +11,8 @@ import {studioControls} from './studio.js'
 import {heatSketch} from './heat-sketch.js'
 import {environmentalControls} from './environment.js'
 import {assertSnapshot} from './snapshot.js'
-import {buildStudy, makeOptions, compareShadePlans, sunAt} from './model.js'
+import {buildStudy, makeOptions, compareShadePlans, pedestrianComparison, cell, sunAt} from './model.js'
+import roadSurfaces from '../data/carlton-road-surfaces.json'
 
 const $=id=>document.getElementById(id), empty={picks:[],covered:new Set(),area:0,cost:0,water:0}
 const cash=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',currencyDisplay:'code',maximumFractionDigits:0})
@@ -367,6 +368,21 @@ function decisionSummary(){
  }
  $('hub-decision-note').textContent=runDirty?'The inputs changed. Run the comparison again before reviewing a result.':study.noSun?'No daylight in this scenario. Choose a daylight hour to compare added shade.':'Last applied shade-aware plan. This is a model result, not measured cooling or a planting approval.'
 }
+function showWalk(){
+ const result=current.walk
+ $('walk-export').disabled=runDirty||result.state!=='ready'||!result.optimized.picks.length
+ $('walk-shade-detail').textContent=''
+ if(runDirty){$('walk-shade-result').textContent='Inputs changed. Run comparison to update the footway result.';return}
+ if(result.state!=='ready'){
+  $('walk-shade-result').textContent=result.state==='no-daylight'?'Choose a daylight hour.':'No usable mapped footway samples for this snapshot.'
+  return
+ }
+ const {uniform,sameProfile,optimized,samples,existing}=result
+ const delta=optimized.area-uniform.area
+ $('walk-shade-result').textContent=`${fmt(uniform.area)} m² uniform vs ${fmt(optimized.area)} m² best tested, with the same spending and irrigation caps.`
+ const unshaded=Math.max(0,(samples-existing)*cell**2-optimized.area)
+ $('walk-shade-detail').textContent=`${delta>0?'Estimated gain: '+fmt(delta)+' m².':'No added gain over uniform.'} Medium crowns only: ${fmt(sameProfile.area)} m² with shade-aware placement. ${fmt(unshaded)} m² of sampled footway remains sunlit. Best tested: ${optimized.picks.length} trees · ${cash.format(optimized.cost)} · ${fmt(optimized.water)} L/week.`
+}
 function display(){
  decisionSummary()
  const {study,plans,sameProfile}=current, peak=Math.max(1,...Object.values(plans).map(p=>p.area))
@@ -380,6 +396,7 @@ function display(){
   fill.style.width=(100*p.area/peak)+'%';bar.append(fill);row.append(head,bar);$('bars').append(row)
   const tr=el('tr');tr.append(el('td',name),el('td',String(p.picks.length)),el('td',cash.format(p.cost)),el('td',fmt(p.water)+' L'));$('strategy-table').append(tr)
  }
+ showWalk()
  $('scenario-tag').textContent=study.noSun?'No daylight':current.clock+' AEST'
  $('export').disabled=runDirty||study.noSun
  const profileNote=$('same-profile-note')
@@ -394,7 +411,7 @@ function run(){
  const sun=sunAt(dataset.origin,params.date,params.hour),study=buildStudy(dataset,sun),opts=makeOptions(study,sun)
  stopProof();runDirty=false
  const {baseline,optimized,sameProfile}=compareShadePlans(opts,params)
- current={study,sun,params,options:opts,sameProfile,clock:$('otime').value,plans:{existing:empty,baseline,optimized}}
+ current={study,sun,params,options:opts,sameProfile,walk:pedestrianComparison(dataset,sun,params,roadSurfaces),clock:$('otime').value,plans:{existing:empty,baseline,optimized}}
  proofControls();$('proof-status').textContent='Use open-source HiGHS to check whether the quick plan is optimal for this model.'
  display()
 }
@@ -409,6 +426,7 @@ function run(){
  if(hadProof)display();else requestRender()
  $('export').disabled=true
  $('same-profile-note').hidden=true
+ showWalk()
  $('summary').textContent='Inputs changed. Showing the last applied scenario. Run comparison to update the results.'
  $('proof-status').textContent='Run comparison before proving or exporting the updated layout.'
 }))
@@ -426,14 +444,17 @@ function toggleLayer(key,on){
  scene?.setLayer(key,on)
 }
 for(const checkbox of document.querySelectorAll('[data-layer]')) checkbox.addEventListener('change',()=>toggleLayer(checkbox.dataset.layer,checkbox.checked))
-$('export').addEventListener('click',()=>{
+function exportShade(mode){
  if(!current||runDirty||current.study.noSun)return
- const mode=$('export-mode').value,{sun,params,plans}=current,p=plans[mode], [lon,lat]=dataset.origin
+ const {sun,params,plans,walk}=current, p=mode==='footway'?walk.optimized:plans[mode], [lon,lat]=dataset.origin
+ if(!p||(mode==='footway'&&!p.picks.length))return
  const fromLocal=([x,z])=>[lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]
  const features=p.picks.map(t=>({type:'Feature',geometry:{type:'Point',coordinates:fromLocal(t.p)},properties:{profile:t.profile.name,cost_aud:t.profile.cost,water_l_week:t.profile.water,scenario_assumption:true}}))
- const blob=new Blob([JSON.stringify({type:'FeatureCollection',scenario:{mode,params,simulation_utc:sun.time,new_shade_m2:p.area,estimated_cost_aud:p.cost,assumed_water_l_week:p.water,dataset_snapshot:dataset.accessed,...(mode==='exact'?{optimality_scope:'Maximized modeled new shade over this candidate grid and constraints; not a field outcome'}:{})},features},null,2)],{type:'application/geo+json'})
+ const blob=new Blob([JSON.stringify({type:'FeatureCollection',scenario:{mode,params,simulation_utc:sun.time,new_shade_m2:p.area,estimated_cost_aud:p.cost,assumed_water_l_week:p.water,dataset_snapshot:dataset.accessed,...(mode==='footway'?{objective:'Modeled added shade on mapped footway samples only',footway_snapshot:roadSurfaces.snapshot,footway_source:roadSurfaces.source,uniform_shade_m2:walk.uniform.area,modeled_only:true}:{}),...(mode==='exact'?{optimality_scope:'Maximized modeled new shade over this candidate grid and constraints; not a field outcome'}:{})},features},null,2)],{type:'application/geo+json'})
  const a=document.createElement('a');a.download='verdantiq-'+mode+'.geojson';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-})
+}
+$('export').addEventListener('click',()=>exportShade($('export-mode').value))
+$('walk-export').addEventListener('click',()=>exportShade('footway'))
 async function load(){
  labels()
  try{

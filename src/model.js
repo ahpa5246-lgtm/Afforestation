@@ -1,4 +1,5 @@
 import SunCalc from 'suncalc'
+import {roadLookup} from './street-geometry.js'
 import sitingMask from '../data/carlton-planting-mask.json' with {type:'json'}
 
 const mappedHardscape=new Set(sitingMask.blocked)
@@ -55,7 +56,7 @@ function extrusionShadows(buildings,sun){
  })
 }
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
-export function buildStudy(data,sun){
+export function buildStudy(data,sun,receives=null){
  const buildings=data.buildings.map(b=>({...b,bbox:polygonAABB(b.rings[0])}))
  const roads=data.roads.map(b=>({...b,bbox:polygonAABB(b.rings[0])}))
  const canopy=data.canopy.map(b=>({...b,bbox:polygonAABB(b.rings[0])}))
@@ -67,11 +68,14 @@ export function buildStudy(data,sun){
  const points=[], shaded=[], candidates=[]
  for(let z=-72;z<27;z+=cell) for(let x=-42;x<43;x+=cell){
   const p=[x,z]
-  if(onLayer(p,buildings)||onLayer(p,roads))continue
-  points.push(p)
-  const old=[x-historicalOffset[0],z-historicalOffset[1]]
-  shaded.push(onLayer(old,canopy)||shadows.some(b=>within(p,b.bbox)&&b.mask(p)))
-  if((x+42)%8===0&&(z+72)%8===0&&(!matchesMask||!mappedHardscape.has(p.join(',')))&&!onLayer(p,canopy)&&data.trees.every(t=>distance(t.p,p)>=4)
+  if(onLayer(p,buildings))continue
+  const inRoad=onLayer(p,roads)
+  if(receives?receives(x,z):!inRoad){
+   points.push(p)
+   const old=[x-historicalOffset[0],z-historicalOffset[1]]
+   shaded.push(onLayer(old,canopy)||shadows.some(b=>within(p,b.bbox)&&b.mask(p)))
+  }
+  if(!inRoad&&(x+42)%8===0&&(z+72)%8===0&&(!matchesMask||!mappedHardscape.has(p.join(',')))&&!onLayer(p,canopy)&&data.trees.every(t=>distance(t.p,p)>=4)
     && [[4,0],[-4,0],[0,4],[0,-4]].every(([u,v])=>inside([x+u,z+v],plot)&&!onLayer([x+u,z+v],buildings)&&!onLayer([x+u,z+v],roads))) candidates.push(p)
  }
  return {points,shaded,candidates,noSun:false}
@@ -119,4 +123,19 @@ export function compareShadePlans(options,{budget,water}){
   optimized:plan(options,caps),
   sameProfile:plan(options.filter(o=>o.k===1),caps)
  }
+}
+
+
+// Receiver and planting masks are intentionally independent. A footway can
+// receive shade even inside a road reserve, but cannot be a planting centre.
+export function pedestrianComparison(data,sun,caps,roads){
+ const footway=roads?.surfaces?.footway
+ if(!footway?.length||!roads.origin?.every((v,i)=>v===data.origin?.[i]))return {state:'unavailable'}
+ if(!(sun.altitude>0))return {state:'no-daylight'}
+ const inSurface=roadLookup(roads.surfaces)
+ const study=buildStudy(data,sun,(x,z)=>inSurface('footway',x,z)&&!inSurface('carriageway',x,z)&&!inSurface('tram',x,z))
+ if(!study.points.length)return {state:'no-samples'}
+ const {baseline:uniform,optimized:greedy,sameProfile}=compareShadePlans(makeOptions(study,sun),caps)
+ const optimized=[uniform,sameProfile,greedy].reduce((a,b)=>b.area>a.area||(b.area===a.area&&(b.cost<a.cost||(b.cost===a.cost&&b.water<a.water)))?b:a)
+ return {state:'ready',uniform,sameProfile,optimized,samples:study.points.length,existing:study.shaded.filter(Boolean).length}
 }

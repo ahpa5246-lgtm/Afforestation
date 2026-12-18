@@ -68,7 +68,7 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
  const reading=`${exceed('Area at or above very strong heat stress (38°C UTCI)',b.severe,a.severe)} ${area(a.above)} remains at or above 32°C UTCI.`
  const summary=(!picks.length?(fallback?'No planting fits the selected constraints. ':layout===model.best?'No tested plan met the decision rule. ':'The existing district is selected for comparison. '):`${picks.length} proposed planting sites. `)+reading
  return {
-  type:'planting',layout,headline:'Planting decision',label:name,disposition,district,focus:goal==='drought'?'Dry-site shortlist · reduce irrigation subject to the heat check':scoreLabel[model.focus],
+  type:'planting',layout,headline:'Planting decision',label:name,disposition,district,focus:goal==='drought'?'Low-water compact-crown scenario · drought tolerance not modeled':scoreLabel[model.focus],
   scope:weatherText(cases[weather]), snapshot:dataset.accessed, layer:layer==='delta'?'Change from existing':'Absolute heat stress',
   summary, detail:walkingNote(model.points,b.grid,a.grid),
   method:`${model.engine||'SOLWEIG'} · ${area(model.points.length*(model.cellArea||4))} sampled. ${Object.keys(model.result).length} layouts evaluated in both presets; ${model.screened||0} candidate layouts screened before selection.`,
@@ -78,7 +78,7 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
   maps:heatMaps(model.points,b.grid,a.grid,name),sites:siteRows(picks,dataset.origin).map((r,i)=>({...r,...(schedule?.sites[i]?{scientific:schedule.sites[i].scientific,stock:schedule.sites[i].stock,source:schedule.sites[i].source}:{})})),
   actions:!picks.length?['If seeking a planting option, revise the caps or profile and rerun. Do not budget for benefits that this run did not find.']:
     ['Use the numbered sites as candidates to verify on the ground. Compare the remaining high-stress areas under both presets before choosing a layout.', ...notes],
-  limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs. Candidate species are matched to generic crowns; germination, soil water and survival are not simulated.',
+  limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs. Species listed are examples for generic crowns, not site-specific recommendations. Germination, soil water and survival are not simulated.',
   sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig,sources.scale,...(schedule?.groups??[]).map(g=>[g.name+" · "+g.credit,g.source])]
  }
 }
