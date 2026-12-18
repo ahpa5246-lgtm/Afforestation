@@ -29,11 +29,11 @@
     </figure>
     <nav class="hub-goals" aria-label="Planning goals">
      <p class="hub-overline">FROM EVIDENCE TO ACTION</p>
-     <a data-hub-goal="observe" href="#twin" data-open-task="observe"><i data-icon="compass" aria-hidden="true"></i><span><b>Observe</b><small>See weather and air readings</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="understand" href="#twin" data-open-task="loss"><i data-icon="sun" aria-hidden="true"></i><span><b>Understand</b><small>See what happens if tree cover shrinks</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="intervene" href="#twin" data-open-task="planting"><i data-icon="leaf" aria-hidden="true"></i><span><b>Intervene</b><small>Plant within budget and water limits</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="compare" href="#plans"><i data-icon="chart-bar" aria-hidden="true"></i><span><b>Compare</b><small>See which plan adds more shade</small></span><strong aria-hidden="true">↗</strong></a>
-     <a data-hub-goal="decide" href="#evidence"><i data-icon="shield-check" aria-hidden="true"></i><span><b>Decide</b><small>Review the plan and its limits</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="observe" href="#twin" data-open-task="observe"><i data-icon="compass" aria-hidden="true"></i><span><b>Observe</b><small>Find weather and air-quality sources</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="understand" href="#twin" data-open-task="loss"><i data-icon="sun" aria-hidden="true"></i><span><b>Test canopy loss</b><small>See how less tree cover changes modeled heat</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="intervene" href="#twin" data-open-task="planting"><i data-icon="leaf" aria-hidden="true"></i><span><b>Plan planting</b><small>Find sites within budget and water limits</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="compare" href="#plans"><i data-icon="chart-bar" aria-hidden="true"></i><span><b>Compare shade</b><small>Compare layouts and shade on footways</small></span><strong aria-hidden="true">↗</strong></a>
+     <a data-hub-goal="decide" href="#evidence"><i data-icon="shield-check" aria-hidden="true"></i><span><b>Check evidence</b><small>Review sources and what to verify on site</small></span><strong aria-hidden="true">↗</strong></a>
     </nav>
    </div>
    <section class="hub-data" aria-label="Municipal snapshot">
@@ -251,12 +251,13 @@
    <button class="button green" id="run" type="submit" disabled>Run comparison <span data-icon="arrow-up-right"></span></button>
   </form>
   <div class="comparison" aria-live="polite"><div class="compare-head"><div><div class="kicker">MODEL RESULTS / NOT FIELD MEASUREMENTS</div><h2>Added shade</h2></div><span class="result-tag" id="scenario-tag">Calculating</span></div>
+   <p class="workbench-jump"><a href="#walk-shade-title" data-in-page>Jump to shade on footways ↓</a></p>
    <div id="bars" class="bars"></div>
-   <div class="table-wrap"><table><caption class="sr">Compare the candidate planting layouts</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Trees</th><th scope="col">Cost</th><th scope="col">Water/week</th></tr></thead><tbody id="strategy-table"></tbody></table></div>
+   <div class="table-wrap" tabindex="0" role="region" aria-label="Planting comparison table"><table><caption class="sr">Compare the candidate planting layouts</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Trees</th><th scope="col">Cost</th><th scope="col">Water/week</th></tr></thead><tbody id="strategy-table"></tbody></table></div>
    <p id="summary" class="hint" role="status">Loading the snapshot and model…</p>
    <p id="same-profile-note" class="hint" hidden></p>
    <section class="planting-schedule" aria-labelledby="walk-shade-title">
-    <h3 id="walk-shade-title">Shade on mapped footways</h3>
+    <h3 id="walk-shade-title" tabindex="-1">Shade on mapped footways</h3>
     <p id="walk-shade-result" role="status">Waiting for the scenario.</p>
     <p class="hint" id="walk-shade-detail"></p>
     <button type="button" id="walk-export" class="button outline" disabled>Export footway plan</button>
@@ -277,7 +278,7 @@
   </section>
   <div class="evidence-strip"><div><b>Observed inputs</b><p>Footprints, road corridors, tree inventory and historic canopy come from the city.</p></div><div><b>Modeled outputs</b><p>Solar shade, pedestrian heat stress and canopy-loss scenarios are modeled, not observed.</p></div><div><b>Not field-verified</b><p>No planting approval, site visit or measured cooling outcome. Regional air estimates come from CAMS; VerdantIQ does not simulate street-level pollution or issue hazard forecasts.</p></div></div>
   <section class="audit" aria-labelledby="audit-title"><div class="kicker">REPRODUCED CHECKS / DEFAULT SNAPSHOT</div><h2 id="audit-title">Independent verification</h2><div class="audit-grid"><div><b>0.218°</b><span>Maximum solar elevation difference vs. NREL SPA, 40 Carlton timestamps</span></div><div><b>2,448 / 2,448</b><span>Archived records matched the four bounded municipal exports</span></div><div><b>500 m²</b><span>Exact solar-shade optimum on the current screened grid at the default settings</span></div><div><b>11</b><span>Candidate centres clear municipal hardscape and a 1 m screening margin</span></div></div><p class="hint">An independent geometry check matched 250,040 off-boundary shade classifications in 120 controlled cases. The solar-position, record and geometry comparisons are archived. Current model outputs still do not establish planting feasibility. See the verification report for fixtures and limits.</p></section>
-  <div class="evidence-body"><section><h2>Dataset ledger</h2><div class="table-wrap"><table><thead><tr><th scope="col">City of Melbourne layer</th><th scope="col">Records</th><th scope="col">License</th></tr></thead><tbody id="sources"></tbody></table></div><p id="snapshot-date" class="hint"></p></section>
+  <div class="evidence-body"><section><h2 id="dataset-ledger-title">Dataset ledger</h2><div class="table-wrap" tabindex="0" role="region" aria-labelledby="dataset-ledger-title"><table><thead><tr><th scope="col">City of Melbourne layer</th><th scope="col">Records</th><th scope="col">License</th></tr></thead><tbody id="sources"></tbody></table></div><p id="snapshot-date" class="hint"></p></section>
   <section><h2>How to validate it</h2><ol class="method-list"><li><b>Check geometry and solar position.</b> Compare angle and direction against a reference model; measure shadow length from an object of known height.</li><li><b>Check the plan.</b> Verify budget, irrigation, spacing and non-overlapping shade counts. Compare against alternatives using the same candidate options.</li><li><b>Check the actual site.</b> Record reference shade points and timestamps; verify soil, utility clearances, ownership and planting approval before committing funds.</li></ol><div class="evidence-links"><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION_EXPANDED.md">Shade verification</a><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/RESILIENCE_PLANNER.md">Thermal planning method</a><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/CANOPY_STUDIO.md">Canopy loss and exposure limits</a></div></section></div>
  </section>
 </main>

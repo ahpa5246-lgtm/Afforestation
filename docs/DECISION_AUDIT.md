@@ -19,3 +19,15 @@ In the solar workbench, use 21 January 2026, 14:30 fixed AEST (UTC+10), AUD 8,00
 ## Before using a layout
 
 Check the chosen path and hour, inspect every proposed planting centre, and request current quotes. Re-run with measured or bounded inputs. Compare against the simple plan and keep it if the proposed optimization does not make a material improvement.
+
+### Report and interface follow-up
+
+- The planting report classifies footway cells from the published footprint polygons, not a proxy based on whether a point is outside the square. An independent check compared the report classification with the Python raster for all 3,036 pilot cells: 1,578 footway cells, including 608 within the square study bounds, with zero differences. The square and footway summaries overlap; they must not be added together.
+- The canopy-loss breakdown retains its original, explicitly narrower label: mapped paths **outside** the square study bounds. That metric is not a count of pedestrians or a forecast.
+- The report CSV and planting GeoJSON label the species match as illustrative and keep site verification false. Never use either as a purchasing list.
+
+### Existing-tree visualization
+
+The municipal registry contains 685 records. The unchanged visual road-conflict screen retains 655 records for the street scene; 634 use 15 taxon-linked crown archetypes, and 21 use a neutral fallback. They share batched meshes with stable visual variations seeded by inventory ID. The London plane specimen remains available, and the new palm geometry uses radial fronds. The render approximates branches, shape and size; it neither measures existing tree dimensions nor changes the planner's assumed crowns, costs or water demand.
+
+References: [municipal tree registry](https://data.melbourne.vic.gov.au/explore/dataset/trees-with-species-and-dimensions-urban-forest/), [VicFlora smooth-barked apple](https://vicflora.rbg.vic.gov.au/flora/taxon/a15b65cd-87d5-4347-a75c-c5d9cc6d5427), [NSW Flora cabbage-tree palm](https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?lvl=sp&name=Livistona~australis~&page=nswfl), [NC State ginkgo](https://plants.ces.ncsu.edu/plants/ginkgo-biloba/), [pin oak](https://plants.ces.ncsu.edu/plants/quercus-palustris/), and [London plane](https://plants.ces.ncsu.edu/plants/platanus-x-acerifolia/). The [pinned November station archive](https://www.bom.gov.au/climate/dwo/202611/html/IDCJDW3033.202611.shtml) supports the monthly recorded rainfall total, not moisture at a planting site.

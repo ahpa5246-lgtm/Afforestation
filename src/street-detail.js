@@ -1,7 +1,7 @@
 import {createPlaneSpecimen,isPlaneSpecimen} from './lygon-plane.js'
 import {createBrushCrown,finishBrushCrown} from './brush-crown.js'
 import {instanceVisibility} from './canopy-display.js'
-import {architectureCrowns} from './city-finishes-spec.js'
+import {treeForm,treeForms,treeVisualSeed} from './tree-forms.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import paths from '../eco/footpaths.json'
@@ -276,55 +276,85 @@ export function streetscape(finishes){
   }}
 
 }
-function style(name){
- const s=(name||'').toLowerCase()
- if(/gum|eucalyptus|corymbia|angophora/.test(s))return {rise:2.25,width:.84,colors:architectureCrowns[0],bark:'#9f8d71'}
- if(/plane|platanus|elm|ulmus/.test(s))return {rise:2.0,width:1.04,colors:architectureCrowns[1],bark:'#827762'}
- if(/pine|cedar|cypress|pinus|cedrus/.test(s))return {rise:2.6,width:.77,colors:architectureCrowns[2],bark:'#79664d'}
- return {rise:1.94,width:.95,colors:architectureCrowns[3],bark:'#75654b'}
+function palmFrond(){
+ const pos=[],colors=[]
+ const vertex=([x,y,z],shade)=>{pos.push(x,y,z);colors.push(shade,shade,shade*.9)}
+ const root=[0,0,0], stalkTip=[0,.19,.49]
+ const tri=(a,b,c,sa,sb,sc)=>{vertex(a,sa);vertex(b,sb);vertex(c,sc)}
+ tri(root,[-.055,.14,.53],[.055,.14,.53],.45,.62,.65)
+ for(let j=0;j<12;j++){
+  const a=(j/11-.5)*2.44, dx=Math.sin(a),dz=Math.cos(a)
+  const left=[dx*.32-Math.cos(a)*.047,.25,.49+dz*.32+Math.sin(a)*.047]
+  const right=[dx*.32+Math.cos(a)*.047,.23,.49+dz*.32-Math.sin(a)*.047]
+  const ridge=[dx*.65,.22-.08*Math.abs(dx),.49+dz*.65]
+  const tip=[dx*.91,.04-.09*Math.abs(dx),.49+dz*.91]
+  const light=.74+j%3*.105
+  tri(stalkTip,left,ridge,.54,light*.82,light)
+  tri(stalkTip,ridge,right,.54,light,light*.87)
+  tri(left,tip,ridge,light*.82,light*.79,light)
+  tri(ridge,tip,right,light,light*.79,light*.87)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.computeVertexNormals();g.computeBoundingSphere()
+ return g
 }
+
 export function detailedForest(trees,animate=m=>m){
- const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[]
+ const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[],fronds=[]
  const original=new T.Group(), painted=new T.Group();painted.visible=false;group.add(original,painted)
  group.name='Street-scale crowns at recorded tree locations'
- let owner
+ let owner, matched=0
+ const forms=new Set()
  const up=new T.Vector3(0,1,0)
  const addBranch=(a,b,w,c)=>{
   const u=new T.Vector3(...a),v=new T.Vector3(...b),delta=v.clone().sub(u)
   thick.push({p:u.add(v).multiplyScalar(.5).toArray(),s:[w,delta.length(),w],q:new T.Quaternion().setFromUnitVectors(up,delta.normalize()),c,owner})
  }
- trees.forEach((tree,i)=>{
+ trees.forEach(tree=>{
   owner=tree.id
-  const [x,z]=tree.p
-  const near=Math.hypot(x,z+12)<120
+  const [x,z]=tree.p, i=treeVisualSeed(owner)
+  const distance=Math.hypot(x,z+12), near=distance<120
   const r=Number.isFinite(tree.dbh)?T.MathUtils.clamp(1.1+tree.dbh*.037,1.35,4.6):2.2
-  const v=style(tree.species||tree.name),h=Math.max(3.25,r*v.rise),w=r*v.width
-  const mark=seedFloat(i*19)*Math.PI*2
-  const spread=near?6:3
-  const leanX=.27*Math.cos(mark),leanZ=.27*Math.sin(mark),baseWidth=Math.max(.087,r*.09)
-  const knee=[x+leanX*.55,h*.39,z+leanZ*.55]
-  const fork=[x+leanX,h*.70,z+leanZ]
-  addBranch([x,.31,z],knee,baseWidth,v.bark)
-  addBranch(knee,fork,baseWidth*.66,v.bark)
-  for(let j=0;j<spread;j++){
-   const angle=mark+j*Math.PI*2/spread, rad=w*(.30+.25*seedFloat(i*23+j))
-   const center=[x+Math.cos(angle)*rad,h*(.76+.13*seedFloat(i*19+j))+0.3,z+Math.sin(angle)*rad]
-   const scale=w*(.39+.17*seedFloat(i*43+j))
-   if(near){
-    const twig=[x+(center[0]-x)*.61,h*.59, z+(center[2]-z)*.61]
-    addBranch(knee,twig,Math.max(.038,r*.05),v.bark)
-    addBranch(twig,center,Math.max(.023,r*.028),v.bark)
-    if(Math.hypot(x,z+12)<71)for(let k=0;k<8;k++){
-     const a=angle+k*2.399, f=.39+.60*seedFloat(i*191+j*29+k), u=scale*f
-     const yy=center[1]+(seedFloat(i*74+j*16+k)-.58)*h*.26
-     sprays.push({p:[center[0]+Math.cos(a)*u,yy,center[2]+Math.sin(a)*u],
-      s:[scale*.233,scale*.105,scale*.33],q:[.21*Math.sin(a),a,.30],c:v.colors[(i+j+k)%4],owner})
+  const v=treeForm(tree), h=Math.max(3.25,r*v.rise), w=r*v.width
+  if(v!==treeForms.fallback){matched++;forms.add(v)}
+  const rotation=seedFloat(i)*Math.PI*2, leanX=v.lean*Math.cos(rotation), leanZ=v.lean*Math.sin(rotation)
+  const baseWidth=Math.max(.087,r*.09), root=[x,.31,z]
+  const knee=[x+leanX*.6,h*.38+.31,z+leanZ*.6]
+  const fork=[x+leanX,h*(v===treeForms.palm ? .91 : .69)+.31,z+leanZ]
+  addBranch(root,knee,baseWidth,v.bark)
+  addBranch(knee,fork,baseWidth*.72,v.bark)
+  v.bands.forEach(([level,radius,sx,sy,sz,count],band)=>{
+   const n=Math.max(1,Math.round(count*(near ? .85 : .55)))
+   for(let j=0;j<n;j++){
+    const seed=i+band*151+j*53
+    const theta=rotation+band*1.73+j*Math.PI*2/n+(seedFloat(seed+7)-.5)*.32
+    const u=Math.cos(theta),t=Math.sin(theta),stretch=.80+.34*seedFloat(seed+36)
+    if(v===treeForms.palm){
+     fronds.push({p:fork,s:[w*sx*1.8,w*sx*1.52,w*sx*1.85],q:new T.Quaternion().setFromEuler(new T.Euler(band ? .24 : .65,theta,(seedFloat(seed)-.5)*.34,'YXZ')),c:v.colors[(j+band)%4],owner})
+     continue
     }
-    outer.push({p:[center[0]+Math.cos(angle)*w*.32,center[1]-.13,center[2]+Math.sin(angle)*w*.32],s:[scale*.48,scale*.56,scale*.47],q:[angle,angle,0],c:v.colors[(i+j+2)%4],owner})
+    const d=w*radius*stretch
+    const center=[x+leanX*.55+u*d,h*(level+(seedFloat(seed+5)-.5)*.075)+.31,z+leanZ*.55+t*d]
+    const part={p:center,s:[w*sx*stretch,h*sy*stretch,w*sz*stretch],q:[(seedFloat(seed+23)-.5)*.29,theta,(seedFloat(seed+71)-.5)*.33],c:v.colors[(j+band+(i%4))%4],owner,form:v.geometry}
+    ;(near?nearby:main).push(part)
+    if(near&&radius>.22&&j%2===0){
+     const from=band===0?knee:fork
+     const elbow=[from[0]*.55+center[0]*.45,from[1]*.57+center[1]*.43,from[2]*.55+center[2]*.45]
+     if(v===treeForms.apple||v===treeForms.gum||v===treeForms.fig){elbow[0]+=t*r*.18;elbow[2]-=u*r*.18}
+     addBranch(from,elbow,baseWidth*.48,v.bark)
+     addBranch(elbow,center,baseWidth*.27,v.bark)
+    }
+    if(distance<71&&radius>.22&&j%2===0){
+     outer.push({...part,p:[center[0]+u*w*sx*.70,center[1]-.09,center[2]+t*w*sz*.70],s:part.s.map(n=>n*.45)})
+     for(let k=0;k<3;k++){
+      const a=theta+k*2.399, reach=w*sx*(.56+.41*seedFloat(seed+k+113))
+      sprays.push({...part,p:[center[0]+Math.cos(a)*reach,center[1]+(seedFloat(seed+k+99)-.5)*part.s[1],center[2]+Math.sin(a)*reach],s:[w*sx*.28,h*sy*.23,w*sz*.30],q:[.21*Math.sin(a),a,.30]})
+     }
+    }
    }
-   ;(near?nearby:main).push({p:center,s:[scale,h*.16,scale*.91],q:[.3*Math.sin(angle),angle,.18],c:v.colors[(i+j)%4],owner})
-  }
-  ;(near?nearby:main).push({p:[x-.12,h*.94+.3,z+.16],s:[w*.57,h*.17,w*.52],q:[0,mark,0],c:v.colors[(i+1)%4],owner})
+  })
  })
  const bark=displayTexture((ctx,s)=>{
   ctx.fillStyle='#d5cec3';ctx.fillRect(0,0,s,s)
@@ -341,6 +371,7 @@ export function detailedForest(trees,animate=m=>m){
  }
  render(unitBranch,thick,standard('#ffffff',{map:bark,bumpMap:bark,bumpScale:.12}),true)
  const foliage=animate(standard('#ffffff',{map:leafDetail()}))
+ render(palmFrond(),fronds,animate(standard('#ffffff',{vertexColors:true,side:T.DoubleSide})),true)
  render(unitCrown,nearby,foliage,true,original)
  render(twigCrown,main,foliage,true)
  render(twigCrown,outer,foliage,false,original)
@@ -352,15 +383,17 @@ export function detailedForest(trees,animate=m=>m){
  const pale=new T.Color('#fff6d2')
  const brushForms=[createBrushCrown(74,52),createBrushCrown(149,48),createBrushCrown(427,46)]
  for(let i=0;i<brushForms.length;i++){
-  const deposits=[...nearby,...outer].filter((_,n)=>n%brushForms.length===i).map((part,n)=>{
+  const deposits=[...nearby,...outer].filter(part=>part.form===i).map((part,n)=>{
    const [a,b,c]=part.s
    return {...part,s:[a*(1.05+.15*seedFloat(n+17)),b*(1.04+.27*seedFloat(n+71)),c*(1.05+.16*seedFloat(n+33))],
     q:[(seedFloat(n*8+i)-.5)*.65,part.q[1],.28*(seedFloat(n*9+i)-.5)],
-    c:new T.Color(part.c).lerp(pale,.78)}
+    c:new T.Color(part.c).lerp(pale,.40)}
   })
   render(brushForms[i],deposits,dryPaint,true,painted)
  }
  group.paintedCrownBatches=painted.children.length
+ group.treeFormGroups=forms.size
+ group.treeFormMatched=matched
  const record=trees.find(isPlaneSpecimen)
  const specimen=record?createPlaneSpecimen(T,record):null
  if(specimen)group.add(specimen)

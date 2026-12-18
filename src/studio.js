@@ -32,7 +32,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
   const d=result
   const stats=[
    [signed(d.impact.total.deltaMean)+'°C','Average change in outdoor heat stress'],
-   [format(d.canopy.removed),'Tree cover removed']
+   [format(d.canopy.removed),'2021 canopy area removed']
   ]
   $('loss-metrics').replaceChildren(...stats.map(([v,name])=>{
    const box=document.createElement('div'), a=document.createElement('strong'), b=document.createElement('small')
@@ -40,7 +40,7 @@ export function studioControls({showInspector,setStyle,showLoss,focus,redraw,can
   }))
   $('loss-method').textContent=d.engine+' · same weather before and after · model, not a forecast.'
   const p=d.impact.paths,s=d.impact.square
-  $('loss-impact').textContent='Average heat-stress change (UTCI): '+signed(s.deltaMean)+'°C in the square and '+signed(p.deltaMean)+'°C on nearby paths. '+format(d.impact.total.entered38)+' of studied ground crosses the 38°C UTCI threshold for very strong heat stress.' 
+  $('loss-impact').textContent='Average heat-stress change (UTCI): '+signed(s.deltaMean)+'°C in the square and '+signed(p.deltaMean)+'°C on nearby paths outside the square bounds. '+format(d.impact.total.entered38)+' of studied ground crosses the 38°C UTCI threshold for very strong heat stress.' 
   $('loss-hotspots').replaceChildren(...[[s,'Show the square'],[p,'Show nearby paths']].filter(([seg])=>seg.point).map(([seg,where])=>{
    const button=document.createElement('button')
    button.type='button';button.textContent=`${where} · peak ${signed(seg.peak)}°C ↗`

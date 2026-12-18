@@ -69,3 +69,16 @@ test('threshold bins stay below a boundary until the full-precision sample cross
  assert.equal(heatKey.length,4)
  assert.equal(meanChange([30,31.999],[30,30.999]),-.5)
 })
+
+test('heat reports include mapped footways inside the park bounds in the footway total',async()=>{
+ const {thermalPlaceSummary}=await import('../src/report-data.js')
+ const result=thermalPlaceSummary([[2,0],[0,0],[70,0]],[30,30,30],[27,40,29],(x)=>x!==0)
+ assert.deepEqual(result,{square:{count:2,mean:3.5},footway:{count:2,mean:-2}})
+})
+
+test('CSV tells downstream readers that a species is not a field recommendation',()=>{
+ const rows=siteRows([p],dataset.origin).map(site=>({...site,scientific:'Sample tree',stock:'Nursery sapling',source:'https://example.com',matchBasis:'illustrative-profile-only'}))
+ const csv=sitesCSV(rows)
+ assert.match(csv,/species_match_basis/)
+ assert.match(csv,/"illustrative-profile-only","false"/)
+})

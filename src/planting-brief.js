@@ -1,4 +1,4 @@
-const bom='https://www.bom.gov.au/climate/current/month/vic/archive/202611.melbourne.shtml'
+const bom='https://www.bom.gov.au/climate/dwo/202611/html/IDCJDW3033.202611.shtml'
 const hume='https://www.hume.vic.gov.au/files/sharedassets/public/residents/health-waste-and-environment/hume-indigenous-plant-list.pdf#page=2'
 export const epaAir='https://www.epa.vic.gov.au/check-air-and-water-quality?type=air'
 export const airSensor='https://data.melbourne.vic.gov.au/explore/dataset/microclimate-sensors-data/'

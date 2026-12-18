@@ -307,3 +307,9 @@ html[data-workspace=twin] #decision-inspector .task-picker small{color:#c8d1d5}
 .atlas-location{display:grid;gap:3px;border-top:1px solid #b9c3b8;margin-top:8px;padding-top:7px;font:500 11px/1.3 var(--atlas-text);overflow-wrap:anywhere}
 .atlas-location b{font:700 17px var(--atlas-display);color:#35644d}
 @media(max-width:700px){.atlas-tools{top:94px;left:62px;max-height:calc(100% - 190px);overflow:auto;width:min(200px,calc(100% - 74px));padding:7px}.atlas-tool-heading{font-size:17px}.atlas-layer-grid button{font-size:11px}.atlas-tools small{font-size:9px}}
+
+/* Workbench jumps and scroll regions keep visible keyboard context. */
+.workbench-jump {margin:0 0 10px}
+.workbench-jump a {display:inline-block;padding:7px 0;text-decoration:underline;text-underline-offset:3px}
+.table-wrap:focus-visible,#walk-shade-title:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+#walk-shade-title {scroll-margin-block-start:12px}

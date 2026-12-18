@@ -122,6 +122,8 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.streetFootpaths=street.polygons
   el.dataset.streetKerbs=street.kerbs
   el.dataset.streetPiazza=String(street.plaza)
+  el.dataset.treeFormGroups=refinedForest.treeFormGroups
+  el.dataset.treeFormMatched=refinedForest.treeFormMatched
   el.dataset.streetTrees=registeredStreetTrees.length
   el.dataset.streetFurniture=String(street.furniture)
   el.dataset.roadRecords=roadInventory.records

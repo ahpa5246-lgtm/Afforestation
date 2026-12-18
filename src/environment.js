@@ -99,7 +99,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
     'Rain is not usable irrigation. Enter the water you can actually supply during establishment.')
    link.href=d.source
   }
-  link.textContent='Bureau of Meteorology · monthly archive'
+  link.textContent=g==='heat'?'Bureau of Meteorology · monthly summary':'Bureau of Meteorology · archived station observations'
   $('brief-evidence-summer').hidden=g!=='drought'
 
  }

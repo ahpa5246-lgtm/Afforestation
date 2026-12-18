@@ -208,7 +208,16 @@ function switchPage(focus=false){
  else {scene?.setActive(false);photo?.setActive(false);tourButton(false)}
 }
 addEventListener('hashchange',()=>switchPage(true))
-document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();$('workspace').focus()})
+// In-page focus links must not replace the SPA's current route fragment.
+for(const link of document.querySelectorAll('.skip,[data-in-page]'))link.addEventListener('click',event=>{
+ if(event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return
+ const target=document.getElementById(link.hash.slice(1))
+ if(!target||target.closest('[hidden]'))return
+ event.preventDefault()
+ target.focus({preventScroll:true})
+ target.scrollIntoView({block:'start',behavior:'instant'})
+})
+
 $('city-paint').addEventListener('change',()=>scene?.setPainted($('city-paint').checked))
 const calmPreference=matchMedia('(prefers-reduced-motion: reduce)')
 let customMotion=false
@@ -244,7 +253,7 @@ async function startScene(){
  })()
  return sceneTask
 }
-function showMode(){
+function showMode({enteringPhoto=false}={}){
  const usePhoto=visualMode==='photo', useCity=visualMode==='architecture'
  $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · municipal geometry':'Analysis grid · survey geometry'
  $('architecture-mode').setAttribute('aria-pressed',String(useCity))
@@ -275,6 +284,7 @@ function showMode(){
  for(const id of ['orbit','top','park','street','lygon','skyline'])$(id).setAttribute('aria-pressed',String(id===cameraMode))
  if(usePhoto){
   scene?.setActive(false);photo?.setActive(true)
+  if(enteringPhoto)photo?.view(cameraMode,true)
   syncStatus()
   if(!photoTask)photoTask=(async()=>{
    try{
@@ -304,7 +314,7 @@ function syncStatus(){
  $('loader').textContent=status==='unavailable'?'The municipal stream did not load. Try City model or Analysis grid.':'Loading real municipal mesh tiles and textures…'
 }
 $('architecture-mode').addEventListener('click',()=>{visualMode='architecture';if(dataset)showMode()})
-$('visual-mode').addEventListener('click',()=>{env.clear();studio.clear();sketch.clear();visualMode='photo';if(dataset)showMode()})
+$('visual-mode').addEventListener('click',()=>{env.clear();studio.clear();sketch.clear();const enteringPhoto=visualMode!=='photo';visualMode='photo';if(dataset)showMode({enteringPhoto})})
 $('analysis-mode').addEventListener('click',()=>{visualMode='analysis';if(dataset)showMode()})
 $('heat-bands').replaceChildren(...heatKey.map(([color,label])=>{
  const item=el('span',label), line=el('i')

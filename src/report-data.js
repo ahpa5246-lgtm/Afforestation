@@ -1,3 +1,6 @@
+import footpaths from '../eco/footpaths.json' with {type:'json'}
+import {roadLookup} from './street-geometry.js'
+const pathLookup=roadLookup({footway:footpaths.polygons})
 export const area=n=>n.toLocaleString('en-AU')+' m²'
 const money=n=>'AUD '+n.toLocaleString('en-AU')
 const litres=n=>n.toLocaleString('en-AU')+' L/week'
@@ -30,9 +33,9 @@ export const sitesCSV=sites=>{
  const planting=sites.some(s=>s.scientific)
  const stem='site,longitude,latitude,crown_profile,height_m,radius_m,cost_aud,irrigation_l_week'
  const escape=value=>'"'+String(value??'').replaceAll('"','""')+'"'
- return [stem+(planting?',species_candidate,planting_stock,species_evidence,site_verified':''),
+ return [stem+(planting?',species_candidate,planting_stock,species_evidence,species_match_basis,site_verified':''),
   ...sites.map(s=>[s.id,s.lon.toFixed(7),s.lat.toFixed(7),s.profile,s.height,s.radius,s.cost,s.water,
-   ...(planting?[s.scientific,s.stock,s.source,'false'].map(escape):[])].join(','))].join('\r\n')+'\r\n'
+   ...(planting?[s.scientific,s.stock,s.source,s.matchBasis??'illustrative-profile-only','false'].map(escape):[])].join(','))].join('\r\n')+'\r\n'
 }
 const heatMaps=(points,before,after,rightLabel)=>({points,before:before.map(heatBin),after:after.map(heatBin),
   legend:heatKey,legendTitle:'Modelled UTCI (°C)',leftLabel:'Existing district',rightLabel})
@@ -48,14 +51,22 @@ function heatRow(label,b,a){
 const heatColumns=['Weather preset','Mean UTCI change','Area ≥32°C UTCI','Area ≥38°C UTCI']
 const costTable=(actual,caps)=>[money(actual.cost)+' / '+money(caps.budget), litres(actual.water)+' / '+litres(caps.water)]
 
-function walkingNote(points,b,a){
- const delta=[0,0], count=[0,0]
- for(const [[x,z],i] of points.map((p,i)=>[p,i])){
-  const group=x>=-42&&x<=42&&z>=-72&&z<=26?0:1
-  delta[group]+=a[i]-b[i];count[group]++
+export function thermalPlaceSummary(points,b,a,containsFootway=(x,z)=>pathLookup('footway',x,z)){
+ const groups={square:{count:0,sum:0},footway:{count:0,sum:0}}
+ for(const [i,[x,z]] of points.entries()){
+  const delta=a[i]-b[i]
+  if(!Number.isFinite(delta))continue
+  for(const [group,match] of [['square',x>=-42&&x<=42&&z>=-72&&z<=26],['footway',containsFootway(x,z)]]){
+   if(match){groups[group].sum+=delta;groups[group].count++}
+  }
  }
- const display=group=>count[group]?signed(delta[group]/count[group])+'°C UTCI':'no sampled cells'
- return 'Selected preset: '+display(0)+' across square cells; '+display(1)+' on nearby modeled footpath cells. This is exposure by place, not a walking-route or population estimate.'
+ return Object.fromEntries(Object.entries(groups).map(([k,g])=>[k,{count:g.count,mean:g.count?g.sum/g.count:null}]))
+}
+
+function walkingNote(points,b,a){
+ const {square,footway}=thermalPlaceSummary(points,b,a)
+ const display=({count,mean})=>count?`${signed(mean)}°C UTCI (${count} cells)`:'no sampled cells'
+ return 'Selected preset: '+display(square)+' within the square study bounds; '+display(footway)+' on mapped footways, including those inside the bounds. These sets can overlap; neither is a walking-route or population estimate.'
 }
 
 export function plantingReport({model,layout,name,weather,cases,picks,dataset,layer,goal,schedule}){
@@ -75,7 +86,7 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
   reason:layout===model.best?model.why:`Recommended among tested layouts: ${model.best==='existing'?'existing district':model.best==='heat'?'heat-prioritized layout':model.best==='uniform'?'uniform layout':model.best==='shade'?'shade-led layout':model.best==='efficient'?'lower-water candidate':model.best==='canopy'?'canopy candidate':model.best==='learned'?'learned shortlist':'geometry shortlist'}. `+(chosen.nonworsening?'Selected layout passed the two-weather heat check.':'Selected layout worsens a modeled heat metric in at least one preset.'),
   cards:[['Planting used / cap',cost],['Irrigation used / cap',water],['Additional canopy',area(chosen.canopy.added)],['Proposed sites',String(picks.length)]],
   columns:heatColumns,rows:Object.entries(cases).map(([w,c])=>heatRow(c.label,existing.cases[w],chosen.cases[w])),
-  maps:heatMaps(model.points,b.grid,a.grid,name),sites:siteRows(picks,dataset.origin).map((r,i)=>({...r,...(schedule?.sites[i]?{scientific:schedule.sites[i].scientific,stock:schedule.sites[i].stock,source:schedule.sites[i].source}:{})})),
+  maps:heatMaps(model.points,b.grid,a.grid,name),sites:siteRows(picks,dataset.origin).map((r,i)=>({...r,...(schedule?.sites[i]?{scientific:schedule.sites[i].scientific,stock:schedule.sites[i].stock,source:schedule.sites[i].source,matchBasis:schedule.sites[i].matchBasis}:{})})),
   actions:!picks.length?['If seeking a planting option, revise the caps or profile and rerun. Do not budget for benefits that this run did not find.']:
     ['Use the numbered sites as candidates to verify on the ground. Compare the remaining high-stress areas under both presets before choosing a layout.', ...notes],
   limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs. Species listed are examples for generic crowns, not site-specific recommendations. Germination, soil water and survival are not simulated.',
@@ -90,10 +101,10 @@ export function lossReport({result:d,view,dataset}){
   scope:weatherText(d.forcing),snapshot:dataset.accessed,layer:{delta:'Change from existing',before:'Historical baseline',after:'After canopy loss',trees:'Illustrated trees after loss','before-trees':'Illustrated trees before loss',removed:'Canopy removed'}[view],
   summary:d.percent===0?'No canopy removed. Baseline and experiment are identical.':`${area(d.impact.total.entered38)} newly reaches 38°C UTCI in the sampled area. ${area(a.severe)} is at or above that threshold after the loss.`,
   reason:'The same weather, buildings and assumptions are used on both maps. Only the mapped historical canopy changes.',
-  detail:`${area(d.impact.total.entered32)} also newly reaches 32°C UTCI in this preset. Square and footpath means describe different places, not different groups of people.`,
+  detail:`${area(d.impact.total.entered32)} also newly reaches 32°C UTCI in this preset. The nearby-path mean covers mapped paths outside the square study bounds, not all paths or a group of people.`,
   method:d.engine||'SOLWEIG pedestrian heat model',
   cards:[['2021 canopy removed',area(d.canopy.removed)],['Mean UTCI change',signed(d.impact.total.deltaMean)+'°C'],
-    ['Square mean change',signed(d.impact.square.deltaMean)+'°C'],['Footpath mean change',signed(d.impact.paths.deltaMean)+'°C']],
+    ['Square mean change',signed(d.impact.square.deltaMean)+'°C'],['Paths outside square · mean change',signed(d.impact.paths.deltaMean)+'°C']],
   columns:heatColumns,rows:[heatRow(d.forcing.label,b,a)],maps:heatMaps(d.points,b.grid,a.grid,'After canopy loss'),sites:[],
   actions:d.percent===0?['Try another loss percentage or pattern to compare exposure.']:
    ['Check the highest-change square and footpath locations before prioritizing canopy protection or collecting pedestrian observations.'],
