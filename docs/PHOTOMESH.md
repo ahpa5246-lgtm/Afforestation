@@ -1,6 +1,6 @@
 # Melbourne Operations — photographic and analytical layers
 
-The Command Deck now opens on the City of Melbourne's May 2020 photographic mesh, not an extruded building preview. The two official public I3S SceneServer layers are `Melb_Uni_WGS84` (Carlton and the university area) and `CBD_WGS84`. Their geographic extents were checked against the study point and the CBD. Camera presets and numbered planting proposals use longitude/latitude at the pilot site.
+The City workspace opens in the walkable City model. Select Photomesh to stream the City of Melbourne’s May 2020 photographic mesh. The two official public I3S SceneServer layers are `Melb_Uni_WGS84` (Carlton and the university area) and `CBD_WGS84`. Their geographic extents were checked against the study point and the CBD. Camera presets and numbered planting proposals use longitude/latitude at the pilot site.
 
 - [Municipal dataset and imagery provenance](https://data.melbourne.vic.gov.au/explore/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020/information/)
 - [Victorian data catalogue and CC BY 4.0 terms](https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020)
@@ -17,7 +17,7 @@ If WebGL or the public imagery stream fails, the status labels the failure and t
 
 ## Resource profile
 
-Starts the Cesium runtime only when the Command Deck opens in Photomesh mode. Follows view-dependent I3S levels of detail, caps render resolution, disables rendering when the view is inactive, and exposes no fake data when the service fails. Local runtime assets add approximately 13 MB to static deployment; the uncompressed JS runtime is 5.8 MB and needs compressed HTTP in a hosted build. Geometry and textures are additional, dependent on camera and service. GPU and bandwidth budgets on ordinary mobile hardware are not yet established.
+Starts the Cesium runtime only when Photomesh is selected. Follows view-dependent I3S levels of detail, caps render resolution, disables rendering when the view is inactive, and exposes no fake data when the service fails. Local runtime assets add approximately 13 MB to static deployment; the uncompressed JS runtime is 5.8 MB and needs compressed HTTP in a hosted build. Geometry and textures are additional, dependent on camera and service. GPU and bandwidth budgets on ordinary mobile hardware are not yet established.
 
 ## Reproduce
 
@@ -27,7 +27,7 @@ The user-reference workflow diagram inspired the linked calculation trace, not a
 
 ## Canvas-first CAD layout
 
-The 3D viewport owns the workspace. The short top toolbar is for view switching and the Inspector button; a single status strip names the selected plan and estimates. The Inspector overlays the viewport without resizing it and is closed by default on desktop and mobile. It contains layers, candidate sites, current assumptions and a folded calculation trace. Escape and the close button restore focus to the Inspector control. Navigating away closes the overlay but does not reset the scenario. The interaction pattern is informed by the official [SketchUp for Web modeling interface](https://help.sketchup.com/en/sketchup-web/navigating-sketchup-web) and [Snaptrude workspace documentation](https://help.snaptrude.com/en/articles/17761284-the-snaptrude-interface-modes-panels-and-toolbars); no source code or product assets from either application are copied.
+The 3D viewport owns the City workspace. The short top toolbar is for view switching and the Inspector button; a single status strip names the selected plan and estimates. The Inspector overlays the viewport without resizing it and is closed by default on desktop and mobile. It contains layers, candidate sites, current assumptions and a folded calculation trace. Escape and the close button restore focus to the Inspector control. Navigating away closes the overlay but does not reset the scenario. The interaction pattern is informed by the official [SketchUp for Web modeling interface](https://help.sketchup.com/en/sketchup-web/navigating-sketchup-web) and [Snaptrude workspace documentation](https://help.snaptrude.com/en/articles/17761284-the-snaptrude-interface-modes-panels-and-toolbars); no source code or product assets from either application are copied.
 
 ## Detail and lighting refinements
 

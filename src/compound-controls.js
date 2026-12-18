@@ -8,7 +8,7 @@ const controls=[['air','air','°C'],['rh','rh','%'],['wind','wind',' m/s'],['los
 const names={existing:'No new trees',compact:'Compact crowns',medium:'Medium crowns',mixed:'Mixed crowns'}
 const fmt=value=>value.toLocaleString('en-AU')
 
-export function compoundControls({getDataset,api,activate,redraw,onLocate}){
+export function compoundControls({getDataset,api,activate,redraw,onLocate,canPresent}){
  let output=null, study=null, sun=null, shown=false, pending=null
  const settings=()=>Object.fromEntries(controls.map(([id,key])=>[key,Number($('compound-'+id).value)]))
  const values=()=>({budget:$('heat-budget').valueAsNumber,water:$('heat-water').valueAsNumber})
@@ -20,20 +20,22 @@ export function compoundControls({getDataset,api,activate,redraw,onLocate}){
   const remaining=Number.isInteger(water)&&water>=0?`${fmt(Math.floor(water*(100-w.irrigationLoss)/100))} L/week available`:'Set a valid baseline water cap'
   $('compound-readout').textContent=`${remaining} · air drying demand (VPD): ${vpd.toFixed(2)} kPa.`
  }
- function clear(){
-  if(pending){
+ function clear(cancelPending=false){
+  if(cancelPending&&pending){
    pending.abort();pending=null
    $('compound-run').disabled=false
    status('Simulation closed. Run it again to show results.')
   }
   const was=shown
   shown=false
+  $('compound-show').hidden=!output
   return was
  }
  function change(){
   pending?.abort();pending=null
   if(clear())redraw()
   output=null
+  $('compound-show').hidden=true
   $('compound-run').disabled=!getDataset()
   $('compound-result').hidden=true
   readout()
@@ -64,7 +66,7 @@ export function compoundControls({getDataset,api,activate,redraw,onLocate}){
   const a=Object.assign(document.createElement('a'),{href:url,download:'verdantiq-compound-sites.geojson'})
   a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  })
- function draw(){
+ function draw(present=true){
   if(!output)return
   const chosen=$('compound-layout').value, layout=output.result[chosen]
   if(!layout)return
@@ -82,8 +84,9 @@ export function compoundControls({getDataset,api,activate,redraw,onLocate}){
    control.addEventListener('click',()=>{if(!shown)draw();inspect(s.id,true)})
    li.append(control);return li
   }))
-  shown=true
-  activate()
+  shown=present
+  $('compound-show').hidden=present
+  if(present)activate()
  }
  for(const [id] of controls)$('compound-'+id).addEventListener('input',change)
  for(const id of ['heat-budget','heat-water'])$(id).addEventListener('input',change)
@@ -91,7 +94,8 @@ export function compoundControls({getDataset,api,activate,redraw,onLocate}){
   for(const [id,key] of controls)$('compound-'+id).value={air:41,rh:14,wind:11,irrigationLoss:60}[key]
   change()
  })
- $('compound-layout').addEventListener('change',draw)
+ $('compound-layout').addEventListener('change',()=>draw())
+ $('compound-show').addEventListener('click',()=>draw())
  $('compound-run').addEventListener('click',async()=>{
   const dataset=getDataset(), caps=values()
   if(!dataset||pending)return
@@ -118,7 +122,7 @@ export function compoundControls({getDataset,api,activate,redraw,onLocate}){
    status(out.best!=='existing'?`${out.engine} · ${names[out.best]} performed best among these tested layouts.`:
     Object.keys(out.result).length===1?'No tested layout adds trees under the remaining water and budget.':
     'None of the tested planting layouts improved heat without worsening a heat metric.')
-   draw()
+   draw(canPresent())
   }catch(error){
    if(pending===controller)status(error.message||'This simulation did not finish. No new map shown.')
   }finally{
@@ -126,7 +130,7 @@ export function compoundControls({getDataset,api,activate,redraw,onLocate}){
   }
  })
  readout()
- return {clear,inspect,ready(){readout();$('compound-run').disabled=false},
+ return {clear,inspect,invalidate:change,ready(){readout();$('compound-run').disabled=false},
   scene(){
    if(!shown||!output)return null
    const layout=output.result[$('compound-layout').value]

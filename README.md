@@ -17,7 +17,7 @@ With the budget unchanged and irrigation reduced to **350 L/week**, the shade-aw
 
 These are **scenario results**, not field measurements, cooling forecasts, or procurement quotes. The area comes from a 2 m sampling grid. The heuristic is not a proof of global optimality. See [Methods, assumptions, and data provenance](docs/METHODS.md).
 
-The Command Deck streams the City of Melbourne’s 2020 photogrammetry, including actual building and terrain textures. See the [photomesh sources, dependencies, and release limits](docs/PHOTOMESH.md). The Shade analysis mode is a separate numerical representation, not an estimation from the imagery.
+The City workspace opens in a walkable architectural model. Switch to Photomesh to stream the City of Melbourne’s 2020 photogrammetry, including photographed building and terrain textures. See the [photomesh sources, dependencies, and release limits](docs/PHOTOMESH.md). The Shade analysis mode is a separate numerical representation, not an estimation from the imagery.
 
 ## Run it
 Requires Node 22.12+ and a browser with WebGL 2 for the 3D view. The numerical calculator also works without WebGL.
@@ -34,9 +34,9 @@ Open the URL printed by Vite. To run the 3D and shade workbench on a static host
 In the Scenario Engine, **Prove best layout** runs the open-source HiGHS solver on the same modeled candidate grid and resource caps. See [solver scope and open data choices](docs/OPEN_SOURCES.md).
 
 
-The review version is organized as four linkable workspaces: **Briefing**, **Command Deck**, **Scenario Engine**, and **Evidence**. The [UI review](docs/UI-REVIEW.md) documents references and license decisions. The [validation report](docs/VALIDATION.md) separates verified calculations from field work still required.
+The review version has four linked views: **Briefing**, **City workspace**, **Solar shade comparison**, and **Evidence**. The [UI review](docs/UI-REVIEW.md) documents references and license decisions. The [validation report](docs/VALIDATION.md) separates verified calculations from field work still required.
 
-1. Orbit the photographic city or choose Map, Park, and Skyline. Switch to Shade analysis to inspect the model. The dashed rectangle bounds the study plot.
+1. Explore the City model in Orbit, Map, Park, Street, or Lygon. Use Photomesh for archived aerial textures, or Analysis grid to inspect the model. The dashed rectangle bounds the study plot.
 2. Set the date, time, budget, and weekly irrigation cap. Generate a planting plan.
 3. Compare Existing, Uniform baseline, and Greedy. Blue marks baseline shade; lime marks new shade.
 4. Download a GeoJSON of the selected placements and run parameters. Data & methods lists the source datasets.
@@ -81,3 +81,5 @@ The [feature-verification ledger](docs/FEATURE_VERIFICATION.md) records actual t
 The [neural planting sketch](docs/NEURAL_HEAT_SKETCH.md) provides an explicitly labeled interactive preview for a manual layout, with a separate same-layout SOLWEIG check.
 
 Read [Carlton species evidence and sensitivity checks](docs/SPECIES_EVIDENCE.md) for the experimental branch’s tree traits, coverage and reproducible audits.
+
+The [Carlton field verification log](docs/FIELD_VALIDATION.md) explains tree inventory search, proposal-site and soil evidence, compound-weather controls, and sensitivity comparisons. A compound scenario that finishes after you leave its panel stays available there until you choose to show it; it does not replace the map you are working with.

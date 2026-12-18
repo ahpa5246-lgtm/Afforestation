@@ -443,7 +443,7 @@ function run(){
 $('controls').addEventListener('submit',e=>{e.preventDefault();if(dataset)run()})
 $('twin-mode').addEventListener('change',()=>{env.clear();studio.clear();sketch.clear();requestRender()})
 $('reset-analysis').addEventListener('click',()=>{
- env.clear();studio.clear();sketch.clear();$('twin-mode').value='existing';requestRender();$('inspector-toggle').focus()
+ env.clear(true);studio.clear();sketch.clear();$('twin-mode').value='existing';requestRender();$('inspector-toggle').focus()
 })
 for(const [id,k] of [['photo-shade','shade'],['mesh-lines','wireframe'],['pins-layer','pins'],['crowns-layer','crowns']]){
  $(id).addEventListener('click',()=>{const on=!photoLayers[k];photoLayers[k]=on;$(id).setAttribute('aria-pressed',String(on));photo?.setLayer(k,on);if(k==='shade')$('overlay-legend').hidden=!on;if(k==='crowns')$('crowns-legend').hidden=!on})

@@ -44,6 +44,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  const policy=()=>decisionPolicy(goal(),$('heat-profile').value,$('heat-stock').value)
  function configure(){
   $('planting-inputs').hidden=['air','humidity'].includes(goal())
+  $('compound-weather').hidden=Boolean(policy().blocked)
   $('heat-profile').disabled=goal()==='drought'
   $('heat-profile').hidden=goal()==='drought'
   $('heat-profile-label').hidden=goal()==='drought'
@@ -153,8 +154,8 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   $('heat-forcing').textContent=`${c.air}°C air · ${c.rh}% RH · ${c.wind} m/s · ${c.solar} W/m². Preset, not current weather.`
  }
  loadCase()
- function clear(){
-  climate.clear()
+ function clear(cancelClimate=false){
+  climate.clear(cancelClimate)
   selected=false
   $('heat-clear').textContent='Show heat overlay'
   onScene(false)
@@ -228,10 +229,11 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  }
  const drop=()=>{
   pending?.abort();pending=null
-  result=null;$('heat-result').hidden=true;clear();configure()
+  result=null;$('heat-result').hidden=true;clear(true);configure()
  }
  for(const id of inputs)$(id).addEventListener('input',()=>{
   drop();if(id==='heat-focus')paintEvidence()
+  if(id==='heat-focus'||id==='heat-stock')climate.invalidate()
   setStatus(policy().blocked||'Inputs changed. Compare planting plans to update the map.')
  })
  $('heat-view').addEventListener('change',draw)
@@ -367,7 +369,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    item.append(name,text,locate,source);return item
   }))
  })
- const climate=compoundControls({getDataset:()=>dataset,api,onLocate,redraw:()=>onScene(false),activate:()=>{
+ const climate=compoundControls({getDataset:()=>dataset,api,onLocate,canPresent,redraw:()=>onScene(false),activate:()=>{
   selected=false
   $('heat-clear').textContent='Show heat overlay'
   onScene(true)
