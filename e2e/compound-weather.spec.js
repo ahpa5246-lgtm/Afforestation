@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
 const server=process.env.ECO_URL
 test.skip(!server,'Use the hosted SOLWEIG test service')
 test.use({reducedMotion:'reduce'})
@@ -7,7 +8,9 @@ test.setTimeout(155000)
 test('joint weather controls change real UTCI maps and irrigation limits, without a fire prediction',async({page})=>{
  await page.goto(new URL('#twin',server).href)
  await page.locator('.planting-entry').click()
- await page.locator('#compound-weather summary').click()
+ await page.locator('#compound-weather > summary').focus()
+ await page.keyboard.press('Enter')
+ await expect(page.locator('#compound-weather')).toHaveAttribute('open','')
  const submit=async()=>{
   const response=page.waitForResponse(r=>r.url().endsWith('/api/compound-weather')&&r.request().method()==='POST',{timeout:60000})
   await page.locator('#compound-run').click()
@@ -18,6 +21,17 @@ test('joint weather controls change real UTCI maps and irrigation limits, withou
  }
  const baseline=await submit()
  expect(baseline.settings).toEqual({air:34,rh:32,wind:2.5,irrigationLoss:0})
+ const scenario=Object.keys(baseline.result).find(k=>baseline.result[k].picks.length)
+ expect(scenario).toBeTruthy()
+ await page.locator('#compound-layout').selectOption(scenario)
+ await page.getByText('Proposed locations and field checks',{exact:true}).click()
+ await page.locator('#compound-locations button').first().click()
+ const exported=page.waitForEvent('download')
+ await page.locator('#compound-export').click()
+ const file=JSON.parse(await readFile(await (await exported).path(),'utf8'))
+ expect(file.verdantiq.settings).toEqual(baseline.settings)
+ await expect(page.locator('#compound-site-evidence')).toContainText(file.features[0].properties.species_candidate)
+ expect(file.features[0].properties.soil_verified_at_site).toBe(false)
  await page.locator('#compound-hot').click()
  await expect(page.locator('#compound-wind-value')).toHaveText('11 m/s')
  await expect(page.locator('#compound-result')).toBeHidden()

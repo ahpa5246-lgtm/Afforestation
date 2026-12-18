@@ -610,6 +610,18 @@ export async function createScene(el,data,onStreet=()=>{}){
   ray.setFromCamera({x:2*(x-r.left)/r.width-1,y:1-2*(y-r.top)/r.height},camera)
   return ray.ray.intersectPlane(plane,new T.Vector3())
  }
+ function inspectProposal(x,y){
+  const proposal=groupsByLayer.proposal
+  if(!proposal?.visible||!proposal.children.some(n=>n.userData.siteId)||!groundAt(x,y))return false
+  world.updateMatrixWorld(true)
+  const hits=ray.intersectObjects(proposal.children.filter(n=>n.userData.siteId),true)
+  const hit=hits[0]?.object
+  let node=hit
+  while(node&&node!==proposal&&!node.userData.siteId)node=node.parent
+  if(!node?.userData.siteId)return false
+  el.dispatchEvent(new CustomEvent('verdantiq-site-inspect',{detail:node.userData.siteId}))
+  return true
+ }
  function translate(dx,dz){
   deltaCamera.set(dx,0,dz);camera.position.add(deltaCamera);controls.target.add(deltaCamera);last=null
   updateWalkPose()
@@ -728,7 +740,9 @@ export async function createScene(el,data,onStreet=()=>{}){
   }
   if(!gesture||gesture.id!==e.pointerId)return
   const g=gesture;gesture=null
-  if(canWalk()&&tap&&!g.drag&&!g.look&&!isWalkDrag(e.clientX-g.startX,e.clientY-g.startY,e.pointerType==='touch'))goAt(e.clientX,e.clientY)
+  if(canWalk()&&tap&&!g.drag&&!g.look&&!isWalkDrag(e.clientX-g.startX,e.clientY-g.startY,e.pointerType==='touch')){
+   if(!inspectProposal(e.clientX,e.clientY))goAt(e.clientX,e.clientY)
+  }
   else if(g.drag)el.dataset.walkStatus='idle'
  }
  canvasEl.addEventListener('pointerup',e=>finishPointer(e,true))

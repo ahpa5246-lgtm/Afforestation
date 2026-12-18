@@ -315,3 +315,8 @@ html[data-workspace=twin] #decision-inspector .task-picker small{color:#c8d1d5}
 #walk-shade-title {scroll-margin-block-start:12px}
 
 .compound-inputs{display:grid;gap:5px;margin-block:12px}.compound-inputs label{display:flex;justify-content:space-between;gap:7px}.compound-inputs output{font-variant-numeric:tabular-nums;color:#e4efbc}.compound-inputs input[type=range]{width:100%;min-width:0}#compound-layout{width:100%;margin-block:4px 8px}
+
+.site-evidence{margin:10px 0;padding:9px 12px;border-inline-start:2px solid #d4b76a;background:#25332b}
+.site-evidence p{margin:5px 0}.site-evidence a,#tree-register-records a{margin-inline-end:10px}
+#tree-register-find{box-sizing:border-box;width:100%;margin:5px 0}
+#tree-register-records button,#compound-locations button{border:1px solid #777;background:#314035;color:#ecf1e5;cursor:pointer;padding:4px 8px;margin:2px 8px 4px 0}

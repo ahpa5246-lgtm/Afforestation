@@ -1,3 +1,4 @@
+import {exclusiveShade,geometricSensitivity,inventoryMatches,inventorySource,renderSiteData,siteFeature} from './planting-diagnostics.js'
 import {compoundControls} from './compound-controls.js'
 import cases from '../eco/cases.json'
 import {airEvidence,airSensor,climateEvidence,decisionPolicy,describeAdultHeight,inventoryEvidence,planReadiness,precinct,speciesSchedule} from './planting-brief.js'
@@ -105,7 +106,21 @@ export function environmentalControls(onScene,canPresent,onLocate) {
 
  }
  const scheduleFor=picks=>speciesSchedule(picks,dataset.origin,dataset.trees)
+ function siteFeatures(picks){
+  const marginal=exclusiveShade(result.study,result.sun,picks)
+  return scheduleFor(picks).sites.map((site,i)=>siteFeature(site,dataset.origin,marginal[i]))
+ }
+ function inspectPlanting(id,locate=false){
+  if(!result)return
+  const picks=result.model.result[$('heat-view').value]?.picks??[]
+  const site=siteFeatures(picks).find(x=>x.properties.site_id===id)
+  if(!site)return
+  if(!selected)draw()
+  renderSiteData($('proposal-site-evidence'),site)
+  if(locate)onLocate(picks[id-1].slice(0,2),true)
+ }
  function drawSchedule(picks){
+  $('proposal-site-evidence').hidden=true
   const {groups,sites}=scheduleFor(picks)
   $('planting-schedule').hidden=!sites.length
   $('species-totals').replaceChildren(...groups.map(group=>{
@@ -127,7 +142,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    const name=document.createElement('strong'), note=document.createElement('small')
    button.type='button';name.textContent=`Site ${site.id} · ${site.name} example`
    note.textContent=`${site.lat.toFixed(6)}, ${site.lon.toFixed(6)} · ${site.stock}`
-   button.append(name,note);button.addEventListener('click',()=>{if(!selected)draw();onLocate(site.p)})
+   button.append(name,note);button.addEventListener('click',()=>inspectPlanting(site.id,true))
    li.append(button);return li
   }))
  }
@@ -164,6 +179,17 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   ].map(([scenario,x])=>Object.assign(document.createElement('li'),{textContent:
    `${scenario}: ${fmt(x.area)} m² new shade · AUD ${fmt(x.cost)} · ${fmt(x.water)} L/week · ${x.fits?'within caps':'over cap'}`
   })):[]))
+  if(stress){
+   const k=result.opts.some(o=>o.k===1)?1:result.opts[0]?.k
+   const fixed=result.opts.filter(o=>o.k===k)
+   const caps={budget:result.model.budget,water:result.model.water}
+   const uniform=plan(fixed,{...caps,mode:'baseline',uniformProfile:k})
+   const locationFirst=plan(fixed,caps)
+   const compactAtSameSites=fixedLayoutStress(result.study,result.sun,active.picks.map(([x,z])=>[x,z,0]),caps)?.base
+   $('placement-counterfactual').textContent=k===undefined?'':`Separate the effects: ${profiles[k].name} crowns only, uniform vs. shade-led placement: ${uniform.area} → ${locationFirst.area} m². Keeping the selected sites but using all compact crowns: ${stress.base.area} → ${compactAtSameSites.area} m²${compactAtSameSites.fits?'':' (over cap)'}. Geometry, not a biological species comparison.`
+   const {base,replanned,changed}=geometricSensitivity(result.study,result.opts,caps)
+   $('weather-replan-proof').textContent=`Re-plan for modeled shade after all three shocks: ${base.picks.length} → ${replanned.picks.length} trees; ${base.area} → ${replanned.area} m². ${changed?'The chosen sites or profiles change.':'The same sites and profiles remain.'} This is a separate geometric run, not a new heat recommendation.`
+  }
   const stats=[
    [active.mean.toFixed(1)+'°C','Mean UTCI'],
    [fmt(active.above)+' m²','At or above 32°C'],
@@ -215,12 +241,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   if(!result||!dataset)return
   const name=$('heat-view').value,r=result.model.result[name]
   if(!r?.picks.length||planReadiness(r,result.model,result.opts).status==='over-limit')return
-  const features=scheduleFor(r.picks).sites.map(site=>({type:'Feature',
-   geometry:{type:'Point',coordinates:[site.lon,site.lat]},
-   properties:{site_id:site.id,profile:profiles[site.profile].name,cost_aud:profiles[site.profile].cost,
-   irrigation_l_week:profiles[site.profile].water,species_candidate:site.scientific,
-   planting_stock:site.stock,species_evidence:site.source,species_match_basis:site.matchBasis,pilot_inventory_exact_matches:site.snapshotCount,
-   species_trait_source:site.austraits.source,site_verified:false}}))
+  const features=siteFeatures(r.picks)
   const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
   const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.goal, solver_objective:result.model.focus,
    cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
@@ -332,7 +353,21 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    .catch(()=>{if(feedRequest===request)paint('unavailable',{feedError:true})})
    .finally(()=>{if(feedRequest===request){feedRequest=null;liveTimer=setTimeout(refreshFeeds,5*60*1000)}})
  }
- const climate=compoundControls({getDataset:()=>dataset,api,redraw:()=>onScene(false),activate:()=>{
+ $('tree-register-find').addEventListener('input',()=>{
+  if(!dataset)return
+  const query=$('tree-register-find').value.trim(),matches=inventoryMatches(dataset.trees,query)
+  $('tree-register-matches').textContent=query?`${matches.length} matching records${matches.length>12?' · first 12 shown':''}.`:''
+  $('tree-register-records').replaceChildren(...matches.slice(0,12).map(record=>{
+   const item=document.createElement('li'), name=document.createElement('strong'), text=document.createElement('p')
+   const locate=document.createElement('button'), source=document.createElement('a')
+   name.textContent=`#${record.id} · ${record.species??record.name}`
+   text.textContent=`Trunk diameter: ${record.dbhCm===null?'not recorded':record.dbhCm+' cm'} · Current health: not in snapshot · Model: illustrative, not a scan.`
+   locate.type='button';locate.textContent='Locate record';locate.addEventListener('click',()=>onLocate(record.p,true))
+   source.href=inventorySource;source.textContent='Municipal inventory'
+   item.append(name,text,locate,source);return item
+  }))
+ })
+ const climate=compoundControls({getDataset:()=>dataset,api,onLocate,redraw:()=>onScene(false),activate:()=>{
   selected=false
   $('heat-clear').textContent='Show heat overlay'
   onScene(true)
@@ -352,6 +387,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   },
   init(snapshot){
    dataset=snapshot
+   climate.ready()
    const registry=inventoryEvidence(snapshot.trees)
    $('tree-register-summary').textContent=`${fmt(registry.total)} records · ${fmt(registry.named)} named · ${fmt(registry.measuredDbh)} with trunk diameter · ${fmt(registry.healthUnknown)} without current condition data.`
    $('tree-register-species').replaceChildren(...registry.species.map(({name,count})=>
@@ -361,6 +397,12 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   },
 
   clear,
+  inspectSite(id){
+   const isCompound=Boolean(climate.scene())
+   if(isCompound)climate.inspect(id);else if(selected)inspectPlanting(id)
+   const panel=$(isCompound?'compound-site-evidence':'proposal-site-evidence')
+   if(!panel.hidden)panel.scrollIntoView({block:'nearest'})
+  },
   reporting(){
    if(!selected||!result)return null
    const layout=$('heat-view').value

@@ -496,7 +496,11 @@ const env=environmentalControls(on=>{
  if(on){studio.clear();sketch.clear();$('twin-mode').value='existing'}
  if(on&&visualMode==='photo'){visualMode='architecture';showMode()}
  else requestRender()
-},()=>presenting('planting'),point=>{scene?.focus(point);if(matchMedia('(max-width: 700px)').matches)setInspector(false)})
+},()=>presenting('planting'),(point,keepEvidence=false)=>{scene?.focus(point);if(!keepEvidence&&matchMedia('(max-width: 700px)').matches)setInspector(false)})
+$('scene').addEventListener('verdantiq-site-inspect',event=>{
+ openTool('planting',$('inspector-toggle'),false)
+ env.inspectSite(event.detail)
+})
 const sketch=heatSketch({
  canPresent:()=>presenting('sketch'),
  onMap(){env.clear();studio.clear();$('twin-mode').value='existing';if(visualMode==='photo'){visualMode='architecture';showMode()}else requestRender()},

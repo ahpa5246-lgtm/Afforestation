@@ -124,7 +124,10 @@
        <summary>Municipal tree inventory</summary>
        <p class="hint" id="tree-register-summary"></p>
        <p class="hint">No current health field in this snapshot. A missing trunk diameter is not a sick or missing tree.</p>
-       <ol id="tree-register-species" class="hint"></ol>
+       <label for="tree-register-find">Find a tree by municipal ID, species or common name</label>
+       <input type="search" id="tree-register-find" placeholder="e.g. 1023114">
+       <p class="hint" id="tree-register-matches" role="status"></p><ul class="hint" id="tree-register-records"></ul>
+       <details><summary>Species counts</summary><ol id="tree-register-species" class="hint"></ol></details>
       </details>
      </section>
      <section class="env-drawer task-panel" id="env-thermal" data-task-panel="planting" hidden aria-label="Planting experiment">
@@ -157,6 +160,9 @@
        <label for="heat-layer">Overlay<select id="heat-layer"><option value="absolute">Heat stress</option><option value="delta">Change vs existing</option></select></label></div>
        <section id="planting-schedule" class="planting-schedule" aria-labelledby="planting-schedule-title" hidden>
         <h3 id="planting-schedule-title">Candidate sites and species examples</h3>
+        <p class="hint">Select a gold-ring tree on the city map or a site from the list to inspect it.</p>
+        <article id="proposal-site-evidence" class="site-evidence hint" aria-live="polite" hidden></article>
+        <p class="hint"><a href="https://participate.melbourne.vic.gov.au/carlton-urban-forest/community-consultation">Carlton establishment practice</a>: the city describes three years of intensive care for newly planted trees, not three years until useful shade.</p>
         <p class="hint">The site screen avoids mapped paving and kerbs plus 1 m. Species illustrate canopy profiles, not selection from site conditions. Check species, soil, drainage, utilities, establishment water and quotes before planting.</p>
         <ul id="species-totals"></ul>
         <details class="heat-info"><summary>Proposed locations</summary><ol id="planting-locations"></ol></details>
@@ -167,6 +173,8 @@
         <summary>What if costs or water rise?</summary>
         <p class="hint">The same sites and canopy heights, tested with smaller crowns and higher resource demand. The 20% changes are test assumptions. Shade here is geometric at the preset time, separate from the heat result; no re-optimization.</p>
         <ul class="hint" id="planting-stress-rows"></ul>
+        <p class="hint" id="placement-counterfactual"></p>
+        <p class="hint" id="weather-replan-proof"></p>
        </details>
        <div class="heat-actions"><button type="button" id="heat-clear" class="button outline">Hide heat overlay</button><button type="button" id="heat-export" class="button outline">Export plan</button></div>
        <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
@@ -186,12 +194,15 @@
        </div>
        <p class="hint" id="compound-readout"></p>
        <div class="heat-actions"><button type="button" id="compound-hot" class="button outline">Try hot, dry and windy</button>
-        <button type="button" id="compound-run" class="button green">Simulate on map</button></div>
+        <button type="button" id="compound-run" class="button green" disabled>Simulate on map</button></div>
        <p class="hint" id="compound-status" role="status"></p>
        <div id="compound-result" hidden>
         <label for="compound-layout">Layout on 3D map</label><select id="compound-layout"></select>
         <p class="hint" id="compound-benefit"></p>
         <ul class="hint" id="compound-species"></ul>
+        <details class="heat-info"><summary>Proposed locations and field checks</summary><ol id="compound-locations"></ol></details>
+        <article id="compound-site-evidence" class="site-evidence hint" aria-live="polite" hidden></article>
+        <button type="button" id="compound-export" class="button outline">Export scenario sites</button>
        </div>
        <p class="hint">Air dryness is not soil drought. Wind is a heat-model input, not a street wind field. No ignition, flood or fire-danger prediction. <a href="https://www.cfa.vic.gov.au/warnings-and-restrictions/fire-bans-ratings-and-restrictions/about-fire-danger-ratings">Official Victorian fire danger</a> · <a href="https://www.fao.org/4/X0490E/x0490e07.htm">FAO air dryness formula</a></p>
       </details>

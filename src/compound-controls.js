@@ -1,3 +1,4 @@
+import {exclusiveShade,renderSiteData,siteFeature} from './planting-diagnostics.js'
 import weather from '../eco/cases.json' with {type:'json'}
 import {buildStudy,makeOptions,plan,profiles,sunAt} from './model.js'
 import {speciesSchedule} from './planting-brief.js'
@@ -7,7 +8,7 @@ const controls=[['air','air','°C'],['rh','rh','%'],['wind','wind',' m/s'],['los
 const names={existing:'No new trees',compact:'Compact crowns',medium:'Medium crowns',mixed:'Mixed crowns'}
 const fmt=value=>value.toLocaleString('en-AU')
 
-export function compoundControls({getDataset,api,activate,redraw}){
+export function compoundControls({getDataset,api,activate,redraw,onLocate}){
  let output=null, study=null, sun=null, shown=false, pending=null
  const settings=()=>Object.fromEntries(controls.map(([id,key])=>[key,Number($('compound-'+id).value)]))
  const values=()=>({budget:$('heat-budget').valueAsNumber,water:$('heat-water').valueAsNumber})
@@ -33,11 +34,36 @@ export function compoundControls({getDataset,api,activate,redraw}){
   pending?.abort();pending=null
   if(clear())redraw()
   output=null
-  $('compound-run').disabled=false
+  $('compound-run').disabled=!getDataset()
   $('compound-result').hidden=true
   readout()
   status('Scenario changed. Simulate to redraw the map.')
  }
+ function features(layout){
+  const d=getDataset()
+  const shade=exclusiveShade(study,sun,layout.picks)
+  return speciesSchedule(layout.picks,d.origin,d.trees).sites.map((site,i)=>siteFeature(site,d.origin,shade[i]))
+ }
+ function inspect(id,locate=false){
+  if(!shown||!output)return
+  const layout=output.result[$('compound-layout').value]
+  const chosen=features(layout).find(f=>f.properties.site_id===id)
+  if(!chosen)return
+  renderSiteData($('compound-site-evidence'),chosen)
+  if(locate)onLocate(layout.picks[id-1].slice(0,2),true)
+ }
+ $('compound-export').addEventListener('click',()=>{
+  if(!output)return
+  const layout=$('compound-layout').value, result=output.result[layout]
+  if(!result.picks.length)return
+  const file={type:'FeatureCollection',features:features(result),verdantiq:{
+   layout,settings:output.settings,water_available_l_week:output.waterAvailable,budget_aud:output.budget,
+   engine:output.engine,not_field_validated:true
+  }}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/geo+json'}))
+  const a=Object.assign(document.createElement('a'),{href:url,download:'verdantiq-compound-sites.geojson'})
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ })
  function draw(){
   if(!output)return
   const chosen=$('compound-layout').value, layout=output.result[chosen]
@@ -48,6 +74,14 @@ export function compoundControls({getDataset,api,activate,redraw}){
   const schedule=speciesSchedule(layout.picks,getDataset().origin,getDataset().trees)
   $('compound-species').replaceChildren(...schedule.groups.map(g=>
    Object.assign(document.createElement('li'),{textContent:`${g.count} × ${g.name} · candidate example, not field approved`})))
+  $('compound-site-evidence').hidden=true
+  $('compound-export').disabled=!schedule.sites.length
+  $('compound-locations').replaceChildren(...schedule.sites.map(s=>{
+   const li=document.createElement('li')
+   const control=Object.assign(document.createElement('button'),{type:'button',textContent:`Site ${s.id} · ${s.name}`})
+   control.addEventListener('click',()=>{if(!shown)draw();inspect(s.id,true)})
+   li.append(control);return li
+  }))
   shown=true
   activate()
  }
@@ -92,7 +126,7 @@ export function compoundControls({getDataset,api,activate,redraw}){
   }
  })
  readout()
- return {clear,
+ return {clear,inspect,ready(){readout();$('compound-run').disabled=false},
   scene(){
    if(!shown||!output)return null
    const layout=output.result[$('compound-layout').value]
