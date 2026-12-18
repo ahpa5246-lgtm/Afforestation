@@ -96,7 +96,7 @@ test('mixed planting and an alternative redraw different city sites from the rea
  await page.locator('.planting-entry').click()
  await page.locator('#heat-budget').fill('8000')
  await page.locator('#heat-water').fill('350')
- await page.locator('#heat-profile').selectOption('mixed')
+ await expect(page.locator('#heat-profile')).toHaveValue('mixed')
  const run=page.waitForResponse(r=>r.url().endsWith('/api/strategy')&&r.request().method()==='POST')
  await page.locator('#heat-run').click()
  expect((await run).ok()).toBeTruthy()
