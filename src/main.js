@@ -327,11 +327,11 @@ function renderScene(){
  const heat=sketch.scene()||studio.scene()||env.scene(), shadeMode=$('twin-mode').value
  const baseline=!heat&&shadeMode==='existing'
  const {study,sun}=heat||current,p=heat?.plan??current.plans[shadeMode]
- const title=heat?(heat.loss||heat.sketch?heat.name:'Planting · '+heat.name):names[shadeMode]
+ const title=heat?(heat.loss||heat.sketch||heat.compound?heat.name:'Planting · '+heat.name):names[shadeMode]
  const hasResult=Boolean(heat)||!baseline
  $('inspector-map-name').textContent=title
  $('reset-analysis').hidden=!hasResult
- $('report-open').hidden=!hasResult||Boolean(heat?.sketch)||(!heat&&(runDirty||study.noSun))
+ $('report-open').hidden=!hasResult||Boolean(heat?.sketch||heat?.compound)||(!heat&&(runDirty||study.noSun))
  $('short-results').hidden=!hasResult||removedMode(heat)
  $('heat-key').hidden=!heat||visualMode==='photo'||noHeatLegend(heat)
  const difference=heat?.thermal.kind==='delta'

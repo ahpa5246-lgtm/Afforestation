@@ -171,6 +171,30 @@
        <div class="heat-actions"><button type="button" id="heat-clear" class="button outline">Hide heat overlay</button><button type="button" id="heat-export" class="button outline">Export plan</button></div>
        <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
       </div>
+      <details class="heat-info" id="compound-weather">
+       <summary>Simulate heat, dry air and less water together</summary>
+       <p class="hint">One Carlton afternoon: change the weather and the water you can supply. These inputs are hypothetical, not a forecast.</p>
+       <div class="compound-inputs">
+        <label for="compound-air">Air temperature <output id="compound-air-value" for="compound-air"></output></label>
+        <input id="compound-air" type="range" value="34" min="20" max="45" step="1">
+        <label for="compound-rh">Relative humidity <output id="compound-rh-value" for="compound-rh"></output></label>
+        <input id="compound-rh" type="range" value="32" min="5" max="95" step="1">
+        <label for="compound-wind">Wind speed <output id="compound-wind-value" for="compound-wind"></output></label>
+        <input id="compound-wind" type="range" value="2.5" min="0.5" max="15" step="0.5">
+        <label for="compound-loss">Irrigation shortage <output id="compound-loss-value" for="compound-loss"></output></label>
+        <input id="compound-loss" type="range" value="0" min="0" max="100" step="1">
+       </div>
+       <p class="hint" id="compound-readout"></p>
+       <div class="heat-actions"><button type="button" id="compound-hot" class="button outline">Try hot, dry and windy</button>
+        <button type="button" id="compound-run" class="button green">Simulate on map</button></div>
+       <p class="hint" id="compound-status" role="status"></p>
+       <div id="compound-result" hidden>
+        <label for="compound-layout">Layout on 3D map</label><select id="compound-layout"></select>
+        <p class="hint" id="compound-benefit"></p>
+        <ul class="hint" id="compound-species"></ul>
+       </div>
+       <p class="hint">Air dryness is not soil drought. Wind is a heat-model input, not a street wind field. No ignition, flood or fire-danger prediction. <a href="https://www.cfa.vic.gov.au/warnings-and-restrictions/fire-bans-ratings-and-restrictions/about-fire-danger-ratings">Official Victorian fire danger</a> · <a href="https://www.fao.org/4/X0490E/x0490e07.htm">FAO air dryness formula</a></p>
+      </details>
       <details class="heat-info"><summary>What the experiment estimates</summary><p class="hint">SOLWEIG models how radiation affects outdoor heat stress under the same weather. Species are reference examples paired with generic crown sizes, not evaluated for the site. Irrigation is a resource constraint: this does not simulate soil water, seed survival or pollutant reduction. Results are not field measurements or forecasts.</p></details>
      </section>
     </section>

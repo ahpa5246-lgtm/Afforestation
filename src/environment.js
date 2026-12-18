@@ -1,3 +1,4 @@
+import {compoundControls} from './compound-controls.js'
 import cases from '../eco/cases.json'
 import {airEvidence,airSensor,climateEvidence,decisionPolicy,describeAdultHeight,inventoryEvidence,planReadiness,precinct,speciesSchedule} from './planting-brief.js'
 import {meanChange,plantingReport} from './report-data.js'
@@ -138,6 +139,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  }
  loadCase()
  function clear(){
+  climate.clear()
   selected=false
   $('heat-clear').textContent='Show heat overlay'
   onScene(false)
@@ -145,10 +147,12 @@ export function environmentalControls(onScene,canPresent,onLocate) {
  function draw(show=true){
   const layout=$('heat-view').value, proposal=result?.model.result[layout]
   if(!proposal)return
+  const switched=climate.clear()
   const weather=$('heat-weather').value, active={...proposal,...proposal.cases[weather]}
   selected=show!==false
   $('heat-clear').textContent=selected?'Hide heat overlay':'Show heat overlay'
   if(selected)onScene(true)
+  else if(switched)onScene(false)
   const base=result.model.result.existing.cases[weather], count=active.picks.length
   drawSchedule(active.picks)
   const stress=fixedLayoutStress(result.study,result.sun,active.picks,result.model)
@@ -328,6 +332,11 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    .catch(()=>{if(feedRequest===request)paint('unavailable',{feedError:true})})
    .finally(()=>{if(feedRequest===request){feedRequest=null;liveTimer=setTimeout(refreshFeeds,5*60*1000)}})
  }
+ const climate=compoundControls({getDataset:()=>dataset,api,redraw:()=>onScene(false),activate:()=>{
+  selected=false
+  $('heat-clear').textContent='Show heat overlay'
+  onScene(true)
+ }})
  return {
   observe(on){
    if(on===observing)return
@@ -359,6 +368,8 @@ export function environmentalControls(onScene,canPresent,onLocate) {
     layer:$('heat-layer').value,cases,dataset,goal:result.goal,schedule:scheduleFor(result.model.result[layout].picks),picks:result.model.result[layout].picks.map(([x,z,k])=>({p:[x,z],profile:profiles[k]}))})
   },
   scene(){
+   const custom=climate.scene()
+   if(custom)return custom
    if(!selected||!result)return null
    const id=$('heat-view').value, r=result.model.result[id], w=$('heat-weather').value, kind=$('heat-layer').value
    const weather=r.cases[w], base=result.model.result.existing.cases[w]

@@ -313,3 +313,5 @@ html[data-workspace=twin] #decision-inspector .task-picker small{color:#c8d1d5}
 .workbench-jump a {display:inline-block;padding:7px 0;text-decoration:underline;text-underline-offset:3px}
 .table-wrap:focus-visible,#walk-shade-title:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 #walk-shade-title {scroll-margin-block-start:12px}
+
+.compound-inputs{display:grid;gap:5px;margin-block:12px}.compound-inputs label{display:flex;justify-content:space-between;gap:7px}.compound-inputs output{font-variant-numeric:tabular-nums;color:#e4efbc}.compound-inputs input[type=range]{width:100%;min-width:0}#compound-layout{width:100%;margin-block:4px 8px}

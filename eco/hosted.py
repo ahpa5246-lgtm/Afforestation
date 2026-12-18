@@ -14,6 +14,7 @@ from flask import Flask, jsonify, redirect, render_template, request, send_from_
 from thermal import ROOT, answer
 from strategy import strategy, SITES
 from canopy_loss import experiment
+from compound import experiment as compound_weather
 from observations import Monitor
 from heat_preview import experiment as sketch, model, MAX_TREES
 
@@ -128,7 +129,7 @@ def too_large(_error):
 
 @app.get("/api/capabilities")
 def capabilities():
-    return jsonify(solweig=_ready, observations=True, regionalAir=True)
+    return jsonify(solweig=_ready, observations=True, regionalAir=True, compoundWeather=_ready)
 
 
 @app.get("/api/heat-preview")
@@ -145,6 +146,8 @@ def _run(job, body):
         if not isinstance(case, str):
             raise ValueError("Invalid case")
         return answer(case, budget, water, proposals)
+    if job == "compound-weather":
+        return compound_weather(body.get("settings"), budget, water, proposals)
     if job == "canopy-loss":
         return experiment(case, body.get("percent"), body.get("pattern"))
     return strategy(budget, water, body.get("profile"), body.get("focus"), proposals)
@@ -219,7 +222,7 @@ def job_status(job_id):
 
 @app.post("/api/<job>")
 def calculate(job):
-    if job not in {"heat-preview", "heat-sketch-physics", "thermal", "strategy", "canopy-loss"}:
+    if job not in {"heat-preview", "heat-sketch-physics", "thermal", "strategy", "canopy-loss", "compound-weather"}:
         return jsonify(error="Unknown endpoint"), 404
     if request.headers.get("Sec-Fetch-Site") == "cross-site":
         return jsonify(error="Open VerdantIQ directly to calculate"), 403
