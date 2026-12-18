@@ -34,3 +34,18 @@ Toggle **Layers → Painted materials** to compare at the same camera. The map,
 holographic and thermal display modes remain independent; the treatment does not
 alter the tree inventory, planting coordinates, canopies used for analysis or
 optimum calculations.
+
+## Oil study: reference-guided rendering
+
+The new stroke field layers semi-opaque daubs and dry bristle tracks at
+different scales. Brick, paving, tarmac, and foliage have different drag
+directions, stroke widths, and pigment palettes. The pavement course and
+paper sky are illustrative. Neither changes the underlying geographic data.
+Cool-painted shade uses the scene's direct light fraction, not an overlay
+drawn onto the imagery, and is not a new shade-analysis calculation.
+Geometric strokes from the credited SeloSlav sampler still ride the near
+canopies; the layered approach was informed by Afterglow. A more aggressive
+screen-space alternative, [three-painterly](https://github.com/minchenlee/three-painterly),
+was reviewed but not installed to keep stroke patterns camera-stable and
+preserve markings. All additions are original or use the existing credited
+dependencies; imagery from the supplied reference was not shipped.

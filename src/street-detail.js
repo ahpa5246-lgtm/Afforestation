@@ -216,7 +216,10 @@ export function streetscape(finishes){
   medianGrass:'#376554',tram:'#223644',nature:'#376554',footway:'#285164',kerb:'#7cabb7',outer:'#1b3447',park:'#376171',plaza:'#416777'}
  const mapped=[]
  const register=(node,key)=>{
-  if(node)mapped.push([node,node.material,new T.MeshBasicMaterial({color:surveyColors[key]})])
+  if(!node)return
+  if(['carriageway','outer','tram'].includes(key))node.material.userData.cityPaintProfile='tarmac'
+  if(['footway','kerb','park','plaza','medianPaved'].includes(key))node.material.userData.cityPaintProfile='paving'
+  mapped.push([node,node.material,new T.MeshBasicMaterial({color:surveyColors[key]})])
  }
  const parkPaths=[],locatedPaths=[],pieces=[],band=[]
  for(const rings of paths.polygons){
@@ -228,7 +231,7 @@ export function streetscape(finishes){
  const pave=paving()
  const y={carriageway:.231,gutter:.236,medianGravel:.273,medianPaved:.278,medianGrass:.279,tram:.248,nature:.275,footway:.284}
  for(const key of Object.keys(y)){
-  const colors={carriageway:'#69656a',gutter:'#9b8a76',medianGravel:'#a69575',medianPaved:'#c6ae8e',medianGrass:'#829961',tram:'#66666a',nature:'#87976a',footway:'#dfcaaa'}
+  const colors={carriageway:'#646377',gutter:'#9b8a76',medianGravel:'#a69575',medianPaved:'#c6ae8e',medianGrass:'#829961',tram:'#66666a',nature:'#87976a',footway:'#dfcaaa'}
   const maps={carriageway:finishes.asphalt,gutter:finishes.paving,medianGravel:finishes.asphalt,medianPaved:finishes.paving,medianGrass:finishes.grass,tram:finishes.paving,nature:finishes.grass,footway:finishes.paving}
   register(stitch(group,roads.surfaces[key].map(rings=>makePolygon(rings,y[key])),
    standard(colors[key],maps[key]||{})),key)
@@ -380,14 +383,14 @@ export function detailedForest(trees,animate=m=>m,{study=false}={}){
  // the pilot. Rest-space vertices and per-owner masking work with tree wind.
  const dryPaint=finishBrushCrown(animate(standard('#ffffff',{vertexColors:true,side:T.DoubleSide,emissive:'#51602C',emissiveIntensity:.15})))
  dryPaint.userData.authoredPaint=true
- const pale=new T.Color('#fff1bd')
+ const pale=new T.Color('#f5e4ac')
  const brushForms=[createBrushCrown(74,47),createBrushCrown(149,43),createBrushCrown(427,41)]
  for(let i=0;i<brushForms.length;i++){
   const deposits=[...nearby,...outer].filter(part=>part.form===i).map((part,n)=>{
    const [a,b,c]=part.s
    return {...part,s:[a*(1.05+.15*seedFloat(n+17)),b*(1.04+.27*seedFloat(n+71)),c*(1.05+.16*seedFloat(n+33))],
     q:[(seedFloat(n*8+i)-.5)*.65,part.q[1],.28*(seedFloat(n*9+i)-.5)],
-    c:new T.Color(part.c).lerp(pale,.38+.16*seedFloat(n*5+i))}
+    c:new T.Color(part.c).lerp(pale,.24+.28*seedFloat(n*5+i))}
   })
   render(brushForms[i],deposits,dryPaint,true,painted)
  }

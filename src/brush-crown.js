@@ -2,7 +2,7 @@ import {softenContour} from './painterly-contour.js'
 import {BufferGeometry,Float32BufferAttribute,IcosahedronGeometry,Vector3,Color} from 'three'
 import {sampleBrushSurface} from './vendor/brush-surface.js'
 
-const ink=['#3b6158','#517c57','#759448','#92a743','#b4b649','#d4c057','#e8ce69'].map(x=>new Color(x))
+const ink=['#254c53','#386958','#57864e','#87a647','#afb43d','#d4b745','#f3cf63'].map(x=>new Color(x))
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x))
 const grain=(x,y,z,seed)=>Math.sin(4.5*x+3.7*z+seed*.11)*Math.cos(4.0*y-3.8*z+seed*.07)
 const sweep=new Vector3(.88,.37,.29).normalize()
@@ -53,13 +53,13 @@ export function createBrushCrown(seed=74,budget=54){
   if(T.lengthSq()<.06)T.set(0,0,1).addScaledVector(N,-N.z)
   T.normalize().applyAxisAngle(N,(r-.5)*.75)
   V.copy(N).cross(T)
-  const l=p*(.64+.35*r),w=p*(.30+.20*r)
+  const l=p*(.62+.36*r),w=p*(.25+.20*r)
   const polygon=rim.map(([x,y],i)=>center.clone()
    .addScaledVector(T,x*l*(.95+.09*Math.sin(seed+r*30+x*5+y)))
    .addScaledVector(V,y*w*(.94+.10*Math.cos(j+x*3-y*4)))
    .addScaledVector(N,.034+(x+y)*.018))
   const ridge=center.clone().addScaledVector(T,-l*.18).addScaledVector(V,w*.06).addScaledVector(N,.072+.050*r)
-  const tone=direct(N,(r-.5)*.76)
+  const tone=direct(N,(r-.5)*.89+grain(center.x,center.y,center.z,seed)*.12)
   const dab=(i)=>{
    const [u,v]=rim[i]
    n.copy(N).addScaledVector(T,u*.16).addScaledVector(V,v*.21).normalize()
@@ -97,14 +97,15 @@ export function finishBrushCrown(material){
     vec3 dab=vqBrushLocal;
     float u=dab.x,v=dab.y,seed=dab.z;
     float wave=v+(u*u*.038)+.019*sin(9.0*u+seed*13.0);
-    float lines=wave*68.0+seed*11.0;
-    float detail=1.0-smoothstep(.5,2.1,fwidth(lines));
-    float bristle=sin(lines)*.075+sin(lines*.521+seed*43.0)*.09;
-    float dry=.92+.13*sin(u*6.3+seed*151.0)+detail*bristle;
+    float lines=wave*56.0+seed*11.0;
+    float detail=1.0-smoothstep(.81,2.95,fwidth(lines));
+    float bristle=sin(lines)*.125+sin(lines*.521+seed*43.0)*.105;
+    float drag=.06*sin(u*13.0+seed*73.0+v*1.6);
+    float dry=.93+.12*sin(u*6.3+seed*151.0)+detail*(bristle+drag);
     float gold=smoothstep(.40,.96,fract(seed*15.71+v*.28));
     vec3 stroke=diffuseColor.rgb*vec3(dry*1.06,dry,dry*.89);
-    stroke+=vec3(.105,.079,.016)*gold*(.65+.35*detail);
-    stroke+=vec3(.007,.034,.046)*smoothstep(.62,.96,fract(seed*9.36-u*.26));
+    stroke+=vec3(.123,.082,.012)*gold*(.65+.35*detail);
+    stroke+=vec3(.009,.054,.060)*smoothstep(.62,.96,fract(seed*9.36-u*.26));
     diffuseColor.rgb=mix(diffuseColor.rgb,stroke,step(.8,seed));`)
  }
  return material

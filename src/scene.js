@@ -95,6 +95,7 @@ export async function createScene(el,data,onStreet=()=>{}){
  const baseRoad=solid('#505653'), asphalt=solid('#4d4e4a',{map:aggregateTexture(),roughness:1})
  const streets=layer(world,data.roads.map(b=>polygon(b.rings,.24)),baseRoad)
  const paint=cityPaint()
+ paint.apply(ground,'street')
  let paintedMaterials=true
  let lossMask=null, hiddenInventory=new Set()
  const livingClock={time:{value:0},strength:{value:0}}
@@ -105,10 +106,10 @@ export async function createScene(el,data,onStreet=()=>{}){
   if(street)return
   finishes=dioramaKit();el.dataset.dioramaSurfaces=String(Object.keys(finishes).length)
   street=streetscape(finishes);street.group.visible=false;world.add(street.group)
-  paint.apply(street.group,'street')
   const details=streetMarkings(roadInventory);street.group.add(details.group);street.presentation=details.group
   el.dataset.streetMarkings=details.count;el.dataset.signalSites=details.sites
   groundDetail=groundDetails(roadInventory);street.group.add(groundDetail.group)
+  paint.apply(street.group,'street')
   el.dataset.grates=groundDetail.grates;el.dataset.streetLabels=groundDetail.streetLabels
   const note=el.closest('.mission-stage')?.querySelector('#field-inventory-count')
   if(note)note.textContent=factsSentence(street,groundDetail)
@@ -443,7 +444,11 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.cityPaint=paint.mix.value?'on':'off'
   skyFill.intensity=cityFill({architecture,holographic,analytical:Boolean(thermalGroup),camera:el.dataset.camera})
   // Warm pigment in direct light; a cool bounce keeps shaded crowns legible.
-  sun.color.set(brushCrowns?'#ffd7ab':'#ffe4bc')
+  sun.color.set(brushCrowns?'#ffdab0':'#ffe4bc')
+  sun.intensity=brushCrowns?3.03:2.3
+  if(brushCrowns)skyFill.intensity*=.84
+  const bias=brushCrowns?.155:.32
+  if(sun.shadow.normalBias!==bias){sun.shadow.normalBias=bias;renderer.shadowMap.needsUpdate=true}
   skyFill.color.set(brushCrowns?'#e5eeff':'#e3f3ff')
   skyFill.groundColor.set(brushCrowns?'#8b7897':'#829078')
   renderer.toneMappingExposure=architecture&&!holographic&&!thermalGroup?1.29:1.15
