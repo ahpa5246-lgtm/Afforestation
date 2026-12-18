@@ -14,6 +14,9 @@ test('Carlton renders its recorded trees in distinct painterly forms from street
  await expect(scene).toHaveAttribute('data-tree-form-matched','634')
  await expect(scene).toHaveAttribute('data-street-trees','655')
  await expect(scene).toHaveAttribute('data-brush-crowns','on')
+ await expect(scene).toHaveAttribute('data-plane-specimen','')
+ await expect(page.locator('#architecture-key')).toContainText('not individual scans')
+ await expect(page.locator('#city-tree-coverage')).toContainText('655 of 685 registry trees displayed. 30 road-layer conflicts')
  await expect(scene.locator('canvas')).toBeVisible()
  const out=process.env.VQ_CAPTURES
  if(out)await page.screenshot({path:out+'/Carlton-Lygon-tree-forms.png'})

@@ -4,6 +4,7 @@ import {Tree} from './vendor/ez-tree.js'
 import {finishBrushCrown} from './brush-crown.js'
 
 export const planeTreeId='1023114'
+export const planeStudyEnabled=search=>new URLSearchParams(search).get('tree-study')==='1'
 export const isPlaneSpecimen=t=>t.id===planeTreeId&&/^Platanus\b/i.test(t.species??'')
 const point=(p,x,y,z)=>new Vector3(x,y,z).applyQuaternion(p)
 const pigment=['#415837','#537543','#6b8742','#8ba14d','#b1b454','#d4c36b'].map(x=>new Color(x))

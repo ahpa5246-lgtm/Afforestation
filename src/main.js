@@ -255,7 +255,7 @@ async function startScene(){
 }
 function showMode({enteringPhoto=false}={}){
  const usePhoto=visualMode==='photo', useCity=visualMode==='architecture'
- $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · municipal geometry':'Analysis grid · survey geometry'
+ $('viewport-mode').textContent=usePhoto?'Photomesh · May 2020':useCity?'City model · mapped, artist-rendered':'Analysis grid · survey geometry'
  $('architecture-mode').setAttribute('aria-pressed',String(useCity))
  $('architecture-key').hidden=!useCity||!cityData
  $('street-label-control').hidden=!useCity

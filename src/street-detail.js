@@ -301,7 +301,7 @@ function palmFrond(){
  return g
 }
 
-export function detailedForest(trees,animate=m=>m){
+export function detailedForest(trees,animate=m=>m,{study=false}={}){
  const group=new T.Group(), thick=[],main=[],nearby=[],outer=[],sprays=[],fronds=[]
  const original=new T.Group(), painted=new T.Group();painted.visible=false;group.add(original,painted)
  group.name='Street-scale crowns at recorded tree locations'
@@ -378,23 +378,23 @@ export function detailedForest(trees,animate=m=>m){
  render(leafSpray,sprays,foliage,false,original)
  // Smaller and staggered brush masses replace the round display clusters near
  // the pilot. Rest-space vertices and per-owner masking work with tree wind.
- const dryPaint=finishBrushCrown(animate(standard('#ffffff',{vertexColors:true,side:T.DoubleSide})))
+ const dryPaint=finishBrushCrown(animate(standard('#ffffff',{vertexColors:true,side:T.DoubleSide,emissive:'#51602C',emissiveIntensity:.15})))
  dryPaint.userData.authoredPaint=true
- const pale=new T.Color('#fff6d2')
- const brushForms=[createBrushCrown(74,52),createBrushCrown(149,48),createBrushCrown(427,46)]
+ const pale=new T.Color('#fff1bd')
+ const brushForms=[createBrushCrown(74,47),createBrushCrown(149,43),createBrushCrown(427,41)]
  for(let i=0;i<brushForms.length;i++){
   const deposits=[...nearby,...outer].filter(part=>part.form===i).map((part,n)=>{
    const [a,b,c]=part.s
    return {...part,s:[a*(1.05+.15*seedFloat(n+17)),b*(1.04+.27*seedFloat(n+71)),c*(1.05+.16*seedFloat(n+33))],
     q:[(seedFloat(n*8+i)-.5)*.65,part.q[1],.28*(seedFloat(n*9+i)-.5)],
-    c:new T.Color(part.c).lerp(pale,.40)}
+    c:new T.Color(part.c).lerp(pale,.38+.16*seedFloat(n*5+i))}
   })
   render(brushForms[i],deposits,dryPaint,true,painted)
  }
  group.paintedCrownBatches=painted.children.length
  group.treeFormGroups=forms.size
  group.treeFormMatched=matched
- const record=trees.find(isPlaneSpecimen)
+ const record=study?trees.find(isPlaneSpecimen):null
  const specimen=record?createPlaneSpecimen(T,record):null
  if(specimen)group.add(specimen)
  let usePaint=false,hiddenTrees=new Set(), specimenFoliage=true

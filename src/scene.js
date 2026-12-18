@@ -1,3 +1,4 @@
+import {planeStudyEnabled} from './lygon-plane.js'
 import {proposedGrove} from './proposed-grove.js'
 import {cityPaint,paintVisible} from './city-paint.js'
 import {groundDetails} from './ground-details.js'
@@ -111,7 +112,10 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.grates=groundDetail.grates;el.dataset.streetLabels=groundDetail.streetLabels
   const note=el.closest('.mission-stage')?.querySelector('#field-inventory-count')
   if(note)note.textContent=factsSentence(street,groundDetail)
-  refinedForest=detailedForest(registeredStreetTrees,mat=>withWind(mat,livingClock,'crown'))
+  const coverage=el.closest('.mission-stage')?.querySelector('#city-tree-coverage')
+  const hidden=data.trees.length-registeredStreetTrees.length
+  if(coverage)coverage.textContent=`${registeredStreetTrees.length} of ${data.trees.length} registry trees displayed. ${hidden} road-layer conflicts hidden only in this view; their registry records are kept.`
+  refinedForest=detailedForest(registeredStreetTrees,mat=>withWind(mat,livingClock,'crown'),{study:planeStudyEnabled(location.search)})
   life=sceneLife(livingClock);life.group.visible=false;world.add(life.group)
   el.dataset.grassBlades=String(life.grass);el.dataset.scenicBirds=String(life.birds)
   el.dataset.scenicFlocks=String(life.flocks);el.dataset.scenicEmbers=String(life.embers);el.dataset.looseGrass=String(life.loose)
@@ -414,6 +418,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   }
   el.dataset.sculptedModules=String(placeSculptKit(sculptLayer,sculptKit,placements))
   paint.apply(cityLayer,'city')
+  paint.apply(sculptLayer,'city')
   el.dataset.sculptSource=sculptKit?'Blender glTF':'basic'
   el.dataset.architectureFeatures=city.buildings.length
   el.dataset.slopedRoofs=sloped
@@ -764,7 +769,7 @@ export async function createScene(el,data,onStreet=()=>{}){
   if(camera!==streetCamera){view('street');onStreet()}
   camera.getWorldDirection(feet);slide(...walkingDelta(dir[0]*1.15,dir[1]*1.15,[feet.x,feet.z]))
  })
- if(new URLSearchParams(location.search).get('tree-study')==='1'){
+ if(planeStudyEnabled(location.search)){
   el.addEventListener('plane-study',({detail})=>{
    const p=refinedForest?.specimen?.position
    const shot=({front:[-3,11.1],side:[-10.7,-2.1],back:[3.8,-11.1]})[detail?.angle]
