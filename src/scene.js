@@ -1,3 +1,4 @@
+import {proposedGrove} from './proposed-grove.js'
 import {cityPaint,paintVisible} from './city-paint.js'
 import {groundDetails} from './ground-details.js'
 import {visibleInventory} from './street-geometry.js'
@@ -517,7 +518,13 @@ export async function createScene(el,data,onStreet=()=>{}){
   el.dataset.hiddenInventoryTrees=String(hiddenInventory.size)
   if(thermalGroup){disposeTransientLayer(thermalGroup,sharedTreeGeometry);thermalGroup=null}
   if(result)disposeTransientLayer(result,sharedTreeGeometry)
-  result=new T.Group();const proposal=trees(p.picks,true);proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
+  result=new T.Group()
+  const taxa=p.picks.length>0&&p.picks.every(tree=>tree.species)
+  const proposal=taxa?proposedGrove(p.picks):trees(p.picks,true)
+  el.dataset.proposedSites=JSON.stringify(taxa?proposal.children.map(tree=>({
+   site:tree.userData.siteId,species:tree.userData.species,p:[tree.position.x,tree.position.z]
+  })):[])
+  proposal.visible=state.proposal;result.add(proposal);groupsByLayer.proposal=proposal;groupsByLayer.observed=null;groupsByLayer.newShade=null;world.add(result)
   if(s.altitude>0){
    const a=Math.sin(s.altitude), h=Math.cos(s.altitude)
    sun.position.set(-s.dx*h*550,a*550,-s.dz*h*550);sun.intensity=1.65+1.1*a

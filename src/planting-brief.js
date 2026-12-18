@@ -1,3 +1,5 @@
+import traits from '../data/carlton-species-evidence.json' with {type:'json'}
+
 const bom='https://www.bom.gov.au/climate/dwo/202611/html/IDCJDW3033.202611.shtml'
 const hume='https://www.hume.vic.gov.au/files/sharedassets/public/residents/health-waste-and-environment/hume-indigenous-plant-list.pdf#page=2'
 export const epaAir='https://www.epa.vic.gov.au/check-air-and-water-quality?type=air'
@@ -20,15 +22,31 @@ export function decisionPolicy(goal,profile,stock){
  if(goal==='drought')return {focus:'water',profile:'0',blocked:null}
  return {focus:goal,profile,blocked:null}
 }
-export function speciesSchedule(picks,[lon,lat]){
- const sites=picks.map(([x,z,k],i)=>({...speciesPalette[k],id:i+1,p:[x,z],profile:k,
+export function speciesSchedule(picks,[lon,lat],snapshotTrees=null){
+ const counts=Array.isArray(snapshotTrees)?new Map():null
+ for(const tree of snapshotTrees??[]){
+  const name=tree.species?.trim()
+  if(name)counts.set(name,(counts.get(name)??0)+1)
+ }
+ const evidence=speciesPalette.map(spec=>({...spec,matchBasis:'illustrative-profile-only',
+  snapshotCount:counts?(counts.get(spec.scientific)??0):null,
+  austraits:{release:traits.release,source:traits.doi,rows:traits.species[spec.scientific],
+   establishmentWater:null,crownWidth:null,growthRate:null,localDroughtTolerance:null}}))
+ const sites=picks.map(([x,z,k],i)=>({...evidence[k],id:i+1,p:[x,z],profile:k,
   lon:lon+x/(111320*Math.cos(lat*Math.PI/180)),lat:lat-z/111000,
-  stock:'Nursery sapling',siteVerified:false,matchBasis:'illustrative-profile-only'}))
- const groups=speciesPalette.flatMap((spec,k)=>{
+  stock:'Nursery sapling',siteVerified:false}))
+ const groups=evidence.flatMap((spec,k)=>{
   const count=sites.filter(s=>s.profile===k).length
   return count?[{...spec,count}]:[]
  })
  return {groups,sites}
+}
+
+export function describeAdultHeight(rows){
+ const low=rows.find(r=>r.kind==='minimum'), high=rows.find(r=>r.kind==='maximum')
+ if(!high)return 'Adult height not available in this extract.'
+ const height=low?`${low.value}–${high.value} m`:`up to ${high.value} m`
+ return `Published adult height: ${height} (${high.dataset}); not an urban growth or crown estimate.`
 }
 export function airEvidence(sensor){
  if(!['recent','stale'].includes(sensor?.state)||!Number.isFinite(sensor.pm25)||!Number.isFinite(Date.parse(sensor.at)))
@@ -46,4 +64,19 @@ export function planReadiness(layout,caps,options){
   status=!options.length?'no-candidates':options.some(o=>o.profile.cost<=caps.budget&&o.profile.water<=caps.water)?'no-layout-selected':'no-affordable-option'
  }
  return {status,cashLeft,waterLeft}
+}
+
+// The bundled register has identity/diameter, not current condition observations.
+export function inventoryEvidence(trees){
+ const populations=new Map()
+ let named=0,measuredDbh=0
+ for(const t of trees){
+  const name=t.species?.trim()||null
+  if(name)named++
+  if(Number.isFinite(t.dbh)&&t.dbh>0)measuredDbh++
+  populations.set(name,(populations.get(name)??0)+1)
+ }
+ const species=[...populations].map(([name,count])=>({name,count}))
+  .sort((a,b)=>b.count-a.count||(a.name??'').localeCompare(b.name??'','en'))
+ return {total:trees.length,named,measuredDbh,healthUnknown:trees.length,species}
 }

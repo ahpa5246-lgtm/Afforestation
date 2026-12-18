@@ -1,8 +1,8 @@
 import cases from '../eco/cases.json'
-import {airEvidence,airSensor,climateEvidence,decisionPolicy,planReadiness,precinct,speciesSchedule} from './planting-brief.js'
+import {airEvidence,airSensor,climateEvidence,decisionPolicy,describeAdultHeight,inventoryEvidence,planReadiness,precinct,speciesSchedule} from './planting-brief.js'
 import {meanChange,plantingReport} from './report-data.js'
 import {followPlanJob} from './plan-jobs.js'
-import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
+import {buildStudy, fixedLayoutStress, makeOptions, plan, profiles, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id)
 const labels={existing:'Existing district',uniform:'Uniform layout',shade:'Shade-led layout',heat:'Heat-prioritized layout',learned:'Learned shortlist',efficient:'Lower-water candidate',search:'Geometry shortlist',canopy:'Canopy candidate'}
@@ -103,20 +103,28 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   $('brief-evidence-summer').hidden=g!=='drought'
 
  }
+ const scheduleFor=picks=>speciesSchedule(picks,dataset.origin,dataset.trees)
  function drawSchedule(picks){
-  const {groups,sites}=speciesSchedule(picks,dataset.origin)
+  const {groups,sites}=scheduleFor(picks)
   $('planting-schedule').hidden=!sites.length
   $('species-totals').replaceChildren(...groups.map(group=>{
    const li=document.createElement('li'), name=document.createElement('strong'), latin=document.createElement('i')
    const hint=document.createElement('small'), link=document.createElement('a')
    name.textContent=`${group.count} × ${group.name}`;latin.textContent=group.scientific
    hint.textContent='Example for this crown size. '+group.trait+' ';link.href=group.source;link.textContent=group.credit
-   hint.append(link);li.append(name,latin,hint);return li
+   const provenance=document.createElement('small'), ref=document.createElement('a')
+   provenance.textContent=describeAdultHeight(group.austraits.rows)+' '
+   ref.href=group.austraits.source;ref.textContent='AusTraits '+group.austraits.release
+   provenance.append(ref)
+   const presence=document.createElement('small')
+   presence.textContent=group.snapshotCount===null?'Registry count unavailable.':
+    `${group.snapshotCount} exact-name matches in the pilot inventory; no evidence for this planting spot.`
+   hint.append(link);li.append(name,latin,hint,provenance,presence);return li
   }))
   $('planting-locations').replaceChildren(...sites.map(site=>{
    const li=document.createElement('li'), button=document.createElement('button')
    const name=document.createElement('strong'), note=document.createElement('small')
-   button.type='button';name.textContent=`Site ${site.id} · ${profiles[site.profile].name} crown`
+   button.type='button';name.textContent=`Site ${site.id} · ${site.name} example`
    note.textContent=`${site.lat.toFixed(6)}, ${site.lon.toFixed(6)} · ${site.stock}`
    button.append(name,note);button.addEventListener('click',()=>{if(!selected)draw();onLocate(site.p)})
    li.append(button);return li
@@ -143,6 +151,15 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   if(selected)onScene(true)
   const base=result.model.result.existing.cases[weather], count=active.picks.length
   drawSchedule(active.picks)
+  const stress=fixedLayoutStress(result.study,result.sun,active.picks,result.model)
+  $('planting-stress').hidden=!stress
+  $('planting-stress-rows').replaceChildren(...(stress?[
+   ['Base assumptions',stress.base],['20% smaller crown radius',stress.smallerCrown],
+   ['20% higher cost',stress.higherCost],['20% higher water demand',stress.higherWater],
+   ['All three changes',stress.combined]
+  ].map(([scenario,x])=>Object.assign(document.createElement('li'),{textContent:
+   `${scenario}: ${fmt(x.area)} m² new shade · AUD ${fmt(x.cost)} · ${fmt(x.water)} L/week · ${x.fits?'within caps':'over cap'}`
+  })):[]))
   const stats=[
    [active.mean.toFixed(1)+'°C','Mean UTCI'],
    [fmt(active.above)+' m²','At or above 32°C'],
@@ -194,15 +211,18 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   if(!result||!dataset)return
   const name=$('heat-view').value,r=result.model.result[name]
   if(!r?.picks.length||planReadiness(r,result.model,result.opts).status==='over-limit')return
-  const features=speciesSchedule(r.picks,dataset.origin).sites.map(site=>({type:'Feature',
+  const features=scheduleFor(r.picks).sites.map(site=>({type:'Feature',
    geometry:{type:'Point',coordinates:[site.lon,site.lat]},
    properties:{site_id:site.id,profile:profiles[site.profile].name,cost_aud:profiles[site.profile].cost,
    irrigation_l_week:profiles[site.profile].water,species_candidate:site.scientific,
-   planting_stock:site.stock,species_evidence:site.source,species_match_basis:site.matchBasis,site_verified:false}}))
+   planting_stock:site.stock,species_evidence:site.source,species_match_basis:site.matchBasis,pilot_inventory_exact_matches:site.snapshotCount,
+   species_trait_source:site.austraits.source,site_verified:false}}))
   const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
   const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.goal, solver_objective:result.model.focus,
    cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
-   passed_nonworsening_screen:r.nonworsening,canopy_m2:r.canopy,weather:comparisons,not_field_validated:true},features}
+   passed_nonworsening_screen:r.nonworsening,canopy_m2:r.canopy,weather:comparisons,not_field_validated:true,
+   fixed_layout_stress:{method:'geometric-shade-only',crown_radius_factor:0.8,cost_factor:1.2,water_factor:1.2,
+    scenario_assumptions_not_estimates:true,results:fixedLayoutStress(result.study,result.sun,r.picks,result.model)}},features}
   const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/geo+json'}))
   const a=document.createElement('a');a.href=url;a.download='verdantiq-carlton-'+name+'.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  })
@@ -321,22 +341,32 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    if(on){configure();paintEvidence()}
    else{briefRequest?.abort();briefRequest=null}
   },
-  init(snapshot){dataset=snapshot;configure();setStatus(policy().blocked||'Compare the existing park with planting layouts under the chosen limits.')},
+  init(snapshot){
+   dataset=snapshot
+   const registry=inventoryEvidence(snapshot.trees)
+   $('tree-register-summary').textContent=`${fmt(registry.total)} records · ${fmt(registry.named)} named · ${fmt(registry.measuredDbh)} with trunk diameter · ${fmt(registry.healthUnknown)} without current condition data.`
+   $('tree-register-species').replaceChildren(...registry.species.map(({name,count})=>
+    Object.assign(document.createElement('li'),{textContent:`${name??'Unspecified'}: ${fmt(count)}`})))
+   configure()
+   setStatus(policy().blocked||'Compare the existing park with planting layouts under the chosen limits.')
+  },
 
   clear,
   reporting(){
    if(!selected||!result)return null
    const layout=$('heat-view').value
    return plantingReport({model:result.model,layout,name:labels[layout],weather:$('heat-weather').value,
-    layer:$('heat-layer').value,cases,dataset,goal:result.goal,schedule:speciesSchedule(result.model.result[layout].picks,dataset.origin),picks:result.model.result[layout].picks.map(([x,z,k])=>({p:[x,z],profile:profiles[k]}))})
+    layer:$('heat-layer').value,cases,dataset,goal:result.goal,schedule:scheduleFor(result.model.result[layout].picks),picks:result.model.result[layout].picks.map(([x,z,k])=>({p:[x,z],profile:profiles[k]}))})
   },
   scene(){
    if(!selected||!result)return null
    const id=$('heat-view').value, r=result.model.result[id], w=$('heat-weather').value, kind=$('heat-layer').value
    const weather=r.cases[w], base=result.model.result.existing.cases[w]
    const grid=kind==='delta'?weather.grid.map((v,i)=>v-base.grid[i]):weather.grid
-   const picks=r.picks.map(([x,z,k])=> result.opts.find(o=>o.k===k&&o.p[0]===x&&o.p[1]===z) ??
-    ({p:[x,z],profile:profiles[k],covers:[]}))
+   const picks=scheduleFor(r.picks).sites.map(({p:[x,z],profile:k,scientific,id:siteId})=>({
+    ...(result.opts.find(o=>o.k===k&&o.p[0]===x&&o.p[1]===z)??{p:[x,z],profile:profiles[k],covers:[]}),
+    species:scientific,siteId
+   }))
    return {study:result.study,sun:result.sun,plan:{...r,...weather,picks,area:0,covered:new Set()},
     thermal:{points:result.model.points,grid,kind},name:labels[id]}
   }

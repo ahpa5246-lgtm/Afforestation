@@ -90,7 +90,8 @@ export function plantingReport({model,layout,name,weather,cases,picks,dataset,la
   actions:!picks.length?['If seeking a planting option, revise the caps or profile and rerun. Do not budget for benefits that this run did not find.']:
     ['Use the numbered sites as candidates to verify on the ground. Compare the remaining high-stress areas under both presets before choosing a layout.', ...notes],
   limits:'SOLWEIG estimates outdoor heat stress, not street air cooling, emissions, illness or headcounts. No field calibration, planting approval, global optimum or confirmed nursery costs. Species listed are examples for generic crowns, not site-specific recommendations. Germination, soil water and survival are not simulated.',
-  sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig,sources.scale,...(schedule?.groups??[]).map(g=>[g.name+" · "+g.credit,g.source])]
+  sources:[sources.buildings,sources.canopy,sources.trees,sources.foot,sources.solweig,sources.scale,...(schedule?.groups??[]).map(g=>[g.name+" · "+g.credit,g.source]),
+   ...(schedule?.groups?.[0]?.austraits?[['AusTraits · adult traits, not simulation parameters',schedule.groups[0].austraits.source]]:[])]
  }
 }
 export function lossReport({result:d,view,dataset}){

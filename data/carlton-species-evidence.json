@@ -1,0 +1,51 @@
+{
+  "release": "7.0.0",
+  "doi": "https://doi.org/10.5281/zenodo.15718081",
+  "mirror": "https://raw.githubusercontent.com/globalbioticinteractions/austraits/3d2d8bdf4d5c1da12b23c8af7a2185dd51720158/austraits-7.0.0/traits.csv.gz",
+  "mirrorSha256": "51b5b808e727266879746b23afc038d2f618cbde446c3f57b790532a346e156d",
+  "license": "CC BY 4.0",
+  "species": {
+    "Allocasuarina verticillata": [
+      {
+        "dataset": "RBGV_2023",
+        "observation": "0288",
+        "value": 4.0,
+        "unit": "m",
+        "kind": "minimum",
+        "lifeStage": "adult",
+        "entityType": "species"
+      },
+      {
+        "dataset": "RBGV_2023",
+        "observation": "0288",
+        "value": 10.0,
+        "unit": "m",
+        "kind": "maximum",
+        "lifeStage": "adult",
+        "entityType": "species"
+      }
+    ],
+    "Eucalyptus leucoxylon": [
+      {
+        "dataset": "RBGV_2023",
+        "observation": "2045",
+        "value": 25.0,
+        "unit": "m",
+        "kind": "maximum",
+        "lifeStage": "adult",
+        "entityType": "species"
+      }
+    ],
+    "Eucalyptus sideroxylon": [
+      {
+        "dataset": "ABRS_2023",
+        "observation": "07411",
+        "value": 35.0,
+        "unit": "m",
+        "kind": "maximum",
+        "lifeStage": "adult",
+        "entityType": "species"
+      }
+    ]
+  }
+}

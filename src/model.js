@@ -139,3 +139,23 @@ export function pedestrianComparison(data,sun,caps,roads){
  const optimized=[uniform,sameProfile,greedy].reduce((a,b)=>b.area>a.area||(b.area===a.area&&(b.cost<a.cost||(b.cost===a.cost&&b.water<a.water)))?b:a)
  return {state:'ready',uniform,sameProfile,optimized,samples:study.points.length,existing:study.shaded.filter(Boolean).length}
 }
+
+// Counterfactuals for one fixed layout. Stress factors are explicit policy
+// probes, not distributions, calibration, or the SOLWEIG thermal calculation.
+export function fixedLayoutStress(study,sun,picks,caps){
+ if(!picks.length||!(sun.altitude>0))return null
+ const circles=picks.map(([x,z,k])=>{
+  const profile=profiles[k]
+  const [dx,dz]=shadowOffset(profile.height,sun)
+  return {x:x+dx,z:z+dz,profile}
+ })
+ const cost=circles.reduce((sum,{profile})=>sum+profile.cost,0)
+ const water=circles.reduce((sum,{profile})=>sum+profile.water,0)
+ const area=scale=>study.points.reduce((sum,[x,z],i)=>sum+(!study.shaded[i]&&circles.some(c=>(x-c.x)**2+(z-c.z)**2<=(c.profile.radius*scale)**2)?cell**2:0),0)
+ const standard=area(1),tight=area(.8)
+ const value=(area,cost,water)=>({area,cost,water,fits:cost<=caps.budget&&water<=caps.water})
+ const raisedCost=Math.ceil(cost*6/5),raisedWater=Math.ceil(water*6/5)
+ return {base:value(standard,cost,water),smallerCrown:value(tight,cost,water),
+  higherCost:value(standard,raisedCost,water),higherWater:value(standard,cost,raisedWater),
+  combined:value(tight,raisedCost,raisedWater)}
+}

@@ -69,7 +69,7 @@
  <small>Municipal layers: Carlton study area only. Decorative recoloring is not measured data. Map layers pause during shade analysis.</small>
  <div class="atlas-location"><b id="atlas-bearing">N · 000°</b><span id="atlas-coordinates">Click a surface or tree</span></div>
  </div></div>
- <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><span id="overlay-legend" hidden>Blue: modeled baseline shade · lime: new shade</span><span id="crowns-legend" hidden>Translucent crowns: modeled proposals, not observed trees</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
+ <div class="hud mapkey" id="mapkey"><span><i class="proposed-dot"></i>Proposed sites</span><span id="overlay-legend" hidden>Blue: modeled baseline shade · lime: new shade</span><span id="crowns-legend" hidden>Gold rings: modeled proposals, not observed trees</span><a href="https://discover.data.vic.gov.au/en_AU/dataset/city-of-melbourne-3d-textured-mesh-photomesh-2020">City of Melbourne · May 2020 · CC BY 4.0</a></div>
     <div class="studio-dock" id="studio-dock" aria-label="City studio tools">
      <nav class="studio-rail" aria-label="Studio tools">
       <button type="button" data-dock-tab="layers" aria-label="Scene layers" aria-expanded="false" aria-controls="dock-layers" title="Scene layers"><span data-icon="layers-intersect"></span><small>Layers</small></button>
@@ -120,6 +120,12 @@
       <p id="env-alert" class="hint" role="status"></p>
       <a href="https://www.epa.vic.gov.au/check-air-and-water-quality?type=air">EPA AirWatch and official alerts</a>
       <small>Neither feed maps street-level pollution or changes the planting simulations.</small>
+     <details class="heat-info">
+       <summary>Municipal tree inventory</summary>
+       <p class="hint" id="tree-register-summary"></p>
+       <p class="hint">No current health field in this snapshot. A missing trunk diameter is not a sick or missing tree.</p>
+       <ol id="tree-register-species" class="hint"></ol>
+      </details>
      </section>
      <section class="env-drawer task-panel" id="env-thermal" data-task-panel="planting" hidden aria-label="Planting experiment">
       <form id="heat-form" class="heat-form">
@@ -157,6 +163,11 @@
        </section>
        <div class="heat-results" id="heat-metrics"></div><p class="hint" id="heat-gap"></p>
        <div class="plan-resource" id="heat-resources"></div><p class="hint" id="heat-readiness"></p>
+       <details class="heat-info" id="planting-stress" hidden>
+        <summary>What if costs or water rise?</summary>
+        <p class="hint">The same sites and canopy heights, tested with smaller crowns and higher resource demand. The 20% changes are test assumptions. Shade here is geometric at the preset time, separate from the heat result; no re-optimization.</p>
+        <ul class="hint" id="planting-stress-rows"></ul>
+       </details>
        <div class="heat-actions"><button type="button" id="heat-clear" class="button outline">Hide heat overlay</button><button type="button" id="heat-export" class="button outline">Export plan</button></div>
        <details class="heat-info"><summary>How the plans were selected</summary><p class="hint" id="heat-trace"></p><a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/RESILIENCE_PLANNER.md">Validation &amp; model limits</a></details>
       </div>

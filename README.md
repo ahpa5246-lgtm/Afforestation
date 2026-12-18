@@ -79,3 +79,5 @@ A visible analysis can be shared as a [decision report](docs/DECISION_REPORTS.md
 The [feature-verification ledger](docs/FEATURE_VERIFICATION.md) records actual test paths and what they do not establish, including a new neural-vs-linear screening holdout.
 
 The [neural planting sketch](docs/NEURAL_HEAT_SKETCH.md) provides an explicitly labeled interactive preview for a manual layout, with a separate same-layout SOLWEIG check.
+
+Read [Carlton species evidence and sensitivity checks](docs/SPECIES_EVIDENCE.md) for the experimental branch’s tree traits, coverage and reproducible audits.
