@@ -1,6 +1,10 @@
 # VerdantIQ 🌿
 
-**GenHacks submission:** [Open the public workbench](https://verdantiq-carlton-review.onrender.com/#plans) · [Explore Carlton in 3D](https://verdantiq-carlton-review.onrender.com/#twin) · [Current source and setup](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review) · [Demo guide](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/DEMO.md) · [Validation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION.md).
+**GenHacks demo (public, no sign-in):** [Explore the Carlton workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin) · [Evidence, reproducible benchmark and data](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html).
+
+**Original workbench source and research documentation:** [Source + setup](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review) · [Historical demo guide](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/DEMO.md) · [Validation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION.md). The public browser release is a separate Site build (revision 18), not an exact checkout of this GitHub branch. The legacy Render endpoint was suspended when checked on 22 December 2026.
+
+**Try the current release:** choose Plan, set AUD 8,000 and 350 L/week, select nursery saplings, and run the shade comparison. At the default study time (21 January 2026, 14:30 AEST), the mixed-profile plan returns three proposed sites, an estimated AUD 2,330 and 335 L/week, and 208 m² of modeled additional shade (168 m² in the uniform reference). Both methods use the same caps, but actual estimated resource use differs. These are modeled results, not measured cooling or field-approved planting. Full thermal analysis and live observations require the separate analysis service; direct seeding and pollutant removal are not validated by the public planner.
 
 VerdantIQ compares planting layouts for Argyle Square, Carlton, under a planting budget and a weekly irrigation cap. The live demo needs no login. Results are modeled; they do not establish field cooling or planting approval.
 
