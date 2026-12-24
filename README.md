@@ -1,65 +1,127 @@
-# VerdantIQ 🌿
+<div align="center">
 
-**GenHacks demo (public, no sign-in):** [Explore the Carlton workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin) · [Evidence, reproducible benchmark and data](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html).
+<img src="docs/verdantiq-banner.svg" alt="VerdantIQ — urban forestry decision lab; 685 tree inventory records, 45 benchmark scenarios, 135 plan evaluations" width="100%">
 
-**Original workbench source and research documentation:** [Source + setup](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review) · [Historical demo guide](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/DEMO.md) · [Validation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION.md). The public browser release is a separate Site build (revision 18), not an exact checkout of this GitHub branch. The legacy Render endpoint was suspended when checked on 22 December 2026.
+<br>
 
-**Try the current release:** choose Plan, set AUD 8,000 and 350 L/week, select nursery saplings, and run the shade comparison. At the default study time (21 January 2026, 14:30 AEST), the mixed-profile plan returns three proposed sites, an estimated AUD 2,330 and 335 L/week, and 208 m² of modeled additional shade (168 m² in the uniform reference). Both methods use the same caps, but actual estimated resource use differs. These are modeled results, not measured cooling or field-approved planting. Full thermal analysis and live observations require the separate analysis service; direct seeding and pollutant removal are not validated by the public planner.
+[![Open VerdantIQ](https://img.shields.io/badge/OPEN-LIVE_WORKSPACE-245D48?style=for-the-badge)](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin)
+[![Watch the film](https://img.shields.io/badge/WATCH-DEMO_FILM-C36B50?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/FcZlYLdXkA0)
+[![Evidence](https://img.shields.io/badge/READ-VALIDATION-80623E?style=for-the-badge)](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html)
 
-VerdantIQ compares planting layouts for Argyle Square, Carlton, under a planting budget and a weekly irrigation cap. The live demo needs no login. Results are modeled; they do not establish field cooling or planting approval.
+**A decision-support platform for urban forestry, built around a real Melbourne district.**
 
----
+[Live workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin) · [2:58 project film](https://youtu.be/FcZlYLdXkA0) · [Evidence dossier](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html) · [Technical source](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review)
 
-## Original prototype (archived)
+</div>
 
-This default branch preserves the earlier prototype. Its historical figures below do **not** describe the live demo.
-**Where should shade grow?** A 3D urban forestry field lab for Argyle Square in Carlton, Melbourne.
+## Why VerdantIQ?
 
-VerdantIQ explores one question: with the same planting and irrigation caps, can choosing trees by their added shade beat spacing them uniformly? Explore the district, change the daylight and resource assumptions, and export a georeferenced proposal. No API keys are needed.
+Planting more trees is not always the same as planting better. Cities have finite budgets, limited irrigation, existing infrastructure and different canopy needs. VerdantIQ turns these constraints into a transparent planning question: **where can the next tree provide the greatest modeled benefit without exceeding the available resources?**
 
-| Default study · 21 Jan 2026 · 14:30 AEST | Added modeled shade | Trees | Est. cost | Assumed water |
-| --- | ---: | ---: | ---: | ---: |
-| Existing city | 0 m² added | 0 | A$0 | 0 L/wk |
-| Uniform placement | 456 m² | 8 | A$6,000 | 880 L/wk |
-| Greedy shade plan | 572 m² | 6 | A$5,900 | 840 L/wk |
+The pilot covers Argyle Square, Carlton, Melbourne. It combines a geospatial city representation, an interactive scenario workspace and a repeatable numerical shade comparison. It is a research prototype for urban planners, not a substitute for an arborist, a field survey or an engineering approval.
 
-These are **scenario results**, not field measurements, cooling forecasts, or procurement quotes. The area comes from a 2 m sampling grid. The heuristic is not a proof of global optimality. See [Methods, assumptions, and data provenance](docs/METHODS.md).
+## Explore the public release
 
-![VerdantIQ desktop preview of the Carlton study](docs/preview.jpg)
+| Workspace | What you can do |
+| :--- | :--- |
+| **City model** | Inspect mapped buildings, existing trees and canopy coverage, with a 3D view or 2D fallback. Grayscale surroundings are geographic context, not validated planting coverage. |
+| **Planting planner** | Set planting funds and weekly irrigation, choose candidate crown profiles, and generate a resource-constrained layout. |
+| **Compare** | Compare the existing landscape, a uniform reference and a shade-aware layout. Review modeled additional shade rather than an unsupported temperature reduction. |
+| **Environmental scenarios** | Adjust temperature, relative humidity, wind and historic canopy-loss scenarios. Heat-index estimates and visual effects are explicitly scenario-based. |
+| **Export & evidence** | Download candidate coordinates as GeoJSON and inspect reproducible benchmark results, assumptions and limitations. |
 
-## Run it
-Requires Node 22.12+ and a browser with WebGL 2 for the 3D view. The numerical calculator also works without WebGL.
+### A decision in three steps
 
-```sh
-npm ci
-npm run dev
+1. Open the [live workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin) (no account required).
+2. Set the planting budget to **AUD 8,000** and weekly irrigation to **350 L**. Select nursery saplings and run the comparison at the default study time.
+3. Inspect the proposed sites, compare shade and water use, and export the candidate locations. Try zero irrigation or AUD 2: the planner should return no planting, rather than invent a benefit.
+
+## Evidence, not promises
+
+For the fixed default scenario (21 January 2026, 14:30 AEST):
+
+| Same caps: AUD 8,000 · 350 L/week | Added modeled shade |
+| :--- | ---: |
+| Uniform reference | 168 m² |
+| Shade-aware mixed-profile plan | **208 m²** |
+
+The shade-aware plan proposes **3 sites**, with estimated costs of **AUD 2,330** and **335 L/week**. This is about **24% more modeled shade** than the uniform reference under the same caps. The two layouts can use different actual quantities and crown profiles; this comparison is not a controlled measurement of cooling.
+
+| Benchmark result | Scope |
+| :--- | :--- |
+| **135** plan evaluations | 45 predefined scenarios × 3 strategies |
+| **27/27** infeasible cases | No planting returned |
+| **18/18** funded mixed-profile comparisons | More modeled shade than uniform reference |
+| **17/18** same-profile comparisons | More modeled shade; one tie |
+
+Results are computational, not field measurements. The public [evidence dossier](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html) provides the benchmark, downloadable results and its interpretation. The separate [technical validation ledger](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/FEATURE_VERIFICATION.md) describes research checks and unresolved questions.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Municipal GIS<br/>trees · crowns · buildings · roads"] --> B["Candidate screening<br/>geometry · exclusions · spacing"]
+  B --> C["Constrained planning<br/>budget · water · crown profiles"]
+  D["Study conditions<br/>sun · time · scenario inputs"] --> C
+  C --> E["Compare layouts<br/>modeled shade · cost · irrigation"]
+  E --> F["Map + GeoJSON<br/>review before field action"]
+  classDef data fill:#E8F0E1,stroke:#47735A,color:#173C34;
+  classDef calc fill:#F4E3CC,stroke:#B38752,color:#584423;
+  classDef output fill:#F5E1D8,stroke:#B66C53,color:#733D2C;
+  class A,B,D data;
+  class C,E calc;
+  class F output;
 ```
 
-Open the URL printed by Vite. To build for any static host, run `npm run build` and serve `dist/`; no backend is required. The pinned municipal snapshot is unpacked automatically.
+The numerical shade engine projects simplified shadows using solar geometry and samples the union of shaded ground. A placement heuristic prioritizes newly shaded cells while respecting the modeled resource limits. Historical canopy, stylized geometry and assumed crown profiles remain distinct from surveyed biological measurements. The extended research branch also explores HiGHS optimization, SOLWEIG and neural screening; those are not all active services in the public static release.
 
-## Explore
-1. Orbit Carlton or switch to a top-down map or a close park view. The dashed rectangle bounds the study plot.
-2. Set the date, time, budget, and weekly irrigation cap. Generate a planting plan.
-3. Compare Existing, Uniform baseline, and Greedy. Blue marks baseline shade; lime marks new shade.
-4. Download a GeoJSON of the selected placements and run parameters. Data & methods lists the source datasets.
+## Data provenance
 
-## Verify the numbers
+| City of Melbourne open dataset | Pinned records |
+| :--- | ---: |
+| [Tree inventory — species & dimensions](https://data.melbourne.vic.gov.au/explore/dataset/trees-with-species-and-dimensions-urban-forest/) | 685 |
+| [Building footprints](https://data.melbourne.vic.gov.au/explore/dataset/2020-building-footprints/) | 921 |
+| [Historical mapped canopy](https://data.melbourne.vic.gov.au/explore/dataset/tree-canopies-2021-urban-forest/) | 723 |
+| [Road corridors](https://data.melbourne.vic.gov.au/explore/dataset/road-corridors/) | 119 |
 
-```sh
+**2,448 source records.** Building records may represent parts or tiers; they are not necessarily unique buildings. Inventory species labels do not constitute approved species recommendations. Data attribution: City of Melbourne Open Data Team (CC BY; see [methods and dataset metadata](docs/METHODS.md)). Subsetting, coordinate conversion and visualization are project modifications.
+
+## Source & reproducibility
+
+| Resource | Purpose |
+| :--- | :--- |
+| [Original prototype — main](.) | Small, runnable baseline: data ingestion, shade model, renderer and tests. |
+| [Extended technical source](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review) | Integrated 3D workbench and experimental environmental analysis with research documentation. |
+| [Public release walkthrough](docs/DEMO.md) | Repeat the current demonstration and distinguish evidence from assumptions. |
+| [Methods](docs/METHODS.md) · [Validation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION.md) | Read model equations, inputs, verification and limits. |
+
+The public web release is a separate static Site build (revision 18), **not an exact checkout of either branch**. The legacy Render deployment was unavailable when tested on 22 December 2026; use the live workspace above instead.
+
+To reproduce the original baseline locally (Node.js 22.12+):
+
+```bash
+npm ci
+npm run dev
 npm test
 npm run benchmark
 npm run build
-npx playwright install chromium
-npm run test:e2e
 ```
 
-The benchmark sweeps 24 fixed configurations across four dates, three hours, and two resource tiers. It is an in-model comparison, not validation against real canopy shade. The browser suite checks the visible canvas, both strategies, switching cameras, the four source records, zero-budget behavior, mobile layout, and GeoJSON.
+The browser test suite additionally requires Chromium (`npx playwright install chromium`, then `npm run test:e2e`). For the extended implementation and Python services, see its [setup documentation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/HOSTED_REVIEW.md).
 
-## Repository
-- `src/model.js`: solar geometry, polygon masks, eligibility rules, two plan strategies.
-- `src/scene.js`: Three.js renderer, geometry, cameras and visual overlays.
-- `data/`: bounded City of Melbourne snapshot, credited separately from code.
-- `scripts/`: reproducible data ingestion and comparison benchmark.
-- `docs/`: methods and hackathon demo outline.
+## Research boundaries & next steps
 
-**GenHacks disclosure:** Built for the 2026 GenHacks Healthcare & Environmental track with AI assistance. Uses Three.js, SunCalc, Vite, Playwright (test tooling), and City of Melbourne Open Data. See the [official rules](https://genhacks-open.devpost.com/rules). No organizers, municipal staff or data publishers endorse this project.
+- Field-verify candidate sites against underground utilities, access, soil, ownership and planting permissions.
+- Calibrate species-specific survival, establishment stage, growth, water needs and nursery prices with local measurements.
+- Evaluate realistic microclimate and pollutant effects against observations; the public planner does not validate air-pollution removal, wildfire prediction, measured cooling or direct seeding outcomes.
+- Extend the pilot only where comparable, properly licensed city data is available.
+
+## Credits
+
+Developed by **Mina Hussein Salman**, Mechatronics Engineering student, Iraq. GenHacks 2026 Healthcare & Environmental track submission preparation. Built with JavaScript, Three.js, SunCalc, Vite and geospatial data; Leaflet powers the public map context. Extended research uses Python and HiGHS. AI-assisted development, generated illustrations, cinematic media and synthetic narration are disclosed. Data licenses are separate from source code licensing; no municipal endorsement is claimed.
+
+<div align="center">
+
+**Good urban decisions begin with evidence.**
+
+</div>

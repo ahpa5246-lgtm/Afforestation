@@ -3,3 +3,8 @@ dist/
 playwright-report/
 test-results/
 public/data/carlton.json
+
+# Local review captures and generated artifacts (keep intentional docs assets)
+/screenshots/
+/captures/
+/artifacts/

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="432" viewBox="0 0 1240 432" role="img" aria-labelledby="title desc">
+<title id="title">VerdantIQ — Urban forestry decision lab</title><desc id="desc">Editorial illustration of a city with trees and three verified model evidence metrics: 685 inventory records, 45 scenarios, 135 plan evaluations.</desc>
+<defs>
+ <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#F9F7F0"/><stop offset="1" stop-color="#E9EFE3"/></linearGradient>
+ <linearGradient id="canopy" x2="0.65" y2="1"><stop stop-color="#B8CE8C"/><stop offset=".5" stop-color="#5E8657"/><stop offset="1" stop-color="#235340"/></linearGradient>
+ <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#496653" stroke-opacity=".12"/></pattern>
+ <clipPath id="clip"><rect width="1240" height="432" rx="24"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1240" height="432" fill="url(#paper)"/>
+<rect x="785" width="455" height="432" fill="url(#grid)"/>
+<path d="M0 0H780L660 432H0Z" fill="#173C34"/>
+<path d="M0 0H780L660 432H0Z" fill="url(#grid)" opacity=".38"/>
+<path d="M40 40h36" stroke="#D6AC79" stroke-width="4" stroke-linecap="round"/>
+<text x="90" y="45" fill="#BED2B4" font-family="Arial,sans-serif" font-size="13" font-weight="bold" letter-spacing="3">URBAN FORESTRY • DECISION LAB</text>
+<text x="40" y="136" fill="#FFFDF6" font-family="Georgia,serif" font-size="82" font-weight="bold" letter-spacing="-4">VerdantIQ</text>
+<text x="43" y="185" fill="#D3E3C6" font-family="Arial,sans-serif" font-size="25">Find where the next tree will do the most good.</text>
+<text x="45" y="225" fill="#B7CEC1" font-size="15" font-family="Arial,sans-serif" letter-spacing=".5">ARGYLE SQUARE / CARLTON, MELBOURNE</text>
+<path d="M44 247H610" stroke="#86AE91" stroke-opacity=".45"/>
+<g font-family="Arial,sans-serif">
+<text x="45" y="292" fill="#F9D59F" font-size="37" font-weight="bold">685</text><text x="46" y="317" fill="#DCE6D5" font-size="14">tree inventory records</text>
+<text x="258" y="292" fill="#F9D59F" font-size="37" font-weight="bold">45</text><text x="259" y="317" fill="#DCE6D5" font-size="14">benchmark scenarios</text>
+<text x="461" y="292" fill="#F9D59F" font-size="37" font-weight="bold">135</text><text x="462" y="317" fill="#DCE6D5" font-size="14">plan evaluations</text>
+<text x="45" y="389" fill="#A0B5AA" font-size="13">MODELED DECISIONS · OPEN MUNICIPAL DATA · REPRODUCIBLE EVIDENCE</text>
+</g>
+<!-- Original visual motif, not a screenshot or geographic map -->
+<g transform="translate(742 53)">
+<circle cx="225" cy="155" r="152" fill="#DBE4D4" stroke="#839F82" stroke-dasharray="3 7"/>
+<path d="M10 245 220 126 452 246 238 369Z" fill="#D4D5C6" stroke="#B5BBA9"/>
+<path d="M36 247 220 145 426 246 238 350Z" fill="#CDD7C3"/>
+<path d="M47 275 219 176 394 272 364 288 219 207 74 291Z" fill="#F8F4E9"/>
+<path d="M130 180 206 138 288 180 212 224Z" fill="#E2B7A0"/><path d="M130 180V108L212 65V224Z" fill="#B26850"/><path d="M212 65 288 106V180L212 224Z" fill="#CC8D70"/><path d="M130 108 212 65 288 106 207 150Z" fill="#E6C3A8"/>
+<g stroke="#7C4437" stroke-width="4" opacity=".55"><path d="M151 121v40m24-52v40m55-12v56m23-44v43"/></g>
+<path d="M284 236 329 210 375 236 330 261Z" fill="#DABCA2"/><path d="M284 236V192L330 166V261Z" fill="#AA8E77"/><path d="M330 166 375 192V236L330 261Z" fill="#C2A38A"/><path d="M284 192 330 166 375 192 329 218Z" fill="#E4DAC5"/>
+<g fill="#63836A" opacity=".3"><ellipse cx="101" cy="219" rx="46" ry="18"/><ellipse cx="245" cy="290" rx="50" ry="19"/><ellipse cx="395" cy="205" rx="40" ry="13"/></g>
+<g stroke="#725B47" stroke-width="7" stroke-linecap="round"><path d="M101 219v-70m0 33-15-17m15 9 14-19"/><path d="M245 290v-81m0 38 19-21m-19 11-17-18"/><path d="M395 205v-69"/></g>
+<g fill="url(#canopy)" stroke="#2A5A43" stroke-width="1.3"><path d="M59 156c-5-20 11-38 30-37 4-20 36-25 47-6 26 3 30 36 13 46 0 24-34 36-52 21-22 5-44-5-38-24Z"/><path d="M198 228c-10-23 7-44 27-44 13-27 42-21 54-2 28 5 32 32 13 48 8 22-38 39-52 22-20 9-46-3-42-24Z"/><path d="M368 145c-12-18 2-35 17-36 8-21 32-12 37 2 19 4 24 27 10 38 3 17-31 25-44 15-13 1-22-8-20-19Z"/></g>
+<g fill="#F2E5B9"><circle cx="89" cy="137" r="4"/><circle cx="119" cy="148" r="3"/><circle cx="231" cy="205" r="4"/><circle cx="263" cy="223" r="3"/><circle cx="401" cy="125" r="3"/></g>
+<g fill="none" stroke="#B95D40" stroke-width="2"><circle cx="245" cy="290" r="33" stroke-dasharray="4 4"/><path d="M277 292h65l22 23h40"/></g>
+<text x="389" y="331" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#705540" letter-spacing="1">CANDIDATE SITE</text>
+</g></g></svg>
