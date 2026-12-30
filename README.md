@@ -109,6 +109,19 @@ npm run build
 
 The browser test suite additionally requires Chromium (`npx playwright install chromium`, then `npm run test:e2e`). For the extended implementation and Python services, see its [setup documentation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/HOSTED_REVIEW.md).
 
+## Post-submission engineering audit — 30 December 2026
+
+These improvements were made **after the UrbanForge and other closed submissions**. They are separately versioned; the earlier public film workspace (revision 18) is unchanged.
+
+| Review | Independent check | Result |
+| --- | --- | --- |
+| [Building-shadow geometry](https://github.com/ahpa5246-lgtm/Afforestation/blob/e7e5f9197c8fece8e402d69d06cd2147d691a070/docs/SHADOW_VALIDATION.md) | 48 Carlton scenarios, 42,344 GEOS reference classifications | 60 falsely shaded cells before correction; none afterward |
+| [Thermal planner and field-fixture replay](https://github.com/ahpa5246-lgtm/Afforestation/blob/18a254981ff40b081b63bcfb6769cbcd10149292/docs/THERMAL_DECISION_AUDIT.md) | All 22 feasible single-tree layouts under AUD 750 / 110 L per week; SOLWEIG replay of 43 measured Tmrt observations in Gothenburg | 37.5% improvement in the declared dimensionless objective over the earlier sampled search; field-fixture Tmrt RMSE 3.51–5.05°C |
+
+[Reproducible baseline branch](https://github.com/ahpa5246-lgtm/Afforestation/tree/review/carlton-independent-shadow-validation) · [Extended research branch](https://github.com/ahpa5246-lgtm/Afforestation/tree/review/carlton-thermal-validation) · [Baseline CI and browser verification](https://github.com/ahpa5246-lgtm/Afforestation/actions/runs/52806723548)
+
+The first audit validates modeled geometry, and the second reproduces the model library's published field fixture, not measured impacts of planting trees in Carlton. The post-submission thermal service runs from the extended research branch, **not** the existing public static release. The audit reports include reproducible scripts, explicit assumptions, adverse outcomes, and remaining field-validation requirements.
+
 ## Research boundaries & next steps
 
 - Field-verify candidate sites against underground utilities, access, soil, ownership and planting permissions.
