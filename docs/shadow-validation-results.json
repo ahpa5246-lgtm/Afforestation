@@ -1,0 +1,834 @@
+{
+  "datasetSha256": "b4c8db52b819beb428612d4dae1031bf39323b976fb1360867d336888830c216",
+  "geometryReference": "Shapely 2.1.2 / GEOS 3.13.1",
+  "buildingRecords": 921,
+  "nonzeroModeledBase": 571,
+  "invalidPolygonsRepairedInReference": 0,
+  "scenarioCount": 48,
+  "scope": "Building-only shadow classification, 2 m grids in Argyle Square and four nearby windows in the pinned Carlton snapshot, fixed UTC+10. Geometry and shared solar inputs are used; no observed field calibration.",
+  "totals": {
+    "points": 42344,
+    "previousFalseShade": 60,
+    "previousMissedShade": 0,
+    "correctedFalseShade": 0,
+    "correctedMissedShade": 0
+  },
+  "scenarios": [
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 9,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 0,
+      "correctedShadeM2": 0,
+      "referenceShadeM2": 0
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 11.5,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 0,
+      "correctedShadeM2": 0,
+      "referenceShadeM2": 0
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 14,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 0,
+      "correctedShadeM2": 0,
+      "referenceShadeM2": 0
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 16,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 0,
+      "correctedShadeM2": 0,
+      "referenceShadeM2": 0
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 9,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 120,
+      "correctedShadeM2": 120,
+      "referenceShadeM2": 120
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 11.5,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 68,
+      "correctedShadeM2": 68,
+      "referenceShadeM2": 68
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 14,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 72,
+      "correctedShadeM2": 72,
+      "referenceShadeM2": 72
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 16,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 472,
+      "correctedShadeM2": 472,
+      "referenceShadeM2": 472
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 9,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 1276,
+      "correctedShadeM2": 1276,
+      "referenceShadeM2": 1276
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 11.5,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 120,
+      "correctedShadeM2": 120,
+      "referenceShadeM2": 120
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 14,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 164,
+      "correctedShadeM2": 164,
+      "referenceShadeM2": 164
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 16,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 3012,
+      "correctedShadeM2": 3012,
+      "referenceShadeM2": 3012
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 9,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 24,
+      "correctedShadeM2": 24,
+      "referenceShadeM2": 24
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 11.5,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 24,
+      "correctedShadeM2": 24,
+      "referenceShadeM2": 24
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 14,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 24,
+      "correctedShadeM2": 24,
+      "referenceShadeM2": 24
+    },
+    {
+      "window": "Argyle Square",
+      "offsetM": [
+        0,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 16,
+      "points": 1999,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 16,
+      "correctedShadeM2": 16,
+      "referenceShadeM2": 16
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 9,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 36,
+      "correctedShadeM2": 36,
+      "referenceShadeM2": 36
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 16,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 44,
+      "correctedShadeM2": 44,
+      "referenceShadeM2": 44
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 9,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 40,
+      "correctedShadeM2": 40,
+      "referenceShadeM2": 40
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 16,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 44,
+      "correctedShadeM2": 44,
+      "referenceShadeM2": 44
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 9,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 40,
+      "correctedShadeM2": 40,
+      "referenceShadeM2": 40
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 16,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 44,
+      "correctedShadeM2": 44,
+      "referenceShadeM2": 44
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 9,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 36,
+      "correctedShadeM2": 36,
+      "referenceShadeM2": 36
+    },
+    {
+      "window": "west",
+      "offsetM": [
+        -100,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 16,
+      "points": 11,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 40,
+      "correctedShadeM2": 40,
+      "referenceShadeM2": 40
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 9,
+      "points": 283,
+      "previousFalseShade": 2,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 468,
+      "correctedShadeM2": 460,
+      "referenceShadeM2": 460
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 16,
+      "points": 283,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 632,
+      "correctedShadeM2": 632,
+      "referenceShadeM2": 632
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 9,
+      "points": 283,
+      "previousFalseShade": 10,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 664,
+      "correctedShadeM2": 624,
+      "referenceShadeM2": 624
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 16,
+      "points": 283,
+      "previousFalseShade": 3,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 924,
+      "correctedShadeM2": 912,
+      "referenceShadeM2": 912
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 9,
+      "points": 283,
+      "previousFalseShade": 37,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 932,
+      "correctedShadeM2": 784,
+      "referenceShadeM2": 784
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 16,
+      "points": 283,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 920,
+      "correctedShadeM2": 920,
+      "referenceShadeM2": 920
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 9,
+      "points": 283,
+      "previousFalseShade": 5,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 548,
+      "correctedShadeM2": 528,
+      "referenceShadeM2": 528
+    },
+    {
+      "window": "east",
+      "offsetM": [
+        100,
+        0
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 16,
+      "points": 283,
+      "previousFalseShade": 2,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 836,
+      "correctedShadeM2": 828,
+      "referenceShadeM2": 828
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 9,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 336,
+      "correctedShadeM2": 336,
+      "referenceShadeM2": 336
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 16,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 256,
+      "correctedShadeM2": 256,
+      "referenceShadeM2": 256
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 9,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 544,
+      "correctedShadeM2": 544,
+      "referenceShadeM2": 544
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 16,
+      "points": 873,
+      "previousFalseShade": 1,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 584,
+      "correctedShadeM2": 580,
+      "referenceShadeM2": 580
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 9,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 656,
+      "correctedShadeM2": 656,
+      "referenceShadeM2": 656
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 16,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 1476,
+      "correctedShadeM2": 1476,
+      "referenceShadeM2": 1476
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 9,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 404,
+      "correctedShadeM2": 404,
+      "referenceShadeM2": 404
+    },
+    {
+      "window": "north",
+      "offsetM": [
+        0,
+        -100
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 16,
+      "points": 873,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 464,
+      "correctedShadeM2": 464,
+      "referenceShadeM2": 464
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 9,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 252,
+      "correctedShadeM2": 252,
+      "referenceShadeM2": 252
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-01-17",
+      "timeAEST": 16,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 288,
+      "correctedShadeM2": 288,
+      "referenceShadeM2": 288
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 9,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 272,
+      "correctedShadeM2": 272,
+      "referenceShadeM2": 272
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-04-14",
+      "timeAEST": 16,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 292,
+      "correctedShadeM2": 292,
+      "referenceShadeM2": 292
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 9,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 268,
+      "correctedShadeM2": 268,
+      "referenceShadeM2": 268
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-07-08",
+      "timeAEST": 16,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 340,
+      "correctedShadeM2": 340,
+      "referenceShadeM2": 340
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 9,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 256,
+      "correctedShadeM2": 256,
+      "referenceShadeM2": 256
+    },
+    {
+      "window": "south",
+      "offsetM": [
+        0,
+        100
+      ],
+      "date": "2026-10-09",
+      "timeAEST": 16,
+      "points": 128,
+      "previousFalseShade": 0,
+      "previousMissedShade": 0,
+      "correctedFalseShade": 0,
+      "correctedMissedShade": 0,
+      "oldShadeM2": 300,
+      "correctedShadeM2": 300,
+      "referenceShadeM2": 300
+    }
+  ]
+}

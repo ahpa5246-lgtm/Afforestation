@@ -8,3 +8,8 @@ public/data/carlton.json
 /screenshots/
 /captures/
 /artifacts/
+
+# Isolated optional scientific validation dependencies
+/.validation-deps/
+__pycache__/
+/.venv-shadow/

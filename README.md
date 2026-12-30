@@ -109,6 +109,10 @@ npm run build
 
 The browser test suite additionally requires Chromium (`npx playwright install chromium`, then `npm run test:e2e`). For the extended implementation and Python services, see its [setup documentation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/HOSTED_REVIEW.md).
 
+## Post-competition geometry validation (review branch, 30 December 2026)
+
+[Independent shadow-classification audit](docs/SHADOW_VALIDATION.md): corrected the raised-extrusion shadow interval. In 48 modeled scenarios across five windows of the pinned Carlton data, the previous method falsely shaded 60 of 42,344 grid classifications; the corrected method agrees with independent Shapely/GEOS intersections for all 42,344. This is geometric verification under shared assumptions, not field validation or evidence available at earlier submission deadlines. Central Argyle Square outputs did not change. The live revision 18 is frozen and does **not** yet include the correction.
+
 ## Research boundaries & next steps
 
 - Field-verify candidate sites against underground utilities, access, soil, ownership and planting permissions.

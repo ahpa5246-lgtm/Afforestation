@@ -44,3 +44,15 @@ test('comparison uses one candidate set, respects resource caps and is determini
  assert.deepEqual(plan(opts,{budget:8000,water:0}).picks,[])
  assert.throws(()=>plan(opts,{budget:-1,water:900}),RangeError)
 })
+
+test('raised tier casts shadow only between its modeled lower and upper projected faces',()=>{
+ const tower={rings:[rectangle(-10,-10,0,0)],h:10,y:20}
+ const s={altitude:Math.PI/4,dx:1,dz:0}
+ const a=buildStudy({buildings:[tower],roads:[],trees:[],canopy:[]},s)
+ const shade=(x,z)=>a.shaded[a.points.findIndex(([px,pz])=>px===x&&pz===z)]
+ // The declared extrusion occupies y=20..30 m: at 45°, its shadow is x=10..30 m.
+ assert.equal(shade(4,-4),false,'this point is below the raised tier and should remain sunlit')
+ assert.equal(shade(14,-4),true)
+ assert.equal(shade(28,-4),true)
+ assert.equal(shade(34,-4),false)
+})
