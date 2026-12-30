@@ -1,0 +1,427 @@
+{
+  "engine": "0.1.0b104",
+  "numpy": "2.6.0",
+  "shapely": "2.2.0",
+  "rasterio": "1.5.2",
+  "scope": "Two fixed SOLWEIG thermal scenarios with modeled profiles/geometry; no field measured tree benefit.",
+  "forcing": {
+    "hot": {
+      "label": "Hot, sunny afternoon",
+      "date": "2026-01-21",
+      "hour": 14.5,
+      "air": 34,
+      "rh": 32,
+      "wind": 2.5,
+      "solar": 780
+    },
+    "warm": {
+      "label": "Warm, breezy afternoon",
+      "date": "2026-01-21",
+      "hour": 14.5,
+      "air": 28,
+      "rh": 55,
+      "wind": 4,
+      "solar": 580
+    }
+  },
+  "areaM2": 12144,
+  "cells": 3036,
+  "eligibleSites": 11,
+  "scoreDefinition": "Dimensionless project objective: averaged (0.55 * strong heat threshold relief fraction + 0.45 * very strong threshold relief fraction + 0.01 * mean UTCI relief) across two scenarios.",
+  "results": [
+    {
+      "budgetAUD": 0,
+      "waterLWeek": 900,
+      "old": {
+        "chosen": "existing",
+        "picks": [],
+        "costAUD": 0,
+        "waterLWeek": 0,
+        "score": 0.0,
+        "method": "not-needed",
+        "evaluatedSingleTreeLayouts": 0,
+        "cases": {
+          "hot": {
+            "mean": 35.75,
+            "above": 12144,
+            "severe": 4332
+          },
+          "warm": {
+            "mean": 27.9,
+            "above": 88,
+            "severe": 0
+          }
+        }
+      },
+      "new": {
+        "chosen": "existing",
+        "picks": [],
+        "costAUD": 0,
+        "waterLWeek": 0,
+        "score": 0.0,
+        "method": "not-needed",
+        "evaluatedSingleTreeLayouts": 0,
+        "cases": {
+          "hot": {
+            "mean": 35.75,
+            "above": 12144,
+            "severe": 4332,
+            "spatial": {
+              "meanChangeC": 0.0,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          },
+          "warm": {
+            "mean": 27.9,
+            "above": 88,
+            "severe": 0,
+            "spatial": {
+              "meanChangeC": 0.0,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          }
+        }
+      },
+      "baseline": {
+        "hot": {
+          "mean": 35.75,
+          "above": 12144,
+          "severe": 4332
+        },
+        "warm": {
+          "mean": 27.9,
+          "above": 88,
+          "severe": 0
+        }
+      }
+    },
+    {
+      "budgetAUD": 750,
+      "waterLWeek": 110,
+      "old": {
+        "chosen": "learned",
+        "picks": [
+          [
+            -34,
+            -16,
+            1
+          ]
+        ],
+        "costAUD": 750,
+        "waterLWeek": 110,
+        "score": 0.00198221,
+        "method": "linear",
+        "evaluatedSingleTreeLayouts": 0,
+        "cases": {
+          "hot": {
+            "mean": 35.7,
+            "above": 12144,
+            "severe": 4252
+          },
+          "warm": {
+            "mean": 27.85,
+            "above": 88,
+            "severe": 0
+          }
+        }
+      },
+      "new": {
+        "chosen": "exact",
+        "picks": [
+          [
+            -34,
+            -64,
+            1
+          ]
+        ],
+        "costAUD": 750,
+        "waterLWeek": 110,
+        "score": 0.0027251,
+        "method": "exhaustive-single-site",
+        "evaluatedSingleTreeLayouts": 22,
+        "cases": {
+          "hot": {
+            "mean": 35.68,
+            "above": 12144,
+            "severe": 4220,
+            "spatial": {
+              "meanChangeC": -0.06728919912546834,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          },
+          "warm": {
+            "mean": 27.84,
+            "above": 88,
+            "severe": 0,
+            "spatial": {
+              "meanChangeC": -0.05854495931833943,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          }
+        }
+      },
+      "baseline": {
+        "hot": {
+          "mean": 35.75,
+          "above": 12144,
+          "severe": 4332
+        },
+        "warm": {
+          "mean": 27.9,
+          "above": 88,
+          "severe": 0
+        }
+      }
+    },
+    {
+      "budgetAUD": 850,
+      "waterLWeek": 155,
+      "old": {
+        "chosen": "learned",
+        "picks": [
+          [
+            6,
+            16,
+            1
+          ]
+        ],
+        "costAUD": 750,
+        "waterLWeek": 110,
+        "score": 0.0024357,
+        "method": "linear",
+        "evaluatedSingleTreeLayouts": 0,
+        "cases": {
+          "hot": {
+            "mean": 35.69,
+            "above": 12144,
+            "severe": 4240
+          },
+          "warm": {
+            "mean": 27.85,
+            "above": 80,
+            "severe": 0
+          }
+        }
+      },
+      "new": {
+        "chosen": "exact",
+        "picks": [
+          [
+            -34,
+            -64,
+            1
+          ]
+        ],
+        "costAUD": 750,
+        "waterLWeek": 110,
+        "score": 0.0027251,
+        "method": "exhaustive-single-site",
+        "evaluatedSingleTreeLayouts": 22,
+        "cases": {
+          "hot": {
+            "mean": 35.68,
+            "above": 12144,
+            "severe": 4220,
+            "spatial": {
+              "meanChangeC": -0.06728919912546834,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          },
+          "warm": {
+            "mean": 27.84,
+            "above": 88,
+            "severe": 0,
+            "spatial": {
+              "meanChangeC": -0.05854495931833943,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          }
+        }
+      },
+      "baseline": {
+        "hot": {
+          "mean": 35.75,
+          "above": 12144,
+          "severe": 4332
+        },
+        "warm": {
+          "mean": 27.9,
+          "above": 88,
+          "severe": 0
+        }
+      }
+    },
+    {
+      "budgetAUD": 8000,
+      "waterLWeek": 900,
+      "old": {
+        "chosen": "learned",
+        "picks": [
+          [
+            -34,
+            -64,
+            2
+          ],
+          [
+            -34,
+            -16,
+            0
+          ],
+          [
+            -26,
+            -16,
+            2
+          ],
+          [
+            -2,
+            -40,
+            0
+          ],
+          [
+            -2,
+            -32,
+            1
+          ],
+          [
+            6,
+            16,
+            0
+          ],
+          [
+            14,
+            -40,
+            2
+          ],
+          [
+            38,
+            -8,
+            1
+          ]
+        ],
+        "costAUD": 6240,
+        "waterLWeek": 895,
+        "score": 0.01312905,
+        "method": "linear",
+        "evaluatedSingleTreeLayouts": 0,
+        "cases": {
+          "hot": {
+            "mean": 35.42,
+            "above": 12144,
+            "severe": 3788
+          },
+          "warm": {
+            "mean": 27.62,
+            "above": 88,
+            "severe": 0
+          }
+        }
+      },
+      "new": {
+        "chosen": "learned",
+        "picks": [
+          [
+            -34,
+            -64,
+            2
+          ],
+          [
+            -34,
+            -16,
+            0
+          ],
+          [
+            -26,
+            -16,
+            2
+          ],
+          [
+            -2,
+            -40,
+            0
+          ],
+          [
+            -2,
+            -32,
+            1
+          ],
+          [
+            6,
+            16,
+            0
+          ],
+          [
+            14,
+            -40,
+            2
+          ],
+          [
+            38,
+            -8,
+            1
+          ]
+        ],
+        "costAUD": 6240,
+        "waterLWeek": 895,
+        "score": 0.01312905,
+        "method": "linear",
+        "evaluatedSingleTreeLayouts": 0,
+        "cases": {
+          "hot": {
+            "mean": 35.42,
+            "above": 12144,
+            "severe": 3788,
+            "spatial": {
+              "meanChangeC": -0.33200563523766236,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          },
+          "warm": {
+            "mean": 27.62,
+            "above": 88,
+            "severe": 0,
+            "spatial": {
+              "meanChangeC": -0.2723898862504519,
+              "newStrongHeatM2": 0,
+              "newVeryStrongHeatM2": 0,
+              "warmerBy1CM2": 0,
+              "maxRiseC": 0.0
+            }
+          }
+        }
+      },
+      "baseline": {
+        "hot": {
+          "mean": 35.75,
+          "above": 12144,
+          "severe": 4332
+        },
+        "warm": {
+          "mean": 27.9,
+          "above": 88,
+          "severe": 0
+        }
+      }
+    }
+  ]
+}

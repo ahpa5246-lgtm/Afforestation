@@ -37,9 +37,12 @@ const polygonAABB=r=>r.reduce(([a,b,c,d],[x,z])=>[Math.min(a,x),Math.min(b,z),Ma
 const within=([x,z],[a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d
 function extrusionShadows(buildings,sun){
  return buildings.map(b=>{
-  const [sx,sz]=shadowOffset(b.h+(b.y||0),sun)
+  // Project only the occupied vertical interval, not the empty air below a tier.
+  const [lx,lz]=shadowOffset(b.y||0,sun)
+  const [sx,sz]=shadowOffset(b.h,sun)
   const [a,bz,c,d]=polygonAABB(b.rings[0])
-  return {bbox:[a+Math.min(0,sx),bz+Math.min(0,sz),c+Math.max(0,sx),d+Math.max(0,sz)],mask:(p)=>{
+  return {bbox:[a+lx+Math.min(0,sx),bz+lz+Math.min(0,sz),c+lx+Math.max(0,sx),d+lz+Math.max(0,sz)],mask:(ground)=>{
+   const p=[ground[0]-lx,ground[1]-lz]
    if(inPoly(p,b.rings)||inPoly([p[0]-sx,p[1]-sz],b.rings))return true
    // Any ray intersection with a shell edge before the top of this vertical extrusion.
    for(const ring of b.rings)for(let i=1;i<ring.length;i++){

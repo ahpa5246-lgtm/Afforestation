@@ -9,3 +9,8 @@ probe-city.mjs
 
 __pycache__/
 .venv-eco/
+
+# Cloud/local validation scratch (not published)
+/.deps/
+/.venv-eco/
+__pycache__/

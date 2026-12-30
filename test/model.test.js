@@ -44,3 +44,15 @@ test('comparison uses one candidate set, respects resource caps and is determini
  assert.deepEqual(plan(opts,{budget:8000,water:0}).picks,[])
  assert.throws(()=>plan(opts,{budget:-1,water:900}),RangeError)
 })
+
+
+test('raised tier casts only between the modeled lower and upper projected faces',()=>{
+ const tower={rings:[rectangle(-10,-10,0,0)],h:10,y:20}
+ const sun={altitude:Math.PI/4,dx:1,dz:0}
+ const study=buildStudy({buildings:[tower],roads:[],trees:[],canopy:[]},sun)
+ const shade=(x,z)=>study.shaded[study.points.findIndex(([px,pz])=>px===x&&pz===z)]
+ assert.equal(shade(4,-4),false)
+ assert.equal(shade(14,-4),true)
+ assert.equal(shade(28,-4),true)
+ assert.equal(shade(34,-4),false)
+})

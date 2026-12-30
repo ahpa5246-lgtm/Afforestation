@@ -69,3 +69,12 @@ test('threshold bins stay below a boundary until the full-precision sample cross
  assert.equal(heatKey.length,4)
  assert.equal(meanChange([30,31.999],[30,30.999]),-.5)
 })
+
+test('exact thermal report discloses complete single-tree search and local tradeoffs',()=>{
+ const exact={...testPlan,nonworsening:true,cases:{...testPlan.cases,hot:{...testPlan.cases.hot,spatial:{newVeryStrongHeatM2:4,warmerBy1CM2:8}}}}
+ const result={...model,best:'exact',evaluatedSingleTreeLayouts:22,result:{existing:old,exact},why:'Exact model comparison'}
+ const r=plantingReport({model:result,layout:'exact',name:'Exact single-tree solution',weather:'hot',cases,picks:[p],dataset,layer:'delta'})
+ assert.match(r.detail,/4 m² newly at or above 38°C/)
+ assert.match(r.detail,/8 m² warmer by at least 1°C/)
+ assert.match(r.method,/All 22 feasible single-tree layouts/)
+})

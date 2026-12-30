@@ -5,7 +5,7 @@ import {followPlanJob} from './plan-jobs.js'
 import {buildStudy, makeOptions, plan, profiles, sunAt} from './model.js'
 
 const $=id=>document.getElementById(id)
-const labels={existing:'Existing district',uniform:'Uniform layout',shade:'Shade-led layout',heat:'Heat-prioritized layout',learned:'Learned shortlist',efficient:'Lower-water candidate',search:'Geometry shortlist',canopy:'Canopy candidate'}
+const labels={exact:'Exact single-tree solution',existing:'Existing district',uniform:'Uniform layout',shade:'Shade-led layout',heat:'Heat-prioritized layout',learned:'Learned shortlist',efficient:'Lower-water candidate',search:'Geometry shortlist',canopy:'Canopy candidate'}
 const fmt=n=>n.toLocaleString('en-AU')
 const dt=new Intl.DateTimeFormat('en-AU',{dateStyle:'medium',timeStyle:'short',timeZone:'Australia/Melbourne'})
 const key=p=>p.join(',')
@@ -154,7 +154,8 @@ export function environmentalControls(onScene,canPresent,onLocate) {
   const change=gap===0?'Strong-heat area unchanged.':`${fmt(Math.abs(gap))} m² ${gap>0?'less':'more'} at or above 32°C.`
   const severe=base.severe-active.severe
   const severeLabel=severe===0?'Very-strong heat area unchanged.':`${fmt(Math.abs(severe))} m² ${severe>0?'less':'more'} at or above 38°C.`
-  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${signed(mean)}°C UTCI.`
+  const spatial=active.spatial?` Local trade-offs: ${fmt(active.spatial.newVeryStrongHeatM2)} m² newly at or above 38°C; ${fmt(active.spatial.warmerBy1CM2)} m² warmer by at least 1°C UTCI.`:''
+  $('heat-gap').textContent=`${change} ${severeLabel} ${fmt(active.above)} m² still at or above 32°C. Mean change: ${signed(mean)}°C UTCI.${spatial}`
   $('heat-export').disabled=!count
   for(const b of $('heat-compare').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.layout===layout))
   $('heat-resources').replaceChildren(...[['AUD',active.cost,result.model.budget],['L/wk',active.water,result.model.water]].map(([unit,used,cap])=>{
@@ -183,7 +184,7 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    properties:{site_id:site.id,profile:profiles[site.profile].name,cost_aud:profiles[site.profile].cost,
    irrigation_l_week:profiles[site.profile].water,species_candidate:site.scientific,
    planting_stock:site.stock,species_evidence:site.source,site_verified:false}}))
-  const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,scenario:cases[w]}]))
+  const comparisons=Object.fromEntries(Object.entries(r.cases).map(([w,{above,severe,mean,spatial}])=>[w,{strong_area_m2:above,very_strong_area_m2:severe,mean_utci_c:mean,spatial_diagnostics:spatial,scenario:cases[w]}]))
   const record={type:'FeatureCollection',verdantiq:{layout:name,method:result.model.method,engine:result.model.engine,sample_cell_m2:result.model.cellArea,snapshot_retrieved:dataset.accessed,objective:result.goal, solver_objective:result.model.focus,
    cost_aud:r.cost,irrigation_l_week:r.water,planting_budget_aud:result.model.budget,irrigation_cap_l_week:result.model.water,
    passed_nonworsening_screen:r.nonworsening,canopy_m2:r.canopy,weather:comparisons,not_field_validated:true},features}
@@ -233,9 +234,9 @@ export function environmentalControls(onScene,canPresent,onLocate) {
    $('heat-result').hidden=false
    $('heat-recommend').textContent=labels[model.best]
    $('heat-why').textContent=model.why
-   const modelType={neural:'Neural model',linear:'Regularized linear model',geometry:'Geometry', 'not-needed':'No screening necessary'}[model.method]
+   const modelType={neural:'Neural model',linear:'Regularized linear model',geometry:'Geometry', 'not-needed':'No screening necessary','exhaustive-single-site':'Exhaustive single-tree search'}[model.method] ?? 'Physics comparison'
    const verified=model.validation?.testMetrics[model.method]
-   $('heat-trace').textContent=`${modelType}${model.screened?' screened '+model.screened+' candidate layouts':''}. ${model.engine||'SOLWEIG'} evaluated ${Object.keys(model.result).length} layouts on ${fmt(model.points.length*(model.cellArea||4))} m² in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
+   $('heat-trace').textContent=`${modelType}${model.evaluatedSingleTreeLayouts?' checked all '+model.evaluatedSingleTreeLayouts+' feasible single-tree layouts':model.screened?' screened '+model.screened+' candidate layouts':''}. ${model.engine||'SOLWEIG'} returned ${Object.keys(model.result).length} comparison layouts on ${fmt(model.points.length*(model.cellArea||4))} m² in both weather presets.${verified?' Held-out ordering agreement: '+Math.round(100*verified.pairOrder)+'% across '+model.validation.test+' unseen layouts, compared with the simulator, not field measurements.':''} No global optimum or field accuracy implied.`
    setStatus(model.best==='existing'?(Object.keys(model.result).length===1?model.why:'No tested layout provided combined relief without worsening a metric in either preset.'):
     'SOLWEIG verified the comparison in both weather presets.')
    draw(canPresent())

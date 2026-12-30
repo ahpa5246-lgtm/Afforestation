@@ -12,7 +12,8 @@ from time import monotonic
 from flask import Flask, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 
 from thermal import ROOT, answer
-from strategy import strategy, SITES
+from decision import strategy
+from strategy import SITES
 from canopy_loss import experiment
 from observations import Monitor
 from heat_preview import experiment as sketch, model, MAX_TREES

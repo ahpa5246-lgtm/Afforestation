@@ -1,0 +1,33 @@
+{
+  "engine": "0.1.0b104",
+  "sourceCommit": "6032f1c74088bb7fb56dfa52aee3200dabcbe2df",
+  "site": "Gustav Adolfs torg, Gothenburg, Sweden",
+  "observationReference": "Lindberg et al. (2008), https://doi.org/10.1007/s00484-008-0162-7",
+  "scope": "Upstream field Tmrt fixture replay with documented clock alignment; not observed Carlton performance.",
+  "scores": [
+    {
+      "day": "20051011",
+      "matched": 12,
+      "rmseC": 5.023430047986738,
+      "maeC": 3.632496329752604,
+      "meanBiasC": 1.6370250716145838,
+      "r2": 0.9076325271303181
+    },
+    {
+      "day": "20060726",
+      "matched": 16,
+      "rmseC": 5.054131156135894,
+      "maeC": 4.519591697387695,
+      "meanBiasC": 2.5987901585693356,
+      "r2": 0.9737271358608963
+    },
+    {
+      "day": "20060801",
+      "matched": 15,
+      "rmseC": 3.511733895803546,
+      "maeC": 3.103975515755209,
+      "meanBiasC": 2.1680937334635417,
+      "r2": 0.9698464167454187
+    }
+  ]
+}

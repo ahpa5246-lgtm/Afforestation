@@ -1,9 +1,11 @@
 # VerdantIQ — Melbourne Operations
 **Where should shade grow?** A 3D urban forestry field lab for Argyle Square in Carlton, Melbourne.
 
-**[Try the live workbench](https://verdantiq-carlton-review.onrender.com/#plans)** · [Explore Carlton in 3D](https://verdantiq-carlton-review.onrender.com/#twin) · [GenHacks demo guide](docs/DEMO.md) · [Validation](docs/VALIDATION.md)
+**[Public competition workbench (revision 18)](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/#plans)** · [Explore Carlton](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/#twin) · [GenHacks demo guide](docs/DEMO.md) · [Validation](docs/VALIDATION.md)
 
-No account needed. The free host may take a moment to wake.
+No account needed for the public static release. This branch is a separate, post-submission research build; the SOLWEIG Python service and changes described below are not deployed to that frozen URL. Run locally or on an appropriate CPU host.
+
+**30 December 2026 review:** [independent SOLWEIG field fixture and thermal decision audit](docs/THERMAL_DECISION_AUDIT.md). The small-budget selector now exhaustively checks all feasible single-tree layouts; in the AUD750/110L case its dimensionless decision score improved by 37.5% under identical resource use. The larger search remains heuristic. The [separate geometric audit](https://github.com/ahpa5246-lgtm/Afforestation/blob/review/carlton-independent-shadow-validation/docs/SHADOW_VALIDATION.md) verifies the corrected raised-tier shadow calculation; that calculation is included in this research branch as well. These are post-competition research results, not original submission evidence or field-validated planting benefits.
 
 VerdantIQ explores one question: with the same planting and irrigation caps, can choosing trees by their added shade beat spacing them uniformly? Explore the district, change the daylight and resource assumptions, and export a georeferenced proposal. No API keys are needed.
 

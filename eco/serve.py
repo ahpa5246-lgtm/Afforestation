@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from observations import Monitor
 from thermal import ROOT, answer
-from strategy import strategy
+from decision import strategy
 from canopy_loss import experiment
 from heat_preview import experiment as sketch, model as preview_model, MAX_TREES
 from strategy import SITES
