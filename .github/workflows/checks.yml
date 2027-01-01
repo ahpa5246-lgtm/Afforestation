@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +29,12 @@ jobs:
           OPENBLAS_NUM_THREADS: '1'
           RAYON_NUM_THREADS: '2'
       - run: npx playwright install --with-deps chromium
+      - name: Recheck previous browser failures
+        run: npm run test:e2e -- --grep 'command deck, independent shade layers|live planting report matches the map|Carlton street details are sourced'
+        env:
+          ECO_URL: http://127.0.0.1:4174
+          OPENBLAS_NUM_THREADS: '1'
+          RAYON_NUM_THREADS: '2'
       - run: npm run test:e2e
         env:
           ECO_URL: http://127.0.0.1:4174

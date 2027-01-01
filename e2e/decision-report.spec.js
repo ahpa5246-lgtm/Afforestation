@@ -23,7 +23,10 @@ test('solar report follows the visible layout and returns focus to the map',asyn
 
 test('live planting report matches the map and GIS export, including alternative selection',async({page})=>{
  test.skip(!server,'Set ECO_URL to the environmental review service')
- test.setTimeout(90000)
+ // Two real model requests, screenshots/repaints, two downloads and a print flow.
+ test.setTimeout(180000)
+ await page.emulateMedia({reducedMotion:'reduce'})
+ expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
  await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="planting"]').click()

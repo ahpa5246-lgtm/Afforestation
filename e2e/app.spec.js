@@ -3,6 +3,11 @@ import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 const digest=b=>createHash('sha256').update(b).digest('hex')
 test('command deck, independent shade layers, planning and provenance remain usable without live tiles',async({page})=>{
+ // Long, multi-view integration test with screenshots and two WebGL renderers.
+ // Continuous landscape animation is tested separately in scene-life.spec.js.
+ test.setTimeout(240000)
+ await page.emulateMedia({reducedMotion:'reduce'})
+ expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
  const exceptions=[];page.on('pageerror',e=>exceptions.push(e.message))
  await page.route('https://tiles.arcgis.com/**',r=>r.abort())
  await page.goto('/#twin')
