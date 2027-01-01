@@ -5,17 +5,35 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            eco/validation-requirements.txt
+            eco/requirements-hosted.txt
+            eco/requirements.txt
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: python -m pip install -r eco/validation-requirements.txt -r eco/requirements-hosted.txt
+      - run: PYTHONPATH=eco python -m unittest discover -s eco -p 'test_*.py'
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          RAYON_NUM_THREADS: '2'
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+        env:
+          ECO_URL: http://127.0.0.1:4174
+          OPENBLAS_NUM_THREADS: '1'
+          RAYON_NUM_THREADS: '2'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

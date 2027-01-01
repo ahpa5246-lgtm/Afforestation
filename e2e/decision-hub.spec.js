@@ -23,7 +23,9 @@ test('decision checkpoint suppresses an unapplied budget',async({page})=>{
 })
 
 test('the fixed-zone tree has no decorative controls and honors reduced motion',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto('/')
+ expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
  const tree=page.locator('#hub-tree')
  await expect(tree).toHaveAttribute('data-render','webgl',{timeout:20000})
  await expect(tree.locator('canvas')).toHaveCount(1)
@@ -32,5 +34,6 @@ test('the fixed-zone tree has no decorative controls and honors reduced motion',
  await page.waitForTimeout(350)
  await expect(tree).toHaveAttribute('data-tree-angle',a)
  await page.emulateMedia({reducedMotion:'no-preference'})
+ expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false)
  await expect.poll(()=>tree.getAttribute('data-tree-angle')).not.toBe(a)
 })

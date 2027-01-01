@@ -3,16 +3,18 @@ import {test,expect} from '@playwright/test'
 test.use({reducedMotion:'reduce'})
 
 test('Carlton street details are sourced and remain separate from analytical views',async({page})=>{
+ // Pinned municipal inventory: 175 racks + 7 fountains + 103 bins + 78 seats + 46 bollards + 3 picnic tables + 7 planters = 419.
+ // Scene-lighting policy separates orbit, eye-level, and analytical modes.
  const failures=[]
  page.on('pageerror',e=>failures.push(e.message))
  page.on('console',e=>{if(e.type()==='error'&&/shader|webgl|three|GL_INVALID/i.test(e.text()))failures.push(e.text())})
  await page.goto('/#twin')
- await expect(page.locator('#scene')).toHaveAttribute('data-street-furniture','113',{timeout:20000})
- await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.32')
+ await expect(page.locator('#scene')).toHaveAttribute('data-street-furniture','419',{timeout:20000})
+ await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.64')
  await page.getByRole('button',{name:'Map',exact:true}).click()
- await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','1.68')
+ await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.04')
  await page.getByRole('button',{name:'Orbit',exact:true}).click()
- await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.32')
+ await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.64')
  await expect(page.locator('#scene')).toHaveAttribute('data-sculpt-source','Blender glTF')
  expect(Number(await page.locator('#scene').getAttribute('data-sculpted-modules'))).toBeGreaterThan(180)
  await expect(page.locator('#scene')).toHaveAttribute('data-diorama-surfaces','8')
@@ -29,7 +31,7 @@ test('Carlton street details are sourced and remain separate from analytical vie
  expect(Number(await page.locator('#scene').getAttribute('data-street-facade-triangles'))).toBeGreaterThan(1000)
  await page.getByRole('button',{name:'Street',exact:true}).click()
  await expect(page.locator('#scene')).toHaveAttribute('data-camera','street')
- await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','1.68')
+ await expect(page.locator('#scene')).toHaveAttribute('data-city-fill','2.04')
  await expect(page.locator('#scene canvas')).toBeVisible()
  await page.getByRole('button',{name:'Lygon',exact:true}).click()
  await expect(page.locator('#scene')).toHaveAttribute('data-camera','lygon')
