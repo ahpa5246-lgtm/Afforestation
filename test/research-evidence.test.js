@@ -30,3 +30,16 @@ test('research evidence is discoverable from both planting and shade planner, in
  assert.match(main.split('id="env-thermal"')[1].split('id="task-sketch"')[0],/href="#evidence"[^>]*>Research evidence/)
  assert.match(main.split('<section data-page="plans"')[1].split('<section data-page="evidence"')[0],/href="#evidence"[^>]*>Research evidence/)
 })
+
+test('local sensor observations remain descriptive and expose matching coverage',()=>{
+ const summary=data('docs/argyle-microclimate-summary.json')
+ const html=renderResearchEvidence(root)
+ assert.ok(html.includes(summary.total_rows.toLocaleString('en-AU')))
+ assert.ok(html.includes(summary.matched_all_four_within_10_min.toLocaleString('en-AU')))
+ assert.match(html,/none is matched within 5 minutes/)
+ assert.match(html,/not causal species cooling or model validation/)
+ assert.match(html,/no shadow score is reported/)
+ assert.equal(summary.policy.causalSpeciesEffect,false)
+ assert.equal(summary.policy.modelValidation,false)
+ assert.equal(summary.policy.rawRowsRedistributed,false)
+})

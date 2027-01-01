@@ -1,0 +1,317 @@
+{
+  "source": "https://data.melbourne.vic.gov.au/explore/dataset/meshed-sensor-type-2/information/",
+  "reference": "https://data.melbourne.vic.gov.au/explore/dataset/melbourne-testbed-devices-reference-list/information/",
+  "export": "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/meshed-sensor-type-2/exports/json?where=time%20%3E%3D%20date%272023-12-31T13%3A00%3A00Z%27%20and%20time%20%3C%20date%272024-02-29T13%3A00%3A00Z%27&select=device_id%2Ctime%2Ctemperature%2Chumidity",
+  "window": "2024-01-01 to 2024-02-29 AEDT",
+  "canonical_sha256": "31048bed9a28daebef4e2b4d23ea71d9200bf72c3daffa80e1e9b6ac633cdff9",
+  "total_rows": 4781,
+  "potential_local_hours": 1440,
+  "raw_device_counts": {
+    "r712-a7f9": 1425,
+    "r712-4e85": 944,
+    "r712-a7f7": 1163,
+    "r712-a7f8": 1249
+  },
+  "excluded": {},
+  "duplicate_hour_records": 0,
+  "valid_unique_hour_device": 4781,
+  "all_four_same_hour": 670,
+  "matched_all_four_within_10_min": 670,
+  "matched_within_5_min": 0,
+  "groups": {
+    "month1_all": {
+      "hours": 387,
+      "days": 31,
+      "pairs": [
+        {
+          "pair": "Bench Hub minus Elm",
+          "median": 0.04,
+          "mean": 0.151,
+          "daily_median": 0.025,
+          "n": 387
+        },
+        {
+          "pair": "Bench Hub minus Remix",
+          "median": -0.17,
+          "mean": -0.36,
+          "daily_median": -0.155,
+          "n": 387
+        },
+        {
+          "pair": "Bench Hub minus Gum",
+          "median": -0.04,
+          "mean": -0.103,
+          "daily_median": -0.045,
+          "n": 387
+        },
+        {
+          "pair": "Elm minus Remix",
+          "median": -0.2,
+          "mean": -0.511,
+          "daily_median": -0.245,
+          "n": 387
+        },
+        {
+          "pair": "Elm minus Gum",
+          "median": -0.07,
+          "mean": -0.253,
+          "daily_median": -0.09,
+          "n": 387
+        },
+        {
+          "pair": "Remix minus Gum",
+          "median": 0.08,
+          "mean": 0.257,
+          "daily_median": 0.095,
+          "n": 387
+        }
+      ]
+    },
+    "month1_day": {
+      "hours": 110,
+      "days": 31,
+      "pairs": [
+        {
+          "pair": "Bench Hub minus Elm",
+          "median": 0.52,
+          "mean": 0.541,
+          "daily_median": 0.64,
+          "n": 110
+        },
+        {
+          "pair": "Bench Hub minus Remix",
+          "median": -0.795,
+          "mean": -0.915,
+          "daily_median": -0.82,
+          "n": 110
+        },
+        {
+          "pair": "Bench Hub minus Gum",
+          "median": -0.145,
+          "mean": -0.126,
+          "daily_median": -0.205,
+          "n": 110
+        },
+        {
+          "pair": "Elm minus Remix",
+          "median": -1.34,
+          "mean": -1.456,
+          "daily_median": -1.46,
+          "n": 110
+        },
+        {
+          "pair": "Elm minus Gum",
+          "median": -0.545,
+          "mean": -0.667,
+          "daily_median": -0.57,
+          "n": 110
+        },
+        {
+          "pair": "Remix minus Gum",
+          "median": 0.805,
+          "mean": 0.79,
+          "daily_median": 0.82,
+          "n": 110
+        }
+      ]
+    },
+    "month1_hot_day": {
+      "hours": 6,
+      "days": 3,
+      "pairs": [
+        {
+          "pair": "Bench Hub minus Elm",
+          "median": 0.78,
+          "mean": 0.782,
+          "daily_median": 0.72,
+          "n": 6
+        },
+        {
+          "pair": "Bench Hub minus Remix",
+          "median": 0.42,
+          "mean": 1.192,
+          "daily_median": 0.42,
+          "n": 6
+        },
+        {
+          "pair": "Bench Hub minus Gum",
+          "median": 0.545,
+          "mean": 0.3,
+          "daily_median": 0.2,
+          "n": 6
+        },
+        {
+          "pair": "Elm minus Remix",
+          "median": -0.185,
+          "mean": 0.41,
+          "daily_median": -0.185,
+          "n": 6
+        },
+        {
+          "pair": "Elm minus Gum",
+          "median": -0.205,
+          "mean": -0.482,
+          "daily_median": -0.405,
+          "n": 6
+        },
+        {
+          "pair": "Remix minus Gum",
+          "median": -0.22,
+          "mean": -0.892,
+          "daily_median": -0.22,
+          "n": 6
+        }
+      ]
+    },
+    "month2_all": {
+      "hours": 283,
+      "days": 29,
+      "pairs": [
+        {
+          "pair": "Bench Hub minus Elm",
+          "median": 0.06,
+          "mean": 0.185,
+          "daily_median": 0.08,
+          "n": 283
+        },
+        {
+          "pair": "Bench Hub minus Remix",
+          "median": -0.14,
+          "mean": -0.214,
+          "daily_median": -0.175,
+          "n": 283
+        },
+        {
+          "pair": "Bench Hub minus Gum",
+          "median": -0.01,
+          "mean": -0.048,
+          "daily_median": 0.0,
+          "n": 283
+        },
+        {
+          "pair": "Elm minus Remix",
+          "median": -0.13,
+          "mean": -0.399,
+          "daily_median": -0.38,
+          "n": 283
+        },
+        {
+          "pair": "Elm minus Gum",
+          "median": -0.04,
+          "mean": -0.234,
+          "daily_median": -0.06,
+          "n": 283
+        },
+        {
+          "pair": "Remix minus Gum",
+          "median": 0.08,
+          "mean": 0.166,
+          "daily_median": 0.13,
+          "n": 283
+        }
+      ]
+    },
+    "month2_day": {
+      "hours": 77,
+      "days": 26,
+      "pairs": [
+        {
+          "pair": "Bench Hub minus Elm",
+          "median": 0.59,
+          "mean": 0.609,
+          "daily_median": 0.555,
+          "n": 77
+        },
+        {
+          "pair": "Bench Hub minus Remix",
+          "median": -0.85,
+          "mean": -0.811,
+          "daily_median": -0.84,
+          "n": 77
+        },
+        {
+          "pair": "Bench Hub minus Gum",
+          "median": -0.02,
+          "mean": -0.087,
+          "daily_median": -0.07,
+          "n": 77
+        },
+        {
+          "pair": "Elm minus Remix",
+          "median": -1.49,
+          "mean": -1.42,
+          "daily_median": -1.49,
+          "n": 77
+        },
+        {
+          "pair": "Elm minus Gum",
+          "median": -0.63,
+          "mean": -0.696,
+          "daily_median": -0.643,
+          "n": 77
+        },
+        {
+          "pair": "Remix minus Gum",
+          "median": 0.88,
+          "mean": 0.724,
+          "daily_median": 0.925,
+          "n": 77
+        }
+      ]
+    },
+    "month2_hot_day": {
+      "hours": 15,
+      "days": 6,
+      "pairs": [
+        {
+          "pair": "Bench Hub minus Elm",
+          "median": 0.51,
+          "mean": 0.501,
+          "daily_median": 0.485,
+          "n": 15
+        },
+        {
+          "pair": "Bench Hub minus Remix",
+          "median": -0.03,
+          "mean": 0.323,
+          "daily_median": 0.008,
+          "n": 15
+        },
+        {
+          "pair": "Bench Hub minus Gum",
+          "median": 0.16,
+          "mean": 0.195,
+          "daily_median": 0.17,
+          "n": 15
+        },
+        {
+          "pair": "Elm minus Remix",
+          "median": -0.54,
+          "mean": -0.177,
+          "daily_median": -0.587,
+          "n": 15
+        },
+        {
+          "pair": "Elm minus Gum",
+          "median": -0.42,
+          "mean": -0.306,
+          "daily_median": -0.295,
+          "n": 15
+        },
+        {
+          "pair": "Remix minus Gum",
+          "median": 0.39,
+          "mean": -0.129,
+          "daily_median": 0.215,
+          "n": 15
+        }
+      ]
+    }
+  },
+  "units": "Nominal Celsius / percent RH; field metadata does not establish units.",
+  "policy": {
+    "causalSpeciesEffect": false,
+    "modelValidation": false,
+    "rawRowsRedistributed": false
+  }
+}

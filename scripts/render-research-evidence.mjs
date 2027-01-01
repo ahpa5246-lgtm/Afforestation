@@ -6,6 +6,7 @@ const repo='https://github.com/ahpa5246-lgtm/Afforestation/blob/'
 const weatherCommit='c718a2dcd56d07d9bd5d6775018dc4bb74c9fa4b'
 const fieldCommit='18a254981ff40b081b63bcfb6769cbcd10149292'
 const policyCommit='beaae4f4938c18784fb89ba9c35a236321cc7dd3'
+const observationBranch='review/carlton-observational-context'
 const read=(root,path)=>JSON.parse(readFileSync(new URL(path,root),'utf8'))
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const n=value=>value.toLocaleString('en-AU')
@@ -19,6 +20,9 @@ const date=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6)
 export function renderResearchEvidence(root=new URL('../',import.meta.url)){
  const g=read(root,'docs/geometry-evidence-summary.json'),w=read(root,'docs/argyle-weather-sensitivity.json')
  const t=read(root,'docs/tmrt-search-comparison.json'),f=read(root,'docs/solweig-field-replay.json')
+ const m=read(root,'docs/argyle-microclimate-summary.json')
+ const elmGum=(g)=>g.pairs.find(p=>p.pair==='Elm minus Gum')
+ const observationRows=[1,2].flatMap(month=>['day','hot_day'].map(kind=>{const g=m.groups['month'+month+'_'+kind],p=elmGum(g);return row([(month===1?'Jan':'Feb')+' 2024 · '+(kind==='day'?'daytime':'hot subset'),n(g.hours),n(g.days),number(p.median,2)+'°C',number(p.daily_median,2)+'°C'])}))
  const geometryIssuesBefore=g.totals.previousFalseShade+g.totals.previousMissedShade
  const geometryIssuesAfter=g.totals.correctedFalseShade+g.totals.correctedMissedShade
  const runs=Object.values(w.cases).reduce((sum,c)=>sum+c.rows.length+1,0)
@@ -57,6 +61,12 @@ export function renderResearchEvidence(root=new URL('../',import.meta.url)){
  '   '+table('External-site Tmrt errors against observations.',['Date','Matched hours','RMSE','MAE'],fieldRows),
  '   <p><b>Evidence boundary:</b> a local Carlton field study, survey and cost quotations are still needed. Software accuracy on a fixture does not establish an exact real-world planting benefit.</p>',
  '   '+links(link('https://doi.org/10.1007/s00484-008-0162-7','Observation study'),link('https://github.com/UMEP-dev/solweig/tree/'+f.sourceCommit,'Pinned upstream fixture'),link(repo+fieldCommit+'/docs/solweig-field-replay.json','Replay results'),link(repo+fieldCommit+'/docs/THERMAL_DECISION_AUDIT.md','Verification method')),
+ '  </article>',
+ '  <article aria-labelledby="research-local-observations-title"><p class="research-type">Local field readings · descriptive comparison</p><h3 id="research-local-observations-title">Argyle Square microclimate observations</h3><div class="research-number">'+n(m.matched_all_four_within_10_min)+'</div><p class="research-label">matched hours across four named stations, January–February 2024</p>',
+ '   <p>From '+n(m.total_rows)+' readings, '+n(m.matched_all_four_within_10_min)+' of '+n(m.potential_local_hours)+' possible hours contain all four locations within 10 minutes; none is matched within 5 minutes. Temperature units are nominal, sensor accuracy and siting unverified. No raw data are republished.</p>',
+ '   '+table('Observed Elm station minus Gum station (nominal °C); not a species effect.',['Period','Hours','Days','Hourly median','Median of daily medians'],observationRows),
+ '   <p><b>Planning implication:</b> measure local canopy and exposure before calibrating species. These are location contrasts, not causal species cooling or model validation. The 2021 place audit supplies dated shade photographs, but precise photo locations and historical geometry are not verified, so no shadow score is reported.</p>',
+ '   '+links(link(m.source,'City readings archive'),link(m.reference,'Device reference list'),link(repo+observationBranch+'/docs/ARGYLE_OBSERVATIONAL_CONTEXT.md','Method and evidence limits'),link(repo+observationBranch+'/docs/argyle-microclimate-summary.json','All station-pair aggregates')),
  '  </article>',
  ' </div>',
  ' <div class="research-foot"><b>Planning rule.</b> Use the simulations to compare layouts, not approve planting or promise measured benefits. '+link(repo+policyCommit+'/docs/THERMAL_DECISION_EVIDENCE.md','See how these findings changed the decision interface')+'. <a href="#twin" data-open-task="planting">Open planting planner</a> · <a href="#plans">Compare shade plans</a>.</div>',

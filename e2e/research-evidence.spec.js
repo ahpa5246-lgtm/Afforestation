@@ -7,7 +7,7 @@ test('research evidence is accessible from planning and separates measurement fr
  const panel=page.locator('#research-evidence')
  await expect(panel).toBeVisible()
  await expect(panel.getByRole('heading',{name:'Research evidence',exact:true})).toBeVisible()
- for(const s of ['42,344','184','0.471°C','43','not measured cooling','not a reproduction of TreePlanter','Gothenburg, not Carlton']){
+ for(const s of ['42,344','184','0.471°C','43','not measured cooling','not a reproduction of TreePlanter','Gothenburg, not Carlton','670','4,781','not causal species cooling or model validation']){
   await expect(panel).toContainText(s)
  }
  await expect(panel.locator('a[href*="e7e5f9197c8fece8e402d69d06cd2147d691a070"]')).toHaveCount(2)
