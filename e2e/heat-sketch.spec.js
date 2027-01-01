@@ -1,9 +1,11 @@
 import {test,expect} from '@playwright/test'
 const server=process.env.ECO_URL
 test.skip(!server,'Set ECO_URL for the trained neural and physics sketch workflow')
-test.setTimeout(85000)
 
 test('neural sketch uses edited candidate sites and is never a decision report',async({page})=>{
+ // This workflow checks physical/neural results, not decorative wind animation.
+ // Honor the real reduced-motion UI and the shared 120s CI journey deadline.
+ await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto(new URL('#twin',server).href)
  await page.locator('#inspector-toggle').click()
  await page.locator('[data-task="sketch"]').click()

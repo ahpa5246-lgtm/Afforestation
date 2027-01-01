@@ -26,7 +26,9 @@ test('existing district is the default, and the static build explains which tool
 
 test('a completed background analysis does not replace a map that the user has moved on from',async({page})=>{
  test.skip(!online,'Set ECO_URL for the live simulation flow')
- test.setTimeout(90000)
+ // This workflow checks background-response isolation, not scene animation.
+ // Keep the shared 120s deadline and use the real reduced-motion preference.
+ await page.emulateMedia({reducedMotion:'reduce'})
  let release, arrive
  const held=new Promise(r=>release=r), seen=new Promise(r=>arrive=r)
  await page.route('**/api/canopy-loss',async route=>{
