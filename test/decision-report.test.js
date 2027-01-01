@@ -78,3 +78,11 @@ test('exact thermal report discloses complete single-tree search and local trade
  assert.match(r.detail,/8 m² warmer by at least 1°C/)
  assert.match(r.method,/All 22 feasible single-tree layouts/)
 })
+
+test('a feasible evaluated tree with no accepted result is not an infeasible budget',()=>{
+ const outcome={...model,affordableSingleTreeOptions:22,evaluatedSingleTreeLayouts:22,result:{existing:old}}
+ const r=plantingReport({model:outcome,layout:'existing',name:'Existing district',weather:'hot',cases,picks:[],dataset,layer:'absolute'})
+ assert.equal(r.disposition,'Existing district retained')
+ assert.match(r.summary,/No tested plan met the decision rule/)
+ assert.doesNotMatch(r.summary,/No planting fits/)
+})

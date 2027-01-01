@@ -1,0 +1,40 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {thermalEvidence, caseEvidenceText, rankingEvidenceText, plantingGeoJSON} from '../src/thermal-evidence.js'
+const metrics=grid=>({grid,above:grid.filter(v=>v>=32).length*4,severe:grid.filter(v=>v>=38).length*4,mean:grid.reduce((a,b)=>a+b,0)/grid.length})
+const model=(before,after)=>({best:'exact',focus:'heat',budget:750,water:110,cellArea:4,method:'exhaustive-single-site',result:{existing:{picks:[],cases:{hot:metrics(before),warm:metrics(before)}},exact:{picks:[[-34,-64,1]],cost:750,water:110,canopy:{added:4},nonworsening:true,cases:{hot:metrics(after),warm:metrics(after)}}}})
+test('zero baseline and mean-only reductions are explicitly distinguished',()=>{
+ const m=model([30,30],[29.999,30])
+ const e=thermalEvidence(m,'exact')
+ assert.equal(e.classification,'baseline-no-threshold-exposure')
+ const text=caseEvidenceText(e.cases.hot)
+ assert.match(text,/No baseline area/)
+ assert.match(text,/0\.0005/)
+ assert.match(rankingEvidenceText(e),/does not establish a planting benefit/)
+ const m2=model([33,39],[32.999,38.999])
+ const e2=thermalEvidence(m2,'exact')
+ assert.equal(e2.classification,'mean-only')
+ assert.match(rankingEvidenceText(e2),/No threshold-area reduction/)
+ assert.match(caseEvidenceText(e2.cases.hot),/No threshold-area reduction/)
+})
+test('threshold evidence preserves remaining exposure and new crossings',()=>{
+ const e=thermalEvidence(model([33,39],[31,38.9]),'exact')
+ assert.equal(e.classification,'threshold-relief')
+ assert.deepEqual(e.cases.hot.strong,{baselineM2:8,planM2:4,reliefM2:4,state:'reduced'})
+ assert.match(caseEvidenceText(e.cases.hot),/4 m² still/)
+ const worsening=thermalEvidence(model([31.999,30],[32,29]),'exact')
+ assert.equal(worsening.classification,'worsened')
+ assert.equal(worsening.cases.hot.strong.state,'increased')
+ assert.match(caseEvidenceText(worsening.cases.hot),/No baseline area at or above 32°C UTCI; 4 m² now reaches it/)
+})
+test('GeoJSON exports decision classification, model assumptions and baseline for each preset',()=>{
+ const m=model([30,30],[29.999,30]),dataset={accessed:'2026-12-04'}
+ const g=plantingGeoJSON({model:m,layout:'exact',goal:'heat',dataset,cases:{hot:{label:'Hot'},warm:{label:'Warm'}},features:[{type:'Feature'}]})
+ assert.equal(g.verdantiq.heat_evidence.classification,'baseline-no-threshold-exposure')
+ assert.equal(g.verdantiq.weather.hot.baseline_strong_area_m2,0)
+ assert.ok(g.verdantiq.weather.hot.mean_utci_change_c<0)
+ assert.equal(g.verdantiq.not_field_validated,true)
+ assert.match(g.verdantiq.assumptions.cost,/not nursery/)
+ assert.equal(g.verdantiq.planting_budget_aud,750)
+ assert.equal(g.verdantiq.irrigation_cap_l_week,110)
+})

@@ -13,7 +13,7 @@ test('thermal inspector runs the actual backend, changes the map and refuses a $
  await page.locator('#planting-advanced summary').click()
  await page.locator('#heat-weather').selectOption('warm')
  await page.locator('#heat-run').click()
- await expect(page.locator('#heat-status')).toContainText(/SOLWEIG verified|No tested layout/,{timeout:105000})
+ await expect(page.locator('#heat-status')).toContainText(/SOLWEIG calculated|No tested layout/,{timeout:105000})
  await expect(page.locator('#heat-key')).toBeVisible()
  await expect(page.locator('#heat-metrics')).toContainText('Mean UTCI')
  await expect(page.locator('#heat-gap')).toContainText('still at or above 32°C')

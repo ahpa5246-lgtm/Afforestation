@@ -22,6 +22,43 @@ def spatial_diagnostics(before, after):
             'maxRiseC':max(0.,float(d.max()))}
 
 
+
+def threshold_area(before, after):
+    state = ('increased' if after > before else 'reduced' if after < before
+             else 'baseline-zero' if before == 0 else 'unchanged')
+    return {'baselineM2': before, 'planM2': after, 'reliefM2': before-after, 'state': state}
+
+
+def heat_evidence(cases, baseline, nonworsening):
+    """Describe evidence independently of the user's ranking objective.
+    No universal field-significance or cost-effectiveness threshold is inferred.
+    """
+    evidence = {}
+    for w in engine.WEATHERS:
+        before, after = baseline[w], cases[w]
+        evidence[w] = {'strong': threshold_area(before['above'], after['above']),
+                       'veryStrong': threshold_area(before['severe'], after['severe']),
+                       'meanChangeC': after['spatial']['meanChangeC']}
+    has_baseline = any(c['strong']['baselineM2'] or c['veryStrong']['baselineM2'] for c in evidence.values())
+    has_relief = any(c['strong']['reliefM2'] > 0 or c['veryStrong']['reliefM2'] > 0 for c in evidence.values())
+    mean_relief = any(c['meanChangeC'] < 0 for c in evidence.values())
+    classification = ('worsened' if not nonworsening else
+                      'baseline-no-threshold-exposure' if not has_baseline else
+                      'threshold-relief' if has_relief else
+                      'mean-only' if mean_relief else 'no-modeled-relief')
+    return {'classification': classification, 'anyBaselineThresholdExposure': bool(has_baseline),
+            'anyThresholdRelief': has_relief, 'anyMeanRelief': mean_relief, 'cases': evidence,
+            'fieldBenefitEstablished': False}
+
+
+_HEAT_EVIDENCE_NOTES = {
+    'worsened': 'At least one modeled heat metric worsened in a tested preset.',
+    'baseline-no-threshold-exposure': 'Neither baseline preset has modelled area at or above 32 or 38°C UTCI. A calculated mean difference alone does not establish a planting benefit.',
+    'threshold-relief': 'At least one modelled threshold area decreased. This supports scenario comparison, not a measured benefit or approval to plant.',
+    'mean-only': 'No modelled threshold area decreased. A calculated mean difference alone does not establish a planting benefit.',
+    'no-modeled-relief': 'No modelled threshold-area or mean heat relief was detected.'
+}
+
 def audited(row, baseline):
     for weather in engine.WEATHERS:
         before,after=baseline[weather],row['cases'][weather]
@@ -30,6 +67,7 @@ def audited(row, baseline):
     row['nonworsening']=all(row['cases'][w]['spatial']['meanChangeC']<=0 and
         row['cases'][w]['above']<=baseline[w]['above'] and row['cases'][w]['severe']<=baseline[w]['severe']
         for w in engine.WEATHERS)
+    row['heatEvidence']=heat_evidence(row['cases'],baseline,row['nonworsening'])
     return engine.relief(baseline,row['cases'])
 
 
@@ -66,6 +104,7 @@ def strategy(budget,water,profile,focus,proposals):
     min_water=min(PROFILES[p[2]][3] for p in allowed)
     one_tree=budget<2*min_cost or water<2*min_water
     affordable=[p for p in allowed if PROFILES[p[2]][2]<=budget and PROFILES[p[2]][3]<=water]
+    result['affordableSingleTreeOptions']=len(affordable)
     if one_tree and affordable:
         evaluated={'existing':outcomes['existing']}
         raw_scores={'existing':0.}
@@ -82,11 +121,20 @@ def strategy(budget,water,profile,focus,proposals):
             scores['exact']=raw_scores[selected]
             result['best']='exact'
         else:result['best']='existing'
-        result['why']=f'All {len(affordable)} feasible single-tree site/profile layouts plus no planting were simulated in both presets. The selected objective and unrounded aggregate heat screen determine the recommendation.'
+        result['why']=f'All {len(affordable)} feasible single-tree site/profile layouts plus no planting were simulated in both presets. The selected objective and unrounded aggregate heat screen determine the model ranking.'
     else:
         result['best']=_choose(outcomes,scores,focus)
         result['evaluatedSingleTreeLayouts']=0
-        if result['best']=='existing':result['why']='No tested layout passes the full-precision aggregate heat screen and provides positive modeled relief.'
+        if result['best']=='existing':result['why']='Zero trees fit the selected constraints. No planting costs, water use or modelled benefit.' if not affordable else 'No tested layout passes the full-precision aggregate heat screen and provides positive modeled relief.'
         else:result['why']='Best sampled feasible layout by the selected objective and full-precision aggregate heat screen; not a global optimum.'
+    # `best` remains a model ranking under the selected objective, not a
+    # recommendation to spend public funds based on an uncalibrated difference.
+    selected_evidence=outcomes[result['best']]['heatEvidence']
+    result['selectionBasis']={'kind':'model-ranking-only','objective':focus,
+                              'classification':selected_evidence['classification'],
+                              'fieldBenefitEstablished':False,'plantingApproval':False}
+    if result['best']=='existing' and affordable and one_tree:
+        result['why']+=' No tested planting layout passed the decision rule with positive modelled relief.'
+    result['why']+=' '+_HEAT_EVIDENCE_NOTES[selected_evidence['classification']]
     result['heatScreen']='Two controlled presets; no worsening of mean UTCI or total strong/very-strong heat area. Local cell changes are disclosed separately and are not a field safety guarantee.'
     return result

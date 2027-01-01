@@ -40,7 +40,7 @@ test('live planting report matches the map and GIS export, including alternative
  await expect(modal).toHaveAttribute('data-report-layout','uniform')
  await expect(modal).toContainText('Warm, breezy afternoon')
  await expect(modal).toContainText('Hot, sunny afternoon')
- await expect(modal).toContainText('Alternative, not the recommended layout')
+ await expect(modal).toContainText('Alternative, not the highest-ranked layout')
  await expect(modal.locator('.decision-annex tbody tr')).toHaveCount(geodata.features.length)
  const downloadCsv=page.waitForEvent('download')
  await page.locator('#report-sites').click()
