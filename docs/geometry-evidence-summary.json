@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "e7e5f9197c8fece8e402d69d06cd2147d691a070",
+  "sourcePath": "docs/shadow-validation-results.json",
+  "sourceBlobSha": "bb9e60927cfa49537516b97f70eecaecc0591a5a",
+  "datasetSha256": "b4c8db52b819beb428612d4dae1031bf39323b976fb1360867d336888830c216",
+  "geometryReference": "Shapely 2.1.2 / GEOS 3.13.1",
+  "buildingRecords": 921,
+  "scenarioCount": 48,
+  "scope": "Building-only shadow classification, 2 m grids in Argyle Square and four nearby windows in the pinned Carlton snapshot, fixed UTC+10. Geometry and shared solar inputs are used; no observed field calibration.",
+  "totals": {
+    "points": 42344,
+    "previousFalseShade": 60,
+    "previousMissedShade": 0,
+    "correctedFalseShade": 0,
+    "correctedMissedShade": 0
+  }
+}
