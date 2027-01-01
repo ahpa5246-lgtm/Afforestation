@@ -31,7 +31,8 @@ test('command deck, independent shade layers, planning and provenance remain usa
  await page.getByRole('button',{name:'Photomesh',exact:true}).click()
  await expect(page.locator('#visual-mode')).toHaveAttribute('aria-pressed','true')
  await expect(street).toBeHidden()
- const inspector=page.getByRole('complementary',{name:'Analyze Carlton'})
+ // The accessible name follows the selected tool; use the element for hidden-state assertions.
+ const inspector=page.locator('#decision-inspector')
  const toggle=page.getByRole('button',{name:'Analyze',exact:true})
  await expect(toggle).toHaveAttribute('aria-expanded','false')
  await expect(inspector).toBeHidden()
@@ -41,6 +42,7 @@ test('command deck, independent shade layers, planning and provenance remain usa
  expect(initial.height).toBeGreaterThan(800)
  await toggle.click()
  await expect(inspector).toBeVisible()
+ await expect(page.getByRole('complementary',{name:'Analyze Carlton',exact:true})).toBeVisible()
  await expect(page.getByRole('button',{name:'Close inspector'})).toBeFocused()
  expect(await stage.boundingBox()).toEqual(initial)
  await page.keyboard.press('Escape')
@@ -92,6 +94,10 @@ test('command deck, independent shade layers, planning and provenance remain usa
  await expect(inspector).toBeHidden()
  await toggle.click()
  await expect(inspector).toBeInViewport()
+ // Analyze reopens the last selected tool, here shade, after route navigation.
+ await expect(page.getByRole('complementary',{name:'Compare shade',exact:true})).toBeVisible()
+ await expect(page.locator('[data-task="shade"]')).toHaveAttribute('aria-pressed','true')
+ await expect(toggle).toHaveAttribute('aria-expanded','true')
  await page.getByRole('button',{name:'Close inspector'}).click()
  await expect(inspector).toBeHidden()
  await page.getByRole('link',{name:'Briefing',exact:true}).focus()
