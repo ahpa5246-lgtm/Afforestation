@@ -16,6 +16,7 @@ test('3D map, analyses, camera, data provenance and scenario export',async({page
  await expect(page.locator('#sources li')).toHaveCount(4)
  await page.getByRole('button',{name:/Close/}).click()
  await page.locator('#budget').fill('0')
+ await expect(page.locator('#export')).toBeDisabled()
  await page.getByRole('button',{name:/Generate planting plan/}).click()
  await expect(page.locator('#count')).toHaveText('0')
  await page.getByRole('button',{name:'Park',exact:true}).click()

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VerdantIQ · Melbourne tree atlas and seasonal trials</title>
+<link rel="stylesheet" href="atlas.css">
+<script type="module" src="atlas.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="../#twin">← VerdantIQ</a><nav><a href="#atlas">Tree atlas</a><a href="#trial">Shade trials</a><a href="#sources">Research</a></nav></div></header>
+<main class="wrap">
+<section id="atlas">
+<small>01 &nbsp; / &nbsp; City of Melbourne &nbsp; · &nbsp; Inventory</small>
+<h1>Melbourne’s urban forest</h1>
+<p>Explore the trees recorded across Melbourne. Start in Carlton or select a precinct to see which trees shape its streets and parks.</p>
+<div class="controls">
+<label>Precinct<select id="precinct"><option value="">All precincts</option></select></label>
+<label>Setting<select id="setting"><option value="">Parks and streets</option><option>Park</option><option>Street</option></select></label>
+<label>Find a tree<input id="query" type="search" placeholder="Name, genus, family or ID"></label>
+<button id="reset">Reset</button>
+</div>
+<div class="split">
+<div class="plot"><canvas id="map" width="1050" height="650" aria-label="Tree locations, north up. The same trees are listed below."></canvas><div class="legend">● Park &nbsp; <span>● Street</span> <b>↑ N</b></div></div>
+<div class="summary"><small>Matching inventory</small><h2 id="total" role="status">Loading…</h2><p id="quality"></p><h3>Most recorded names</h3><div id="ranking"></div></div>
+</div>
+<details><summary>Browse individual trees</summary>
+<div class="scroll"><table><thead><tr><th>City ID</th><th>Common name</th><th>Scientific name</th><th>Age category</th><th>Trunk diameter*</th><th>Latitude, longitude</th></tr></thead><tbody id="records"></tbody></table></div>
+<div class="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+<p>*Diameter at breast height in source units. A dash indicates missing data. The catalogue does not specify a unit. Age categories reproduce municipal labels.</p></details>
+<p class="note" id="credit">City of Melbourne · CC BY 4.0</p>
+<button id="download" disabled>Download selection · GeoJSON</button>
+</section>
+<section id="trial">
+<small>02 &nbsp; / &nbsp; Argyle Square &nbsp; · &nbsp; Model experiment</small>
+<h2>Will the same trees shade other days?</h2>
+<p>Choose resource limits for a separate Carlton experiment. Each layout stays fixed across 12 test times. The citywide filters above have no effect here.</p>
+<div class="controls">
+<label>Planting budget (AUD)<select id="budget"></select></label>
+<label>Weekly water (L)<select id="water"></select></label>
+</div>
+<div id="finding" role="status">Loading trials…</div>
+<div class="scroll"><table><thead><tr><th>Layout</th><th>Trees</th><th>Cost</th><th>L/week</th><th>Mean m²</th><th>Min–max m²</th></tr></thead><tbody id="results"></tbody></table></div>
+<label>Download candidate locations<select id="layout"></select></label>
+<button id="sites">Export layout · GeoJSON</button>
+<h3>Added shade by test time · m²</h3>
+<div class="scroll"><table><thead><tr><th>2026 · MM-DD · AEST</th><th>Uniform</th><th>Medium</th><th>Single time</th><th>Seasonal</th><th>Relocated</th><th>Seasonal − single</th></tr></thead><tbody id="times"></tbody></table></div>
+<details><summary>How the experiment works</summary>
+<p>All five layouts use the same caps and candidate sites. Uniform spaces medium crowns apart. Medium selects by added shade with the same crown size. Single time permits mixed crowns. Both shade selectors use 21 January at 14:30 AEST. Seasonal pools 10:00, 12:00 and 14:30 on 21 January, April, July and October, giving each time equal weight. Relocated starts from Single time and repeatedly moves one tree to improve the pooled design score. Crown profiles and resource use stay fixed.</p>
+<p>Shade selectors greedily maximise newly shaded samples divided by the geometric mean of assumed cost and water use. The table tests different months on the same 2 m grid. Each cell counts once per time. Means are unweighted snapshots. This is a simulation using the GitHub planner and 685-tree snapshot. It cannot establish annual exposure, optimality, field suitability or cooling. Small differences may disappear with a different grid.</p>
+<a href="trials.json" download>All 35 scenarios and local site offsets (JSON)</a> · <a href="https://github.com/ahpa5246-lgtm/Afforestation/blob/main/scripts/replay.mjs">Reproduce the experiment</a></details>
+</section>
+<section id="sources">
+<small>03 &nbsp; / &nbsp; Research notes</small>
+<h2>What shade can tell us</h2>
+<article><h3>Air temperature varies with scale</h3><p>Ziter et al. measured summer air temperatures by bicycle in Madison, Wisconsin. Canopy and paved surfaces interacted differently across neighbourhood scales. Measure air temperature at pedestrian height and record surrounding surfaces before attributing a change to planting.</p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6462107/">Ziter et al. · PNAS, 2019 ↗</a></article>
+<article><h3>Surface cooling varies by climate</h3><p>Schwaab et al. compared satellite land surface temperatures across 293 European cities. The contrast between trees and urban fabric varied across regions. A surface temperature difference cannot be applied directly to Carlton air temperature.</p><a href="https://www.nature.com/articles/s41467-021-26768-w">Schwaab et al. · Nature Communications, 2021 ↗</a></article>
+<article><h3>Tree position and time matter</h3><p>The TreePlanter study compared greedy search and hill climbing for radiant heat exposure. It found that suitable locations depend on time and tree size. Our relocation experiment borrows the search idea and evaluates projected shade only. It does not simulate radiant temperature.</p><a href="https://gmd.copernicus.org/articles/15/1107/2022/">TreePlanter v1.0 · Geoscientific Model Development, 2022 ↗</a></article>
+<article><h3>Before planting</h3><p>Check underground services, accessible paths, soil volume and ownership on site. Verify crown dimensions, establishment water and survival with a local arborist. Photograph shade at the same points and times before and after planting, including comparable unplanted locations.</p></article>
+<a href="../#twin">← Return to VerdantIQ</a>
+</section></main></body></html>

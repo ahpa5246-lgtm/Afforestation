@@ -4,15 +4,21 @@
 
 <br>
 
-[![Open VerdantIQ](https://img.shields.io/badge/OPEN-LIVE_WORKSPACE-245D48?style=for-the-badge)](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin)
+[![Open VerdantIQ](https://img.shields.io/badge/OPEN-LIVE_WORKSPACE-245D48?style=for-the-badge)](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=19#twin)
 [![Watch the film](https://img.shields.io/badge/WATCH-DEMO_FILM-C36B50?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/FcZlYLdXkA0)
 [![Evidence](https://img.shields.io/badge/READ-VALIDATION-80623E?style=for-the-badge)](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html)
 
 **A decision-support platform for urban forestry, built around a real Melbourne district.**
 
-[Live workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin) · [2:58 project film](https://youtu.be/FcZlYLdXkA0) · [Evidence dossier](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html) · [Technical source](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review)
+[Live workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=19#twin) · [2:58 project film](https://youtu.be/FcZlYLdXkA0) · [Evidence dossier](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/evidence.html) · [Technical source](https://github.com/ahpa5246-lgtm/Afforestation/tree/verdantiq-hosted-review)
 
 </div>
+
+## Melbourne tree atlas and seasonal trials
+
+[Explore 82,064 municipal records](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/research/) · [Compare five layouts](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/research/#trial) · [Ten comparisons, methods and reproducibility](docs/RESEARCH.md)
+
+Filter trees by precinct, setting, name or ID and export matching GeoJSON. Test fixed layouts under 35 resource combinations and 12 evaluation times each. The new experiment uses the main branch planner. The figures below describe the public film planner and its separate benchmark.
 
 ## Why VerdantIQ?
 
@@ -32,7 +38,7 @@ The pilot covers Argyle Square, Carlton, Melbourne. It combines a geospatial cit
 
 ### A decision in three steps
 
-1. Open the [live workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=18#twin) (no account required).
+1. Open the [live workspace](https://verdantiq-carlton-film.amazingatlas8.chatgpt.site/?revision=19#twin) (no account required).
 2. Set the planting budget to **AUD 8,000** and weekly irrigation to **350 L**. Select nursery saplings and run the comparison at the default study time.
 3. Inspect the proposed sites, compare shade and water use, and export the candidate locations. Try zero irrigation or AUD 2: the planner should return no planting, rather than invent a benefit.
 
@@ -95,9 +101,9 @@ The numerical shade engine projects simplified shadows using solar geometry and 
 | [Public release walkthrough](docs/DEMO.md) | Repeat the current demonstration and distinguish evidence from assumptions. |
 | [Methods](docs/METHODS.md) · [Validation](https://github.com/ahpa5246-lgtm/Afforestation/blob/verdantiq-hosted-review/docs/VALIDATION.md) | Read model equations, inputs, verification and limits. |
 
-The public web release is a separate static Site build (revision 18), **not an exact checkout of either branch**. The legacy Render deployment was unavailable when tested on 22 December 2026; use the live workspace above instead.
+The public web release is a separate static Site build with the revision 18 planner and a separate research page, **not an exact checkout of either branch**. The legacy Render deployment was unavailable when tested on 22 December 2026; use the live workspace above instead.
 
-To reproduce the original baseline locally (Node.js 22.12+):
+To reproduce the main branch locally (Node.js 22.12+):
 
 ```bash
 npm ci
@@ -111,7 +117,7 @@ The browser test suite additionally requires Chromium (`npx playwright install c
 
 ## Post-submission engineering audit — 30 December 2026
 
-These improvements were made **after the UrbanForge and other closed submissions**. They are separately versioned; the earlier public film workspace (revision 18) is unchanged.
+These improvements were made **after the UrbanForge and other closed submissions**. They are separately versioned; the earlier film and planner are preserved alongside the atlas.
 
 | Review | Independent check | Result |
 | --- | --- | --- |

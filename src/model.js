@@ -34,9 +34,12 @@ const polygonAABB=r=>r.reduce(([a,b,c,d],[x,z])=>[Math.min(a,x),Math.min(b,z),Ma
 const within=([x,z],[a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d
 function extrusionShadows(buildings,sun){
  return buildings.map(b=>{
-  const [sx,sz]=shadowOffset(b.h+(b.y||0),sun)
+  // Project only the occupied vertical interval, not the empty air below a tier.
+  const [lx,lz]=shadowOffset(b.y||0,sun)
+  const [sx,sz]=shadowOffset(b.h,sun)
   const [a,bz,c,d]=polygonAABB(b.rings[0])
-  return {bbox:[a+Math.min(0,sx),bz+Math.min(0,sz),c+Math.max(0,sx),d+Math.max(0,sz)],mask:(p)=>{
+  return {bbox:[a+lx+Math.min(0,sx),bz+lz+Math.min(0,sz),c+lx+Math.max(0,sx),d+lz+Math.max(0,sz)],mask:(ground)=>{
+   const p=[ground[0]-lx,ground[1]-lz]
    if(inPoly(p,b.rings)||inPoly([p[0]-sx,p[1]-sz],b.rings))return true
    // Any ray intersection with a shell edge before the top of this vertical extrusion.
    for(const ring of b.rings)for(let i=1;i<ring.length;i++){
@@ -82,11 +85,14 @@ export function makeOptions(study,sun){
   return {p,i,k,profile,c,covers}
  }))
 }
+export function compatible(q,o){
+ return q.i!==o.i&&distance(q.p,o.p)>=Math.max(8,(q.profile.radius+o.profile.radius)*0.85)
+}
 export function plan(options,{budget,water,mode='optimized'}){
  if(!Number.isFinite(budget)||!Number.isFinite(water)||budget<0||water<0)throw RangeError('Invalid constraints')
  const picks=[], covered=new Set()
  let cost=0, demand=0
- const available=o=>o.profile.cost+cost<=budget&&o.profile.water+demand<=water&&picks.every(q=>q.i!==o.i&&distance(q.p,o.p)>=Math.max(8,(q.profile.radius+o.profile.radius)*0.85))
+ const available=o=>o.profile.cost+cost<=budget&&o.profile.water+demand<=water&&picks.every(q=>compatible(q,o))
  while(true){
   let selected=null,best=-Infinity
   for(const o of options){

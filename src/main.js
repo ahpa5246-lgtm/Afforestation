@@ -17,7 +17,7 @@ function display(){
  $('area').textContent=study.noSun?'–':fmt(p.area)+' m²';$('count').textContent=p.picks.length
  $('cost').textContent=cash.format(p.cost);$('demand').textContent=fmt(p.water)+' L'
  $('summary').textContent=study.noSun?'Sun below the horizon. Choose a daylight hour.':`Modeled shade at ${current.clock} AEST · baseline ${fmt(plans.baseline.area)} m² · greedy ${fmt(plans.optimized.area)} m² · not a cooling prediction.`+(current.dirty?' Run again to apply edited inputs.':'')
- $('export').disabled=study.noSun
+ $('export').disabled=study.noSun||!!current.dirty
  scene?.update(study,p,sun)
 }
 function run(){
@@ -27,7 +27,7 @@ function run(){
  current={study,sun,params,clock:$('otime').value,plans:{existing:empty,baseline:plan(opts,{...params,mode:'baseline'}),optimized:plan(opts,params)}}
  display()
 }
-;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){current.dirty=true;$('summary').textContent='Inputs changed. Generate the plan again to apply them.'}}))
+;['date','hour','budget','water'].forEach(id=>$(id).addEventListener('input',()=>{labels();if(current){current.dirty=true;$('export').disabled=true;$('summary').textContent='Inputs changed. Generate the plan again to apply them.'}}))
 $('run').addEventListener('click',run)
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
  mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));if(current)display()
@@ -35,7 +35,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
 ;['orbit','top','park'].forEach(id=>$(id).addEventListener('click',()=>{scene?.view(id);['orbit','top','park'].forEach(other=>$(other).setAttribute('aria-pressed',String(id===other))) }))
 $('evidence').addEventListener('click',()=>$('info').showModal())
 $('export').addEventListener('click',()=>{
- if(!current)return
+ if(!current||current.dirty||current.study.noSun)return
  const {sun,params,plans}=current, p=plans[mode], [lon,lat]=dataset.origin
  const fromLocal=([x,z])=>[lon+x/(111320*Math.cos(lat*Math.PI/180)),lat-z/111000]
  const features=p.picks.map(t=>({type:'Feature',geometry:{type:'Point',coordinates:fromLocal(t.p)},properties:{profile:t.profile.name,cost_aud:t.profile.cost,water_l_week:t.profile.water,scenario_assumption:true}}))
